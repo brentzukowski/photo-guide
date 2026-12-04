@@ -69,9 +69,9 @@ try {
 
   // 1. one version number everywhere
   const swVersion = /const VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1];
-  check('version: page title shows 0.1.0', (await page.title()) === 'Photo Guide v0.1.0');
-  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.1.0' && swVersion === '0.1.0');
-  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.1.0');
+  check('version: page title shows 0.2.0', (await page.title()) === 'Photo Guide v0.2.0');
+  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.2.0' && swVersion === '0.2.0');
+  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.2.0');
 
   // 2. naming rules (expected names written by hand)
   const names = await page.evaluate(() => { const g = window.photoGuide; return [
@@ -176,9 +176,9 @@ try {
   let unzipOk = false; try { execFileSync('unzip', ['-tq', zipPath]); unzipOk = true; } catch (e) { unzipOk = false; }
   check('zip: passes the standard unzip integrity test', unzipOk);
   const csv = z.csv.replace(/^﻿/, '').trim().split('\r\n');
-  check('photo log: header row as designed', csv[0] === '"test_id","guide","shot_no","shot_name","extra_no","file_name","taken_local_time","camera","width_px","height_px","bytes","tool"');
-  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.1.0, created by Brent"')));
-  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","Pallet load, before and after (starter)","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '"'), csv[5]);
+  check('photo log: header row as designed', csv[0] === '"test_id","guide","shot_no","shot_name","extra_no","file_name","taken_local_time","camera","width_px","height_px","bytes","note","tool"');
+  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.2.0, created by Brent"')));
+  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","Pallet load, before and after (starter)","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.2.0, created by Brent"'), csv[5]);
 
   // 10. save to a folder. The picker itself cannot be driven by a script, so it is pointed at a
   //     private browser folder; everything after the picker is the real code.
@@ -247,13 +247,69 @@ try {
   await page.click('#finishTest');
   await page.waitForSelector('#v-home:not([hidden])');
 
+  // 13b. photos with no guide: take it, then name it and add a note
+  await page.selectOption('#guideSel', { label: 'No guide: name each photo' });
+  await page.fill('#testId', 'N-9');
+  await page.click('#startBtn');
+  await page.waitForFunction(() => document.getElementById('stepCount').textContent === 'Photo 1, no guide');
+  check('named photos: the tag shows how the file will be named', (await text('#fileName')) === 'N-9_X01_your-name.jpg');
+  await shot('09-named-shoot');
+  await page.setInputFiles('#fileCam', samplePath);
+  await page.waitForSelector('#namer:not([hidden])');
+  check('named photos: asks for a name right after the photo', (await text('#namerTitle')) === 'Photo saved. Give it a name.' && (await text('#namerFile')) === 'File: N-9_X01_Photo.jpg');
+  await page.fill('#namerName', 'Corner crush, left');
+  await page.fill('#namerNote', 'Board split 40 mm, "outer" flap');
+  check('named photos: the file name follows the typed name', (await text('#namerFile')) === 'File: N-9_X01_Corner-crush-left.jpg');
+  await shot('10-name-sheet');
+  await page.click('#namerSave');
+  await page.waitForSelector('#namer', { state: 'hidden' });
+  await page.waitForFunction(() => document.getElementById('stepCount').textContent === 'Photo 2, no guide');
+  await page.setInputFiles('#fileCam', samplePath);                 // second photo: no name typed
+  await page.waitForSelector('#namer:not([hidden])');
+  await page.click('#namerSave');
+  await page.waitForSelector('#namer', { state: 'hidden' });
+  await page.waitForFunction(() => document.getElementById('stepCount').textContent === 'Photo 3, no guide');
+  await page.setInputFiles('#fileCam', samplePath);                 // third photo: deleted from the sheet
+  await page.waitForSelector('#namer:not([hidden])');
+  await page.click('#namerDelete');
+  await page.waitForSelector('#dlg:not([hidden])');
+  check('named photos: delete asks first and names the file', (await text('#dlgMsg')) === 'Delete N-9_X03_Photo.jpg from this app?');
+  await page.click('#dlgOk');
+  await page.waitForSelector('#namer', { state: 'hidden' });
+  await page.click('#skipBtn');
+  await page.waitForSelector('#v-review:not([hidden])');
+  await page.waitForFunction(() => document.querySelectorAll('#photoList li').length === 2);
+  check('named photos: review lists both, the unnamed one as Photo', same(await reviewNames(), ['N-9_X01_Corner-crush-left.jpg', 'N-9_X02_Photo.jpg']));
+  check('named photos: the note shows in the review', (await page.locator('#photoList li').first().innerText()).includes('Note: Board split 40 mm, "outer" flap'));
+  await shot('11-named-review');
+  await page.locator('#photoList li').nth(1).getByRole('button', { name: 'Name and note' }).click();
+  await page.waitForSelector('#namer:not([hidden])');
+  await page.fill('#namerName', 'Label scuff');
+  await page.click('#namerSave');
+  await page.waitForSelector('#namer', { state: 'hidden' });
+  await page.waitForFunction(() => document.querySelectorAll('#photoList li').length === 2);
+  check('named photos: a photo can be renamed later from the review', same(await reviewNames(), ['N-9_X01_Corner-crush-left.jpg', 'N-9_X02_Label-scuff.jpg']));
+  const [dl2] = await Promise.all([page.waitForEvent('download'), page.click('#saveZip')]);
+  const zip2 = path.join(OUT, dl2.suggestedFilename());
+  await dl2.saveAs(zip2);
+  const z2 = JSON.parse(execFileSync('python3', ['-I', path.join(ROOT, 'tests', 'verify_zip.py'), zip2], { encoding: 'utf8' }));
+  check('named photos: zip holds the named files and the log', z2.bad === null && same(z2.names, ['N-9/N-9_X01_Corner-crush-left.jpg', 'N-9/N-9_X02_Label-scuff.jpg', 'N-9/N-9_photo-log.csv']), JSON.stringify(z2.names));
+  check('named photos: naming and renaming never touch the photo itself', z2.hashes['N-9/N-9_X01_Corner-crush-left.jpg'] === sampleHash && z2.hashes['N-9/N-9_X02_Label-scuff.jpg'] === sampleHash);
+  const csv2 = z2.csv.replace(/^﻿/, '').trim().split('\r\n');
+  check('named photos: the log carries the X number, the name and the note', csv2.length === 3 &&
+    csv2[1].startsWith('"N-9","Named photos (no guide)","X01","Corner crush, left","1","N-9_X01_Corner-crush-left.jpg",') &&
+    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.2.0, created by Brent"') &&
+    csv2[2].startsWith('"N-9","Named photos (no guide)","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.2.0, created by Brent"'), csv2[1]);
+  await page.click('#finishTest');
+  await page.waitForSelector('#v-home:not([hidden])');
+
   // 14. works with no signal after the first visit
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload(); await page.waitForSelector('#v-home:not([hidden])');
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   server.closeAllConnections(); server.close(); await new Promise(r => setTimeout(r, 200));
   let offlineOk = false;
-  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.1.0' && (await page.locator('#testList li').count()) === 2; } catch (e) { offlineOk = false; }
+  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.2.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
   check('offline: the app and saved tests open with the web server switched off', offlineOk);
 
   check('no script errors during the whole run', problems.length === 0, problems.join(' || '));

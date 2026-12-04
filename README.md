@@ -5,18 +5,19 @@ walks you through each shot. Every photo is named and grouped by the test ID.
 
 `T-1042_03_Before-back.jpg` = test ID, shot number, shot name.
 
-**State:** proof v0.1.0 (3 Dec 2026). Built to answer two questions on a real phone:
+**State:** proof v0.2.0 (3 Dec 2026). Built to answer two questions on a real phone:
 is the photo quality good enough, and can photos be saved straight into a named folder?
 The full app is parked. See `docs/next-steps.md`.
 
 ## What it does
 
 - Photo guides: your own shot lists, one shot per line. One generic starter list is included.
+- No guide: take a photo, then name it and add an optional note. For inspections that follow no set order. Files are numbered `X01`, `X02` in the order taken: `T-1042_X01_Corner-crush.jpg`.
 - Two camera modes: **Live view** (shot name stays on screen) and **Phone camera** (opens the normal camera app).
 - Automatic file names. An extra photo of the same shot gets `_2`, `_3`.
 - Review screen: thumbnails, pixel size, file size, which shots are still missing.
 - Save to a folder (makes a folder named after the test ID) or download one zip per test ID.
-- A photo log (`TESTID_photo-log.csv`) is saved with the photos.
+- A photo log (`TESTID_photo-log.csv`) is saved with the photos. Notes go in the log, never onto the photo.
 - Works with no signal after the first visit, and can be added to the home screen.
 
 ## Privacy
@@ -32,6 +33,7 @@ The full app is parked. See `docs/next-steps.md`.
 - Photo quality of Live view on a real phone camera.
 - Saving into a folder on Android. Tested here only against a browser-private folder.
 - Phone camera mode on a real phone, and home-screen install.
+- Typing photo names with the phone keyboard.
 
 ## For IT (short)
 

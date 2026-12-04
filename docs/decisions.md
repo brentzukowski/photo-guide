@@ -12,4 +12,6 @@
 | D8 | 2026-12-03 | A second photo of the same shot is kept as `_2`. Retake deletes the last one only after a question. | Never lose or overwrite a photo silently. | Not yet |
 | D9 | 2026-12-03 | Every export includes a photo log CSV. | Traceability for reports. | Not yet |
 | D10 | 2026-12-03 | The starter guide is a generic before/after list written for this tool, not taken from any test standard. | Standards are paid documents; his own shot lists go in the guide editor. | Not yet |
-| D11 | 2026-12-03 | Repo is private. Hosting waits for his decision. | Safety rule: private unless he decides otherwise. | Not yet |
+| D11 | 2026-12-03 | Repo is public. | Free GitHub hosting needs a public repo; code only, photos never leave the phone. Brent created it as Public himself. | Yes |
+| D12 | 2026-12-03 | Photos with no guide are named after they are taken, numbered `X01`, `X02` in the order taken; an empty name stays "Photo"; notes live in the photo log, never on the photo. | Brent asked for a name-and-note prompt for inspections with no set order. Stored first, named second, so no photo is lost. | Feature: yes. Details: not yet |
+| D13 | 2026-12-03 | v0.1.0 and v0.2.0 went straight to `main`. From here on, changes go through a pull request for his OK. | Nothing was live yet, and he asked for the feature during the first upload. | Not yet |

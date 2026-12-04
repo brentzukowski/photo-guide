@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17503f">
-<title>Photo Guide v0.1.0</title>
+<title>Photo Guide v0.2.0</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
@@ -132,7 +132,15 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 .dlg{position:fixed;inset:0;background:rgba(6,20,15,.72);display:grid;place-items:center;padding:1.25rem;z-index:10}
-.dlg-box{background:var(--tag);color:var(--ink);--fg:var(--ink);--edge:rgba(21,32,28,.35);border-radius:12px;padding:1.25rem;max-width:26rem;width:100%}
+.dlg-box{background:var(--tag);color:var(--ink);--fg:var(--ink);--fg-soft:var(--ink-soft);--edge:rgba(21,32,28,.35);border-radius:12px;padding:1.25rem;max-width:26rem;width:100%}
+#dlg{z-index:20}
+.namer{place-items:start center;overflow:auto;padding-top:calc(1rem + env(safe-area-inset-top))}
+.namer .head{display:flex;gap:.8rem;align-items:center}
+.namer .head img{width:64px;height:64px;object-fit:cover;border-radius:6px;background:#0b0d0c}
+.namer .head p{font-weight:600}
+.namer textarea{min-height:5.5rem}
+.namer .btn.danger{color:var(--alarm);border-color:rgba(185,58,31,.5)}
+.photos .note{font-size:.84rem;margin-top:.15rem;overflow-wrap:anywhere}
 .dlg-box p{font-size:1.05rem;overflow-wrap:anywhere}
 </style>
 </head>
@@ -267,6 +275,21 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
   <p class="status" id="gStatus" role="status"></p>
 </section>
 
+<div class="dlg namer" id="namer" role="dialog" aria-modal="true" aria-labelledby="namerTitle" hidden>
+  <form class="dlg-box" id="namerForm" novalidate>
+    <div class="head"><img id="namerImg" alt=""><p id="namerTitle"></p></div>
+    <label for="namerName">Photo name</label>
+    <input type="text" id="namerName" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+    <p class="hint fname" id="namerFile"></p>
+    <label for="namerNote">Note (optional)</label>
+    <textarea id="namerNote" maxlength="500"></textarea>
+    <div class="actions">
+      <button type="button" class="btn danger" id="namerDelete">Delete photo</button>
+      <button type="submit" class="btn primary" id="namerSave">Save</button>
+    </div>
+  </form>
+</div>
+
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgMsg" hidden>
   <div class="dlg-box">
     <p id="dlgMsg"></p>
@@ -281,7 +304,7 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
 (() => {
 'use strict';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 // Only used when a live-view video frame is saved because the browser gave no full photo.
 const JPEG_QUALITY = 0.92;
 const MAX_STEPS = 99;
@@ -298,6 +321,10 @@ const STARTER = [{
     'After, damage close-up'
   ]
 }];
+
+// Photos taken with no guide: named one by one, numbered X01, X02... in the order taken.
+const FREE = { id: 'free', name: 'Named photos (no guide)', label: 'No guide: name each photo' };
+const FREE_BASE = 1000;   // internal sort position only, so named photos list after guided shots
 
 const $ = id => document.getElementById(id);
 
@@ -352,6 +379,11 @@ const DB = {
     rec.id = await this.write(s => s.add(rec));
     return rec.id;
   },
+  async put(rec) {
+    await this.open();
+    if (this.mem) return;   // the record in memory is the same object
+    await this.write(s => s.put(rec));
+  },
   async del(id) {
     await this.open();
     if (this.mem) { this.mem = this.mem.filter(p => p.id !== id); return; }
@@ -381,6 +413,7 @@ const pad2 = n => String(n).padStart(2, '0');
 function baseName(testId, stepNo, stepName, shot) {
   return testId + '_' + pad2(stepNo) + '_' + cleanStep(stepName) + (shot > 1 ? '_' + shot : '');
 }
+const freeName = (testId, no, name) => testId + '_X' + pad2(no) + '_' + cleanStep(name);
 const stripExt = n => n.replace(/\.[^.]+$/, '');
 function extFor(blob, srcName) {
   const byType = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif' };
@@ -406,8 +439,8 @@ function loadGuides() {
 }
 function loadSession() {
   const s = store.get(K.session, null);
-  const ok = s && typeof s.testId === 'string' && s.testId && s.guide && Array.isArray(s.guide.steps) && s.guide.steps.length &&
-    Number.isInteger(s.stepIndex) && s.stepIndex >= 0 && s.stepIndex < s.guide.steps.length;
+  const ok = s && typeof s.testId === 'string' && s.testId && s.guide && Array.isArray(s.guide.steps) &&
+    (s.free === true || (s.guide.steps.length && Number.isInteger(s.stepIndex) && s.stepIndex >= 0 && s.stepIndex < s.guide.steps.length));
   return ok ? s : null;
 }
 const liveOK = !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
@@ -440,7 +473,10 @@ function ask(message, okLabel) {
 }
 $('dlgOk').addEventListener('click', () => dlgDone && dlgDone(true));
 $('dlgCancel').addEventListener('click', () => dlgDone && dlgDone(false));
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && dlgDone) dlgDone(false); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (dlgDone) dlgDone(false); else if (namerRec) closeNamer();
+});
 
 // ---------- routing: one screen at a time, phone back button works
 const VIEWS = { '': 'v-home', shoot: 'v-shoot', review: 'v-review', guides: 'v-guides' };
@@ -456,7 +492,7 @@ async function route() {
   for (const k in VIEWS) $(VIEWS[k]).hidden = (k !== name);
   window.scrollTo(0, 0);
   if (name === '') await renderHome();
-  else if (name === 'shoot') { if (!photos.length || photos[0].testId !== session.testId) photos = await DB.byTest(session.testId); renderShoot(); wake(); }
+  else if (name === 'shoot') { $('flash').hidden = true; if (!photos.length || photos[0].testId !== session.testId) photos = await DB.byTest(session.testId); renderShoot(); wake(); }
   else if (name === 'review') await renderReview();
   else if (name === 'guides') renderGuides();
 }
@@ -470,7 +506,10 @@ function fillGuideSelect(sel, chosen) {
     o.value = g.id; o.textContent = g.name + ' (' + plural(g.steps.length, 'shot', 'shots') + ')';
     sel.appendChild(o);
   }
-  if (guides.some(g => g.id === chosen)) sel.value = chosen;
+  const f = document.createElement('option');
+  f.value = FREE.id; f.textContent = FREE.label;
+  sel.appendChild(f);
+  if (chosen === FREE.id || guides.some(g => g.id === chosen)) sel.value = chosen;
 }
 function setModeRadios(name) {
   for (const r of document.querySelectorAll('input[name="' + name + '"]')) {
@@ -507,7 +546,9 @@ async function renderHome() {
   setModeRadios('mode');
   $('modeNote').textContent = modeNote();
   $('resume').hidden = !session;
-  if (session) $('resumeText').textContent = 'Test ' + session.testId + ' is open at shot ' + (session.stepIndex + 1) + ' of ' + session.guide.steps.length + '.';
+  if (session) $('resumeText').textContent = session.free
+    ? 'Test ' + session.testId + ' is open for named photos (no guide).'
+    : 'Test ' + session.testId + ' is open at shot ' + (session.stepIndex + 1) + ' of ' + session.guide.steps.length + '.';
 
   const all = await DB.all();
   const groups = new Map();
@@ -542,16 +583,21 @@ $('startForm').addEventListener('submit', async e => {
   e.preventDefault();
   const id = cleanId($('testId').value);
   if (!id) { $('idNote').textContent = 'Enter a test ID with letters or numbers first.'; $('testId').focus(); return; }
-  const g = guides.find(x => x.id === $('guideSel').value) || guides[0];
+  const free = $('guideSel').value === FREE.id;
+  const g = free ? null : (guides.find(x => x.id === $('guideSel').value) || guides[0]);
   if (session && session.testId !== id) {
     const ok = await ask('Test ' + session.testId + ' is still open. Finish it and start ' + id + '? Its photos stay saved.', 'Finish and start');
     if (!ok) return;
   }
-  const same = session && session.testId === id && session.guide.id === g.id &&
-    JSON.stringify(session.guide.steps) === JSON.stringify(g.steps);
-  if (!same) session = { testId: id, guide: { id: g.id, name: g.name, steps: g.steps.slice() }, stepIndex: 0, startedAt: Date.now() };
+  const same = session && session.testId === id && (free ? session.free === true
+    : (!session.free && session.guide.id === g.id && JSON.stringify(session.guide.steps) === JSON.stringify(g.steps)));
+  if (!same) {
+    session = free
+      ? { testId: id, free: true, guide: { id: FREE.id, name: FREE.name, steps: [] }, stepIndex: 0, startedAt: Date.now() }
+      : { testId: id, guide: { id: g.id, name: g.name, steps: g.steps.slice() }, stepIndex: 0, startedAt: Date.now() };
+  }
   saveSession();
-  store.set(K.lastGuide, g.id);
+  store.set(K.lastGuide, free ? FREE.id : g.id);
   photos = await DB.byTest(id);
   $('testId').value = '';
   $('homeStatus').textContent = '';
@@ -648,15 +694,20 @@ function nextShot() {
   while (taken.has(baseName(session.testId, s.no, s.name, shot).toLowerCase())) shot++;
   return shot;
 }
+const nextFree = () => photos.reduce((m, p) => Math.max(m, p.freeNo || 0), 0) + 1;
 async function savePhoto(blob, how, srcName) {
-  const s = stepNow();
   const info = await inspect(blob);
-  const shot = nextShot();
-  const rec = {
-    testId: session.testId, guideName: session.guide.name, stepNo: s.no, stepName: s.name, shot,
-    fileName: baseName(session.testId, s.no, s.name, shot) + '.' + extFor(blob, srcName),
-    blob, thumb: info.thumb, takenAt: Date.now(), mode: how, width: info.w, height: info.h, bytes: blob.size
-  };
+  const common = { testId: session.testId, guideName: session.guide.name, blob, thumb: info.thumb, takenAt: Date.now(), mode: how, width: info.w, height: info.h, bytes: blob.size };
+  let rec;
+  if (session.free) {
+    // Stored at once under a plain name, so nothing is lost if the phone closes the page before it is named.
+    const no = nextFree();
+    rec = Object.assign({ stepNo: FREE_BASE + no, stepName: 'Photo', shot: 1, freeNo: no, note: '', fileName: freeName(session.testId, no, 'Photo') + '.' + extFor(blob, srcName) }, common);
+  } else {
+    const s = stepNow();
+    const shot = nextShot();
+    rec = Object.assign({ stepNo: s.no, stepName: s.name, shot, fileName: baseName(session.testId, s.no, s.name, shot) + '.' + extFor(blob, srcName) }, common);
+  }
   try { await DB.add(rec); }
   catch (e) { throw new Error('The photo could not be stored on this phone. Storage may be full: save or delete older tests, then take it again.'); }
   photos.push(rec);
@@ -677,19 +728,28 @@ function setBusy(b) {
   $('shutterApp').classList.toggle('off', b);
 }
 function afterSave(rec) {
+  if (session.free) { renderShoot(true); openNamer(rec, true); return; }
   flash(rec);
   if (session.stepIndex < session.guide.steps.length - 1) { session.stepIndex++; saveSession(); renderShoot(true); }
   else { review.testId = session.testId; go('review'); }
 }
 function renderShoot(keepCam) {
-  const steps = session.guide.steps, s = stepNow();
-  $('stepCount').textContent = 'Shot ' + s.no + ' of ' + steps.length;
+  const steps = session.guide.steps, free = !!session.free;
   $('slateId').textContent = session.testId;
-  $('stepName').textContent = s.name;
-  $('fileName').textContent = baseName(session.testId, s.no, s.name, nextShot()) + '.jpg';
   $('shootMsg').textContent = '';
+  if (free) {
+    const no = nextFree();
+    $('stepCount').textContent = 'Photo ' + no + ', no guide';
+    $('stepName').textContent = 'Take the photo, then name it';
+    $('fileName').textContent = session.testId + '_X' + pad2(no) + '_your-name.jpg';
+  } else {
+    const s = stepNow();
+    $('stepCount').textContent = 'Shot ' + s.no + ' of ' + steps.length;
+    $('stepName').textContent = s.name;
+    $('fileName').textContent = baseName(session.testId, s.no, s.name, nextShot()) + '.jpg';
+  }
 
-  const done = stepPhotos();
+  const done = free ? [] : stepPhotos();
   $('takenBar').hidden = !done.length;
   if (done.length) $('takenText').textContent = plural(done.length, 'photo', 'photos') + ' saved for this shot. Another one is kept as an extra.';
 
@@ -701,8 +761,8 @@ function renderShoot(keepCam) {
     bar.appendChild(el);
   });
 
-  $('prevBtn').disabled = session.stepIndex === 0;
-  $('skipBtn').textContent = session.stepIndex === steps.length - 1 ? 'Review' : 'Skip';
+  $('prevBtn').disabled = free || session.stepIndex === 0;
+  $('skipBtn').textContent = free || session.stepIndex === steps.length - 1 ? 'Review' : 'Skip';
   setModeRadios('smode');
 
   const live = mode === 'live';
@@ -717,7 +777,8 @@ function renderShoot(keepCam) {
     const last = done[done.length - 1];
     const img = $('appThumb');
     if (last && last.thumb) { img.src = urlFor(last.thumb); img.hidden = false; } else img.hidden = true;
-    $('appText').textContent = done.length ? 'Tap the round button to add another photo for this shot.' : 'Tap the round button. Your camera app opens, and the photo comes back here already named.';
+    $('appText').textContent = free ? 'Tap the round button. Your camera app opens, then you name the photo here.'
+      : done.length ? 'Tap the round button to add another photo for this shot.' : 'Tap the round button. Your camera app opens, and the photo comes back here already named.';
   }
   setBusy(busy);
 }
@@ -761,6 +822,50 @@ document.addEventListener('visibilitychange', () => {
   else { if (mode === 'live') startCam(); wake(); }
 });
 
+// ---------- naming sheet for photos taken with no guide
+let namerRec = null, namerFresh = false;
+const extOf = n => n.split('.').pop();
+function namerFileText() {
+  $('namerFile').textContent = 'File: ' + freeName(namerRec.testId, namerRec.freeNo, $('namerName').value.trim() || 'Photo') + '.' + extOf(namerRec.fileName);
+}
+function openNamer(rec, fresh) {
+  namerRec = rec; namerFresh = fresh;
+  $('namerTitle').textContent = fresh ? 'Photo saved. Give it a name.' : 'Name and note for this photo';
+  const img = $('namerImg');
+  if (rec.thumb) { img.src = urlFor(rec.thumb); img.hidden = false; } else img.hidden = true;
+  $('namerName').value = rec.stepName === 'Photo' ? '' : rec.stepName;
+  $('namerNote').value = rec.note || '';
+  namerFileText();
+  $('namer').hidden = false;
+  $('namerName').focus();
+}
+async function closeNamer() {
+  $('namer').hidden = true; namerRec = null;
+  if (!$('v-review').hidden) await renderReview();
+  else if (!$('v-shoot').hidden && session) renderShoot(true);
+}
+$('namerName').addEventListener('input', namerFileText);
+$('namerForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const rec = namerRec; if (!rec) return;
+  const before = { stepName: rec.stepName, note: rec.note, fileName: rec.fileName };
+  const name = $('namerName').value.trim() || 'Photo';
+  rec.stepName = name; rec.note = $('namerNote').value.trim();
+  rec.fileName = freeName(rec.testId, rec.freeNo, name) + '.' + extOf(rec.fileName);
+  try { await DB.put(rec); }
+  catch (err) { Object.assign(rec, before); $('namerFile').textContent = 'The name could not be stored. The photo itself is still saved as ' + rec.fileName + '.'; return; }
+  const fresh = namerFresh;
+  await closeNamer();
+  if (fresh && !$('v-shoot').hidden) flash(rec);
+});
+$('namerDelete').addEventListener('click', async () => {
+  const rec = namerRec; if (!rec) return;
+  if (!await ask('Delete ' + rec.fileName + ' from this app?', 'Delete photo')) return;
+  await DB.del(rec.id);
+  photos = photos.filter(p => p.id !== rec.id);
+  await closeNamer();
+});
+
 // ---------- review and saving
 function setStatus(text, bad) { const el = $('revStatus'); el.textContent = text || ''; el.classList.toggle('bad', !!bad); }
 async function renderReview() {
@@ -776,7 +881,7 @@ async function renderReview() {
   $('revMeta').textContent = list.length ? plural(list.length, 'photo', 'photos') + ', ' + fmtMB(total) + '. Guide: ' + gnames + '.' : 'No photos are saved for this test yet.';
 
   let missText = '';
-  if (open) {
+  if (open && !session.free) {
     const miss = session.guide.steps.map((n, i) => ({ n, i })).filter(o => !list.some(p => p.stepNo === o.i + 1 && p.stepName === o.n));
     if (miss.length) {
       missText = plural(miss.length, 'shot has', 'shots have') + ' no photo yet: ' + miss.slice(0, 6).map(o => (o.i + 1) + ' ' + o.n).join('; ') +
@@ -799,7 +904,8 @@ async function renderReview() {
     else { pic = document.createElement('div'); pic.className = 'noimg'; pic.textContent = 'No preview'; }
     const box = document.createElement('div');
     const fn = document.createElement('p'); fn.className = 'fname'; fn.textContent = p.fileName;
-    const m1 = document.createElement('p'); m1.className = 'pmeta'; m1.textContent = p.stepNo + '. ' + p.stepName;
+    const m1 = document.createElement('p'); m1.className = 'pmeta';
+    m1.textContent = p.freeNo ? 'Named photo X' + pad2(p.freeNo) + ': ' + p.stepName : p.stepNo + '. ' + p.stepName;
     const m2 = document.createElement('p'); m2.className = 'pmeta';
     m2.textContent = (p.width && p.height ? p.width + ' x ' + p.height + ' px, ' : '') + fmtMB(p.bytes) + ', ' + (MODE_LABEL[p.mode] || p.mode) + ', ' + localStamp(p.takenAt).slice(11, 16);
     const del = document.createElement('button'); del.type = 'button'; del.className = 'btn'; del.textContent = 'Delete';
@@ -807,14 +913,22 @@ async function renderReview() {
       if (!await ask('Delete ' + p.fileName + ' from this app?', 'Delete photo')) return;
       await DB.del(p.id); setStatus(''); renderReview();
     });
-    box.append(fn, m1, m2, del);
+    box.append(fn, m1, m2);
+    if (p.note) { const nt = document.createElement('p'); nt.className = 'note'; nt.textContent = 'Note: ' + p.note; box.appendChild(nt); }
+    if (p.freeNo) {
+      const ed = document.createElement('button'); ed.type = 'button'; ed.className = 'btn'; ed.textContent = 'Name and note';
+      ed.style.marginRight = '.4rem';
+      ed.addEventListener('click', () => openNamer(p, false));
+      box.appendChild(ed);
+    }
+    box.appendChild(del);
     li.append(pic, box); ul.appendChild(li);
   }
 }
 function csvBlob(list) {
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-  const rows = [['test_id', 'guide', 'shot_no', 'shot_name', 'extra_no', 'file_name', 'taken_local_time', 'camera', 'width_px', 'height_px', 'bytes', 'tool']];
-  for (const p of list) rows.push([p.testId, p.guideName, p.stepNo, p.stepName, p.shot, p.fileName, localStamp(p.takenAt), MODE_LABEL[p.mode] || p.mode, p.width, p.height, p.bytes, 'Photo Guide v' + VERSION + ', created by Brent']);
+  const rows = [['test_id', 'guide', 'shot_no', 'shot_name', 'extra_no', 'file_name', 'taken_local_time', 'camera', 'width_px', 'height_px', 'bytes', 'note', 'tool']];
+  for (const p of list) rows.push([p.testId, p.guideName, p.freeNo ? 'X' + pad2(p.freeNo) : p.stepNo, p.stepName, p.shot, p.fileName, localStamp(p.takenAt), MODE_LABEL[p.mode] || p.mode, p.width, p.height, p.bytes, p.note || '', 'Photo Guide v' + VERSION + ', created by Brent']);
   return new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n'], { type: 'text/csv' });
 }
 

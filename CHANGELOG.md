@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0 (2026-12-03): name each photo
+
+Asked for by Brent the same evening, for post-test inspections that follow no set order.
+
+- New choice in the guide list: "No guide: name each photo". Take the photo, then a sheet asks for a name and an optional note.
+- These files are numbered in the order taken and carry the name: `T-1042_X01_Corner-crush.jpg`. X numbers sort after guided shots.
+- The photo is stored the moment it is taken, as `..._X01_Photo.jpg`, so nothing is lost if the phone closes the page before it is named. Leaving the name empty keeps "Photo"; the sheet shows the file name before you save.
+- Name and note can be changed later from the review screen. Renaming never touches the photo itself.
+- Photo log: new `note` column, placed before `tool`. Header before: `...,"bytes","tool"`. After: `...,"bytes","note","tool"`. Named photos show `X01` in `shot_no`.
+- 52 automated checks pass (10 new).
+
 ## 0.1.0 (2026-12-03): proof
 
 First build. One sitting, to test the idea on a real phone before the full app is planned.
