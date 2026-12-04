@@ -1,0 +1,15 @@
+{
+  "name": "Photo Guide",
+  "short_name": "Photo Guide",
+  "description": "Step-by-step test photos, named and grouped by test ID. Photos stay on this phone.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#17503f",
+  "theme_color": "#17503f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

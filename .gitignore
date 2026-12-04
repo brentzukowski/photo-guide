@@ -1,0 +1,7 @@
+# Test output (screenshots, synthetic sample photo, zip made by the tests)
+tests/out/
+node_modules/
+# Never commit real photos or exported tests
+*.zip
+photos/
+exports/

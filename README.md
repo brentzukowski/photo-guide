@@ -1,0 +1,53 @@
+# Photo Guide (proof)
+
+A phone web app for test photos. Pick a photo guide, type a test ID, and the camera
+walks you through each shot. Every photo is named and grouped by the test ID.
+
+`T-1042_03_Before-back.jpg` = test ID, shot number, shot name.
+
+**State:** proof v0.1.0 (3 Dec 2026). Built to answer two questions on a real phone:
+is the photo quality good enough, and can photos be saved straight into a named folder?
+The full app is parked. See `docs/next-steps.md`.
+
+## What it does
+
+- Photo guides: your own shot lists, one shot per line. One generic starter list is included.
+- Two camera modes: **Live view** (shot name stays on screen) and **Phone camera** (opens the normal camera app).
+- Automatic file names. An extra photo of the same shot gets `_2`, `_3`.
+- Review screen: thumbnails, pixel size, file size, which shots are still missing.
+- Save to a folder (makes a folder named after the test ID) or download one zip per test ID.
+- A photo log (`TESTID_photo-log.csv`) is saved with the photos.
+- Works with no signal after the first visit, and can be added to the home screen.
+
+## Privacy
+
+- Photos stay on the phone, in the browser's own storage, until you save them to a folder or zip.
+- The app makes no network calls except loading its own files. Nothing is uploaded.
+- Photos are never changed. Phone camera photos are stored byte for byte, so they keep whatever
+  the camera app writes into them, including GPS location if location tags are switched on.
+- No real photos, test IDs or work data belong in this repo. Test output is git-ignored.
+
+## Not verified yet (needs the phone)
+
+- Photo quality of Live view on a real phone camera.
+- Saving into a folder on Android. Tested here only against a browser-private folder.
+- Phone camera mode on a real phone, and home-screen install.
+
+## For IT (short)
+
+One web page plus a small offline helper file. No install, no accounts, no server, no uploads.
+It asks for the camera, stores photos in the browser on that device, and writes files only where
+the user chooses (a picked folder or a zip download).
+
+## Files
+
+- `index.html`: the whole app.
+- `sw.js`, `manifest.webmanifest`, `icon*`: offline use and the home-screen icon.
+- `tests/`: automated browser test with a fake camera. Test tooling only.
+
+## Run the tests
+
+`node tests/e2e.mjs` (needs Node, Playwright and Chrome; set `PG_NODE_MODULES` and `PG_CHROME` if they are not in the default places).
+Expected values in the tests are written by hand or come from an independent tool. Never change one to make a test pass.
+
+Created by Brent.

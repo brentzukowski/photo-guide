@@ -1,0 +1,15 @@
+# Decisions
+
+| ID | Date | Decision | Why | Brent OK? |
+|----|------|----------|-----|-----------|
+| D1 | 2026-12-03 | Build a one-sitting proof first; the full app is parked on the Now Board. | All three Now slots were full; the open risks are technical and need his phone. | Yes |
+| D2 | 2026-12-03 | Proof has both camera modes: Live view and Phone camera. | So he can compare quality on his own phone. | Yes |
+| D3 | 2026-12-03 | File name = test ID, shot number, shot name: `T1042_03_Front-pre.jpg`. | Sorts in shot order and reads at a glance. | Yes |
+| D4 | 2026-12-03 | Test ID is typed. Scanning a label is for later. | Smallest first version. | Yes |
+| D5 | 2026-12-03 | Working name "Photo Guide". | Plain placeholder; naming is his call. | Not yet |
+| D6 | 2026-12-03 | Photos are never changed: no stamps, no re-saving. Test ID and shot name live in the file name and the log. | Results must not change silently. | Not yet |
+| D7 | 2026-12-03 | Test ID cleaning: spaces become `-`, symbols are dropped, 40 characters max, and the cleaned ID is shown before starting. | File names cannot hold every character; nothing is renamed out of sight. | Not yet |
+| D8 | 2026-12-03 | A second photo of the same shot is kept as `_2`. Retake deletes the last one only after a question. | Never lose or overwrite a photo silently. | Not yet |
+| D9 | 2026-12-03 | Every export includes a photo log CSV. | Traceability for reports. | Not yet |
+| D10 | 2026-12-03 | The starter guide is a generic before/after list written for this tool, not taken from any test standard. | Standards are paid documents; his own shot lists go in the guide editor. | Not yet |
+| D11 | 2026-12-03 | Repo is private. Hosting waits for his decision. | Safety rule: private unless he decides otherwise. | Not yet |

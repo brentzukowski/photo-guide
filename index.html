@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17503f">
+<title>Photo Guide v0.1.0</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<style>
+/* Design plan: a packaging-lab cutting mat (green, fine grid) as the ground;
+   one white sample tag carries whatever the user must read or fill in;
+   knife yellow is the only action colour. System fonts only: no network calls. */
+:root{
+  --mat:#17503f; --mat-deep:#0e3a2d; --grid:rgba(255,255,255,.07);
+  --tag:#fbfcfa; --ink:#15201c; --ink-soft:#4c5a55;
+  --blade:#f2c230; --alarm:#b93a1f;
+  --on-mat:#eef5f1; --on-mat-soft:#b9d0c6;
+  --fg:var(--on-mat); --fg-soft:var(--on-mat-soft); --edge:rgba(238,245,241,.45);
+  --display:"Bahnschrift","Roboto Condensed","sans-serif-condensed","Arial Narrow",system-ui,sans-serif;
+  --body:system-ui,"Roboto","Segoe UI",sans-serif;
+  --mono:ui-monospace,"Roboto Mono","Cascadia Mono",Consolas,monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--mat);color:var(--fg);font:400 1rem/1.45 var(--body);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;min-height:100dvh}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.view{max-width:34rem;margin:0 auto;padding:calc(1.25rem + env(safe-area-inset-top)) calc(1.1rem + env(safe-area-inset-right)) calc(2rem + env(safe-area-inset-bottom)) calc(1.1rem + env(safe-area-inset-left))}
+h1,h2{font-family:var(--display);font-stretch:condensed;font-weight:700;margin:0;letter-spacing:.005em}
+h1{font-size:2.4rem;line-height:1}
+h2{font-size:1.35rem;line-height:1.15;margin:2rem 0 .6rem}
+p{margin:0}
+.mast{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-bottom:1.25rem}
+.mast.sub{align-items:center;justify-content:flex-start}
+.mast.sub h1{font-size:1.9rem;overflow-wrap:anywhere}
+.ver{font-size:.875rem;color:var(--fg-soft)}
+.hint{font-size:.875rem;color:var(--fg-soft);margin-top:.4rem;overflow-wrap:anywhere}
+.fname{font-family:var(--mono);overflow-wrap:anywhere}
+
+/* the sample tag */
+.tag{--fg:var(--ink);--fg-soft:var(--ink-soft);--edge:rgba(21,32,28,.35);
+  position:relative;background:var(--tag);color:var(--fg);
+  padding:1.1rem 1.1rem 1.25rem 2.6rem;
+  clip-path:polygon(20px 0,100% 0,100% 100%,20px 100%,0 calc(100% - 20px),0 20px)}
+.tag::before{content:"";position:absolute;left:.8rem;top:2.2rem;width:14px;height:14px;border-radius:50%;background:var(--mat-deep)}
+.slate::before{top:50%;margin-top:-7px}
+
+label,legend{display:block;font-weight:600;font-size:.95rem;margin:1rem 0 .3rem;padding:0}
+.tag>label:first-of-type{margin-top:0}
+input[type=text],select,textarea{width:100%;font:inherit;color:var(--fg);background:transparent;border:1.5px solid var(--edge);border-radius:8px;padding:.7rem .75rem;min-height:52px}
+select{background:var(--tag);color:var(--ink)}
+textarea{min-height:16rem;line-height:1.5;resize:vertical}
+#testId{font:600 1.5rem/1.2 var(--mono);border:0;border-bottom:2px solid var(--ink);border-radius:0;padding:.35rem 0}
+#testId::placeholder{color:#93a09b;font-weight:400}
+fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
+.row{display:flex;gap:.6rem;align-items:stretch}
+.row>select{flex:1;min-width:0}
+.tag .row{flex-wrap:wrap;justify-content:flex-end;gap:.2rem .6rem}
+.tag .row>select{flex:1 1 100%}
+.tag .row>.btn{min-height:44px}
+
+.btn{font:600 1rem/1.2 var(--body);color:var(--fg);background:transparent;border:1.5px solid var(--edge);border-radius:10px;min-height:52px;padding:.6rem 1rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.btn.primary{background:var(--blade);border-color:var(--blade);color:var(--ink)}
+.btn.wide{width:100%;margin-top:1.25rem;font-size:1.1rem;min-height:58px}
+.btn.plain{border-color:transparent;text-decoration:underline;text-underline-offset:3px;padding-inline:.5rem;white-space:nowrap}
+.btn.danger{color:#ffd9cf;border-color:rgba(255,217,207,.55)}
+.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--blade);outline-offset:2px}
+.tag :focus-visible{outline-color:var(--ink)}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
+.actions>.btn{flex:1 1 9rem}
+
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1.5px solid var(--edge);border-radius:10px;overflow:hidden}
+.seg label{margin:0;font-weight:600;text-align:center;padding:.8rem .5rem;min-height:52px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg label:has(input:checked){background:var(--fg);color:var(--tag)}
+.seg label:has(input:disabled){opacity:.4;cursor:default}
+.seg label:has(input:focus-visible){outline:3px solid var(--blade);outline-offset:-3px}
+.shoot .seg label:has(input:checked){background:var(--on-mat);color:var(--ink)}
+
+.notice{border:1.5px solid var(--blade);border-radius:10px;padding:.9rem 1rem;margin-bottom:1.25rem}
+.notice .actions{margin-top:.75rem}
+.status{min-height:1.4em;margin-top:.9rem;font-weight:600;overflow-wrap:anywhere}
+.status.bad{color:#ffd9cf}
+.empty{color:var(--fg-soft)}
+
+.tests,.photos{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+.tests button{width:100%;text-align:left;display:flex;justify-content:space-between;gap:1rem;align-items:baseline}
+.tests .tid{font:600 1.05rem var(--mono);overflow-wrap:anywhere}
+.tests .tmeta{font-weight:400;color:var(--fg-soft);font-size:.875rem;white-space:nowrap}
+.photos li{display:grid;grid-template-columns:84px 1fr;gap:.8rem;align-items:start;background:rgba(0,0,0,.18);border-radius:10px;padding:.6rem}
+.photos img,.photos .noimg{width:84px;height:84px;object-fit:cover;border-radius:6px;background:#0b0d0c;display:block}
+.photos .noimg{display:grid;place-items:center;font-size:.75rem;color:var(--fg-soft);text-align:center}
+.photos .fname{font-size:.9rem;font-weight:600}
+.photos .pmeta{font-size:.84rem;color:var(--fg-soft);margin-top:.15rem}
+.photos .btn{min-height:40px;padding:.3rem .7rem;margin-top:.4rem;font-size:.875rem}
+footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
+
+/* shooting screen */
+.shoot{position:fixed;inset:0;max-width:none;display:flex;flex-direction:column;background:#0b0d0c;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.slate{margin:.5rem .5rem 0;padding-top:.7rem;padding-bottom:.8rem}
+.slate-top{display:flex;justify-content:space-between;gap:1rem;font-size:.95rem;color:var(--ink-soft)}
+.slate-top .sid{font-family:var(--mono);overflow-wrap:anywhere;text-align:right}
+.step{font:700 1.9rem/1.08 var(--display);font-stretch:condensed;margin:.15rem 0 .3rem;overflow-wrap:anywhere}
+.slate .fname{font-size:.82rem;color:var(--ink-soft)}
+.stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden}
+.stage video{width:100%;height:100%;object-fit:contain;background:#0b0d0c}
+.pane{padding:1.5rem;text-align:center;color:var(--on-mat-soft);max-width:26rem}
+.pane img{max-width:100%;max-height:38vh;border-radius:8px;display:block;margin:0 auto .8rem}
+.cam-msg{position:absolute;inset:auto 1rem 1rem;background:rgba(11,13,12,.85);border:1.5px solid var(--blade);border-radius:10px;padding:.8rem 1rem;color:var(--on-mat)}
+.flash{position:absolute;left:.75rem;bottom:.75rem;display:flex;align-items:center;gap:.6rem;background:rgba(11,13,12,.88);border-radius:10px;padding:.4rem .7rem .4rem .4rem;max-width:calc(100% - 1.5rem)}
+.flash img{width:56px;height:56px;object-fit:cover;border-radius:6px}
+.flash span{font:600 .8rem var(--mono);color:var(--on-mat);overflow-wrap:anywhere}
+.taken{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.4rem .9rem;font-size:.875rem;color:var(--on-mat-soft)}
+.taken .btn{min-height:40px;padding:.3rem .8rem;font-size:.875rem}
+.bar{display:flex;gap:3px;padding:.5rem .9rem 0}
+.bar i{flex:1;height:6px;border-radius:3px;background:rgba(238,245,241,.2)}
+.bar i.done{background:var(--on-mat)}
+.bar i.now{background:var(--blade)}
+.controls{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.75rem;padding:.7rem .9rem .3rem}
+.controls .btn{justify-self:stretch}
+.shutter{width:78px;height:78px;border-radius:50%;border:5px solid var(--blade);background:var(--tag);cursor:pointer;display:block;padding:0;margin:0;-webkit-tap-highlight-color:transparent}
+.shutter:active{transform:scale(.94)}
+.shutter:disabled,.shutter.off{opacity:.4;pointer-events:none}
+.subctl{display:grid;grid-template-columns:1fr auto;gap:.6rem;align-items:center;padding:.4rem .9rem .7rem}
+.subctl .seg label{min-height:44px;padding:.5rem;font-size:.9rem}
+.subctl .btn{min-height:44px;font-size:.9rem}
+.shoot-msg{margin:0 .9rem;color:#ffd9cf;font-weight:600;font-size:.9rem;min-height:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.dlg{position:fixed;inset:0;background:rgba(6,20,15,.72);display:grid;place-items:center;padding:1.25rem;z-index:10}
+.dlg-box{background:var(--tag);color:var(--ink);--fg:var(--ink);--edge:rgba(21,32,28,.35);border-radius:12px;padding:1.25rem;max-width:26rem;width:100%}
+.dlg-box p{font-size:1.05rem;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+
+<section id="v-home" class="view">
+  <header class="mast">
+    <h1>Photo Guide</h1>
+    <p class="ver" id="ver"></p>
+  </header>
+
+  <div id="resume" class="notice" hidden>
+    <p id="resumeText"></p>
+    <div class="actions">
+      <button type="button" class="btn primary" id="resumeBtn">Keep shooting</button>
+      <button type="button" class="btn" id="endBtn">Finish test</button>
+    </div>
+  </div>
+
+  <form id="startForm" class="tag" novalidate>
+    <label for="testId">Test ID</label>
+    <input type="text" id="testId" placeholder="T-1042" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="60">
+    <p class="hint" id="idNote"></p>
+
+    <label for="guideSel">Photo guide</label>
+    <div class="row">
+      <select id="guideSel"></select>
+      <button type="button" class="btn plain" id="editGuides">Edit guides</button>
+    </div>
+    <p class="hint" id="guideNote"></p>
+
+    <fieldset>
+      <legend>Camera</legend>
+      <div class="seg">
+        <label><input type="radio" name="mode" value="live">Live view</label>
+        <label><input type="radio" name="mode" value="app">Phone camera</label>
+      </div>
+    </fieldset>
+    <p class="hint" id="modeNote"></p>
+
+    <button type="submit" class="btn primary wide" id="startBtn">Start shooting</button>
+  </form>
+
+  <h2>Saved tests</h2>
+  <ul class="tests" id="testList"></ul>
+  <p class="empty" id="noTests">No photos yet. Start a test and its photos are listed here under the test ID.</p>
+  <p class="status" id="homeStatus" role="status"></p>
+
+  <footer>
+    <p>Photos stay on this phone. Nothing is uploaded.</p>
+    <p>Created by Brent.</p>
+  </footer>
+</section>
+
+<section id="v-shoot" class="view shoot" hidden>
+  <div class="tag slate">
+    <div class="slate-top"><span id="stepCount"></span><span class="sid" id="slateId"></span></div>
+    <p class="step" id="stepName"></p>
+    <p class="fname" id="fileName"></p>
+  </div>
+  <div class="stage">
+    <video id="video" playsinline autoplay muted></video>
+    <div class="pane" id="appPane" hidden>
+      <img id="appThumb" alt="" hidden>
+      <p id="appText"></p>
+    </div>
+    <div class="cam-msg" id="camMsg" role="alert" hidden></div>
+    <div class="flash" id="flash" hidden><img id="flashImg" alt=""><span id="flashName"></span></div>
+  </div>
+  <p class="shoot-msg" id="shootMsg" role="alert"></p>
+  <div class="taken" id="takenBar" hidden>
+    <span id="takenText"></span>
+    <button type="button" class="btn" id="retakeBtn">Retake</button>
+  </div>
+  <div class="bar" id="bar" aria-hidden="true"></div>
+  <div class="controls">
+    <button type="button" class="btn" id="prevBtn">Back</button>
+    <button type="button" class="shutter" id="shutter" aria-label="Take photo"></button>
+    <label class="shutter" id="shutterApp" for="fileCam" role="button" tabindex="0" aria-label="Open the phone camera" hidden></label>
+    <button type="button" class="btn" id="skipBtn">Skip</button>
+  </div>
+  <div class="subctl">
+    <div class="seg">
+      <label><input type="radio" name="smode" value="live">Live view</label>
+      <label><input type="radio" name="smode" value="app">Phone camera</label>
+    </div>
+    <button type="button" class="btn" id="reviewBtn">Review</button>
+  </div>
+  <input class="vh" type="file" id="fileCam" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+</section>
+
+<section id="v-review" class="view" hidden>
+  <header class="mast sub">
+    <button type="button" class="btn plain" id="revBack">Back</button>
+    <h1 id="revTitle"></h1>
+  </header>
+  <p id="revMeta"></p>
+  <p class="notice" id="revMissing" style="margin-top:1rem" hidden></p>
+  <div class="actions">
+    <button type="button" class="btn primary" id="saveFolder">Save to a folder</button>
+    <button type="button" class="btn" id="saveZip">Download zip</button>
+  </div>
+  <p class="hint" id="folderNote"></p>
+  <p class="status" id="revStatus" role="status"></p>
+  <ul class="photos" id="photoList"></ul>
+  <div class="actions" style="margin-top:1.5rem">
+    <button type="button" class="btn" id="keepShooting">Keep shooting</button>
+    <button type="button" class="btn" id="finishTest">Finish test</button>
+    <button type="button" class="btn danger" id="deleteTest">Delete these photos</button>
+  </div>
+</section>
+
+<section id="v-guides" class="view" hidden>
+  <header class="mast sub">
+    <button type="button" class="btn plain" id="gBack">Back</button>
+    <h1>Photo guides</h1>
+  </header>
+  <label for="gSel">Guide</label>
+  <div class="row">
+    <select id="gSel"></select>
+    <button type="button" class="btn plain" id="gNew">New guide</button>
+  </div>
+  <label for="gName">Name</label>
+  <input type="text" id="gName" maxlength="80" autocomplete="off">
+  <label for="gSteps">Shots, one per line, in the order you take them</label>
+  <textarea id="gSteps" spellcheck="false"></textarea>
+  <p class="hint" id="gCount"></p>
+  <div class="actions">
+    <button type="button" class="btn primary" id="gSave">Save guide</button>
+    <button type="button" class="btn danger" id="gDelete">Delete guide</button>
+  </div>
+  <p class="status" id="gStatus" role="status"></p>
+</section>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgMsg" hidden>
+  <div class="dlg-box">
+    <p id="dlgMsg"></p>
+    <div class="actions">
+      <button type="button" class="btn" id="dlgCancel">Cancel</button>
+      <button type="button" class="btn primary" id="dlgOk">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const VERSION = '0.1.0';
+// Only used when a live-view video frame is saved because the browser gave no full photo.
+const JPEG_QUALITY = 0.92;
+const MAX_STEPS = 99;
+const K = { guides: 'pg.guides.v1', session: 'pg.session.v1', mode: 'pg.mode.v1', lastGuide: 'pg.lastGuide.v1' };
+const MODE_LABEL = { 'live-still': 'live view, full photo', 'live-frame': 'live view, video frame', 'camera-app': 'phone camera' };
+// A generic starter list written for this tool. It is not taken from any test standard.
+const STARTER = [{
+  id: 'starter-pallet',
+  name: 'Pallet load, before and after (starter)',
+  steps: [
+    'Before, front', 'Before, right side', 'Before, back', 'Before, left side', 'Before, top',
+    'Before, label close-up', 'Before, wrap and corner detail',
+    'After, front', 'After, right side', 'After, back', 'After, left side', 'After, top',
+    'After, damage close-up'
+  ]
+}];
+
+const $ = id => document.getElementById(id);
+
+// ---------- small storage helpers (settings only; photos live in IndexedDB)
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) { /* nothing to remove */ } }
+};
+
+// ---------- photo store: IndexedDB on the phone, or memory if the browser refuses it
+const DB = {
+  db: null, mem: null, seq: 0, opening: null,
+  open() {
+    if (this.db || this.mem) return Promise.resolve();
+    if (!this.opening) {
+      this.opening = new Promise(res => {
+        let r;
+        try { r = indexedDB.open('photo-guide', 1); } catch (e) { this.mem = []; res(); return; }
+        r.onupgradeneeded = () => {
+          const s = r.result.createObjectStore('photos', { keyPath: 'id', autoIncrement: true });
+          s.createIndex('testId', 'testId');
+        };
+        r.onsuccess = () => { this.db = r.result; res(); };
+        r.onerror = () => { this.mem = []; res(); };
+        r.onblocked = () => { this.mem = []; res(); };
+      });
+    }
+    return this.opening;
+  },
+  write(fn) {
+    return new Promise((res, rej) => {
+      const t = this.db.transaction('photos', 'readwrite');
+      let out;
+      const r = fn(t.objectStore('photos'));
+      r.onsuccess = () => { out = r.result; };
+      t.oncomplete = () => res(out);
+      t.onerror = () => rej(t.error || new Error('write failed'));
+      t.onabort = () => rej(t.error || new Error('write cancelled'));
+    });
+  },
+  read(fn) {
+    return new Promise((res, rej) => {
+      const r = fn(this.db.transaction('photos', 'readonly').objectStore('photos'));
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  },
+  async add(rec) {
+    await this.open();
+    if (this.mem) { rec.id = ++this.seq; this.mem.push(rec); return rec.id; }
+    rec.id = await this.write(s => s.add(rec));
+    return rec.id;
+  },
+  async del(id) {
+    await this.open();
+    if (this.mem) { this.mem = this.mem.filter(p => p.id !== id); return; }
+    await this.write(s => s.delete(id));
+  },
+  async byTest(testId) {
+    await this.open();
+    const list = this.mem ? this.mem.filter(p => p.testId === testId) : await this.read(s => s.index('testId').getAll(testId));
+    return list.sort((a, b) => a.stepNo - b.stepNo || a.shot - b.shot || a.takenAt - b.takenAt);
+  },
+  async all() {
+    await this.open();
+    return this.mem ? this.mem.slice() : await this.read(s => s.getAll());
+  }
+};
+
+// ---------- names
+function slug(s, max) {
+  let t = String(s).normalize('NFC').trim().replace(/\s+/g, '-')
+    .replace(/[^\p{L}\p{N}._-]+/gu, '').replace(/-{2,}/g, '-').replace(/^[-._]+|[-._]+$/g, '');
+  if (t.length > max) t = t.slice(0, max).replace(/[-._]+$/, '');
+  return t;
+}
+const cleanId = s => slug(s, 40);
+const cleanStep = s => slug(String(s).replace(/[._]/g, '-'), 40) || 'shot';
+const pad2 = n => String(n).padStart(2, '0');
+function baseName(testId, stepNo, stepName, shot) {
+  return testId + '_' + pad2(stepNo) + '_' + cleanStep(stepName) + (shot > 1 ? '_' + shot : '');
+}
+const stripExt = n => n.replace(/\.[^.]+$/, '');
+function extFor(blob, srcName) {
+  const byType = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif' };
+  if (byType[blob.type]) return byType[blob.type];
+  const m = /\.([A-Za-z0-9]{2,5})$/.exec(srcName || '');
+  return m ? m[1].toLowerCase() : 'jpg';
+}
+const logName = id => id + '_photo-log.csv';
+
+// ---------- formatting
+const fmtMB = b => b < 1e6 ? Math.round(b / 1e3) + ' kB' : (b / 1e6).toFixed(1) + ' MB';   // 1 MB = 1,000,000 bytes, 1 kB = 1,000 bytes
+function localStamp(ms) {
+  const d = new Date(ms);
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+}
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+
+// ---------- state
+function loadGuides() {
+  const g = store.get(K.guides, null);
+  const ok = Array.isArray(g) && g.length && g.every(x => x && typeof x.id === 'string' && typeof x.name === 'string' && Array.isArray(x.steps) && x.steps.length && x.steps.every(s => typeof s === 'string'));
+  return ok ? g : JSON.parse(JSON.stringify(STARTER));
+}
+function loadSession() {
+  const s = store.get(K.session, null);
+  const ok = s && typeof s.testId === 'string' && s.testId && s.guide && Array.isArray(s.guide.steps) && s.guide.steps.length &&
+    Number.isInteger(s.stepIndex) && s.stepIndex >= 0 && s.stepIndex < s.guide.steps.length;
+  return ok ? s : null;
+}
+const liveOK = !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+const folderOK = !!(window.isSecureContext && 'showDirectoryPicker' in window && window.self === window.top);
+
+let guides = loadGuides();
+let session = loadSession();
+let photos = [];                          // photos of the open test
+let review = { testId: null, list: [] };
+let testCounts = new Map();
+let mode = store.get(K.mode, null);
+if (mode !== 'live' && mode !== 'app') mode = liveOK ? 'live' : 'app';
+if (mode === 'live' && !liveOK) mode = 'app';
+let busy = false;
+let urls = [];
+const saveSession = () => { if (session) store.set(K.session, session); else store.del(K.session); };
+function freeUrls() { urls.forEach(u => URL.revokeObjectURL(u)); urls = []; }
+function urlFor(blob) { const u = URL.createObjectURL(blob); urls.push(u); return u; }
+
+// ---------- confirm dialog (built into the page)
+let dlgDone = null;
+function ask(message, okLabel) {
+  return new Promise(res => {
+    $('dlgMsg').textContent = message;
+    $('dlgOk').textContent = okLabel || 'OK';
+    $('dlg').hidden = false;
+    $('dlgOk').focus();
+    dlgDone = v => { $('dlg').hidden = true; dlgDone = null; res(v); };
+  });
+}
+$('dlgOk').addEventListener('click', () => dlgDone && dlgDone(true));
+$('dlgCancel').addEventListener('click', () => dlgDone && dlgDone(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && dlgDone) dlgDone(false); });
+
+// ---------- routing: one screen at a time, phone back button works
+const VIEWS = { '': 'v-home', shoot: 'v-shoot', review: 'v-review', guides: 'v-guides' };
+function go(name) {
+  if (location.hash.replace(/^#/, '') === name) route(); else location.hash = name;
+}
+async function route() {
+  let name = location.hash.replace(/^#/, '');
+  if (!(name in VIEWS)) name = '';
+  if (name === 'shoot' && !session) name = '';
+  if (name === 'review' && !review.testId) { if (session) review.testId = session.testId; else name = ''; }
+  if (name !== 'shoot') { stopCam(); releaseWake(); }
+  for (const k in VIEWS) $(VIEWS[k]).hidden = (k !== name);
+  window.scrollTo(0, 0);
+  if (name === '') await renderHome();
+  else if (name === 'shoot') { if (!photos.length || photos[0].testId !== session.testId) photos = await DB.byTest(session.testId); renderShoot(); wake(); }
+  else if (name === 'review') await renderReview();
+  else if (name === 'guides') renderGuides();
+}
+window.addEventListener('hashchange', route);
+
+// ---------- home
+function fillGuideSelect(sel, chosen) {
+  sel.textContent = '';
+  for (const g of guides) {
+    const o = document.createElement('option');
+    o.value = g.id; o.textContent = g.name + ' (' + plural(g.steps.length, 'shot', 'shots') + ')';
+    sel.appendChild(o);
+  }
+  if (guides.some(g => g.id === chosen)) sel.value = chosen;
+}
+function setModeRadios(name) {
+  for (const r of document.querySelectorAll('input[name="' + name + '"]')) {
+    r.checked = (r.value === mode);
+    if (r.value === 'live') r.disabled = !liveOK;
+  }
+}
+function modeNote() {
+  if (!liveOK) return 'Live view needs this page opened from its https web address. Phone camera works anywhere.';
+  return mode === 'live'
+    ? 'Live view: the shot name stays on screen while you frame the photo.'
+    : 'Phone camera: opens your normal camera app for each shot. One extra tap per photo.';
+}
+function updateIdNote() {
+  const raw = $('testId').value.trim();
+  const id = cleanId(raw);
+  let t;
+  if (!raw) t = 'Every file name starts with the test ID.';
+  else if (!id) t = 'Use letters or numbers in the test ID.';
+  else {
+    t = 'Files are named ' + id + '_01_Shot-name.jpg and grouped under ' + id + '.';
+    if (id !== raw) t += ' Your entry is saved as ' + id + ', because file names cannot hold spaces or symbols.';
+    const n = testCounts.get(id);
+    if (n) t += ' ' + plural(n, 'photo is', 'photos are') + ' already saved under this ID; new ones are added to them.';
+  }
+  $('idNote').textContent = t;
+}
+async function renderHome() {
+  $('ver').textContent = 'Proof v' + VERSION;
+  fillGuideSelect($('guideSel'), store.get(K.lastGuide, guides[0].id));
+  const g0 = guides.find(g => g.id === STARTER[0].id);
+  $('guideNote').textContent = g0 && JSON.stringify(g0.steps) === JSON.stringify(STARTER[0].steps)
+    ? 'The starter list is generic. Edit it to match your own test procedure.' : '';
+  setModeRadios('mode');
+  $('modeNote').textContent = modeNote();
+  $('resume').hidden = !session;
+  if (session) $('resumeText').textContent = 'Test ' + session.testId + ' is open at shot ' + (session.stepIndex + 1) + ' of ' + session.guide.steps.length + '.';
+
+  const all = await DB.all();
+  const groups = new Map();
+  for (const p of all) {
+    const g = groups.get(p.testId) || { n: 0, last: 0 };
+    g.n++; g.last = Math.max(g.last, p.takenAt); groups.set(p.testId, g);
+  }
+  testCounts = new Map([...groups].map(([id, g]) => [id, g.n]));
+  const ul = $('testList'); ul.textContent = '';
+  for (const [id, g] of [...groups].sort((a, b) => b[1].last - a[1].last)) {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn';
+    const a = document.createElement('span'); a.className = 'tid'; a.textContent = id;
+    const m = document.createElement('span'); m.className = 'tmeta'; m.textContent = plural(g.n, 'photo', 'photos') + ', ' + localStamp(g.last).slice(0, 16);
+    b.append(a, m);
+    b.addEventListener('click', () => { review.testId = id; go('review'); });
+    li.appendChild(b); ul.appendChild(li);
+  }
+  $('noTests').hidden = groups.size > 0;
+  if (DB.mem) $('homeStatus').textContent = 'This browser is not keeping photos between visits. Save each test to a folder or zip before you close the page.';
+  updateIdNote();
+}
+$('testId').addEventListener('input', updateIdNote);
+for (const r of document.querySelectorAll('input[name="mode"]')) {
+  r.addEventListener('change', () => { if (r.checked) { mode = r.value; store.set(K.mode, mode); $('modeNote').textContent = modeNote(); } });
+}
+$('editGuides').addEventListener('click', () => go('guides'));
+$('resumeBtn').addEventListener('click', () => go('shoot'));
+$('endBtn').addEventListener('click', () => finishTest());
+$('startForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = cleanId($('testId').value);
+  if (!id) { $('idNote').textContent = 'Enter a test ID with letters or numbers first.'; $('testId').focus(); return; }
+  const g = guides.find(x => x.id === $('guideSel').value) || guides[0];
+  if (session && session.testId !== id) {
+    const ok = await ask('Test ' + session.testId + ' is still open. Finish it and start ' + id + '? Its photos stay saved.', 'Finish and start');
+    if (!ok) return;
+  }
+  const same = session && session.testId === id && session.guide.id === g.id &&
+    JSON.stringify(session.guide.steps) === JSON.stringify(g.steps);
+  if (!same) session = { testId: id, guide: { id: g.id, name: g.name, steps: g.steps.slice() }, stepIndex: 0, startedAt: Date.now() };
+  saveSession();
+  store.set(K.lastGuide, g.id);
+  photos = await DB.byTest(id);
+  $('testId').value = '';
+  $('homeStatus').textContent = '';
+  go('shoot');
+});
+function finishTest() {
+  if (!session) return;
+  const id = session.testId;
+  session = null; saveSession(); photos = [];
+  $('homeStatus').textContent = 'Test ' + id + ' is finished. Its photos are under Saved tests.';
+  go('');
+}
+
+// ---------- shooting
+let wakeLock = null;
+async function wake() { try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { wakeLock = null; } }
+function releaseWake() { try { if (wakeLock) wakeLock.release(); } catch (e) { /* already released */ } wakeLock = null; }
+
+let stream = null, imageCap = null, camToken = 0;
+function stopStream() {
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  imageCap = null;
+  $('video').srcObject = null;
+}
+function stopCam() { camToken++; stopStream(); }
+function camMsg(text) { $('camMsg').textContent = text || ''; $('camMsg').hidden = !text; }
+async function startCam() {
+  const my = ++camToken;
+  stopStream();
+  $('shutter').disabled = true;
+  camMsg('Starting the camera.');
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
+    if (my !== camToken) { st.getTracks().forEach(t => t.stop()); return; }
+    stream = st;
+    const v = $('video');
+    v.srcObject = st;
+    await v.play().catch(() => {});
+    try { imageCap = ('ImageCapture' in window) ? new ImageCapture(st.getVideoTracks()[0]) : null; } catch (e) { imageCap = null; }
+    camMsg('');
+    $('shutter').disabled = busy;
+  } catch (err) {
+    if (my !== camToken) return;
+    const name = (err && err.name) || 'error';
+    camMsg(name === 'NotAllowedError' || name === 'SecurityError'
+      ? 'The camera is blocked for this page. Allow it in the browser site settings, or switch to Phone camera below.'
+      : 'Live view did not start (' + name + '). Switch to Phone camera below.');
+  }
+}
+const timeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+async function grabLive() {
+  if (imageCap) {
+    try {
+      let settings = null;
+      try {
+        const c = await imageCap.getPhotoCapabilities();
+        if (c && c.imageWidth && c.imageHeight && c.imageWidth.max && c.imageHeight.max) settings = { imageWidth: c.imageWidth.max, imageHeight: c.imageHeight.max };
+      } catch (e) { settings = null; }
+      let blob = null;
+      if (settings) { try { blob = await timeout(imageCap.takePhoto(settings), 8000); } catch (e) { blob = null; } }
+      if (!blob) blob = await timeout(imageCap.takePhoto(), 8000);
+      if (blob && blob.size > 0) return { blob, how: 'live-still' };
+    } catch (e) { /* fall through to a video frame */ }
+  }
+  const v = $('video');
+  if (!v.videoWidth) throw new Error('The camera has no picture yet. Wait a second and try again.');
+  const c = document.createElement('canvas');
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', JPEG_QUALITY));
+  if (!blob) throw new Error('The browser could not make a picture from the live view.');
+  return { blob, how: 'live-frame' };
+}
+async function inspect(blob) {
+  let w = null, h = null, thumb = null;
+  try {
+    const bmp = await createImageBitmap(blob);
+    w = bmp.width; h = bmp.height;
+    const s = Math.min(1, 360 / Math.max(w, h));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    if (bmp.close) bmp.close();
+    thumb = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.7));
+  } catch (e) { /* a format this browser cannot preview; the photo itself is still stored untouched */ }
+  return { w, h, thumb };
+}
+const stepNow = () => ({ no: session.stepIndex + 1, name: session.guide.steps[session.stepIndex] });
+const stepPhotos = () => { const s = stepNow(); return photos.filter(p => p.stepNo === s.no && p.stepName === s.name); };
+function nextShot() {
+  const s = stepNow();
+  const taken = new Set(photos.map(p => stripExt(p.fileName).toLowerCase()));
+  let shot = 1;
+  while (taken.has(baseName(session.testId, s.no, s.name, shot).toLowerCase())) shot++;
+  return shot;
+}
+async function savePhoto(blob, how, srcName) {
+  const s = stepNow();
+  const info = await inspect(blob);
+  const shot = nextShot();
+  const rec = {
+    testId: session.testId, guideName: session.guide.name, stepNo: s.no, stepName: s.name, shot,
+    fileName: baseName(session.testId, s.no, s.name, shot) + '.' + extFor(blob, srcName),
+    blob, thumb: info.thumb, takenAt: Date.now(), mode: how, width: info.w, height: info.h, bytes: blob.size
+  };
+  try { await DB.add(rec); }
+  catch (e) { throw new Error('The photo could not be stored on this phone. Storage may be full: save or delete older tests, then take it again.'); }
+  photos.push(rec);
+  return rec;
+}
+let flashTimer = null;
+function flash(rec) {
+  clearTimeout(flashTimer);
+  $('flashName').textContent = 'Saved ' + rec.fileName;
+  const img = $('flashImg');
+  if (rec.thumb) { img.src = urlFor(rec.thumb); img.hidden = false; } else img.hidden = true;
+  $('flash').hidden = false;
+  flashTimer = setTimeout(() => { $('flash').hidden = true; }, 1600);
+}
+function setBusy(b) {
+  busy = b;
+  $('shutter').disabled = b || (mode === 'live' && !stream);
+  $('shutterApp').classList.toggle('off', b);
+}
+function afterSave(rec) {
+  flash(rec);
+  if (session.stepIndex < session.guide.steps.length - 1) { session.stepIndex++; saveSession(); renderShoot(true); }
+  else { review.testId = session.testId; go('review'); }
+}
+function renderShoot(keepCam) {
+  const steps = session.guide.steps, s = stepNow();
+  $('stepCount').textContent = 'Shot ' + s.no + ' of ' + steps.length;
+  $('slateId').textContent = session.testId;
+  $('stepName').textContent = s.name;
+  $('fileName').textContent = baseName(session.testId, s.no, s.name, nextShot()) + '.jpg';
+  $('shootMsg').textContent = '';
+
+  const done = stepPhotos();
+  $('takenBar').hidden = !done.length;
+  if (done.length) $('takenText').textContent = plural(done.length, 'photo', 'photos') + ' saved for this shot. Another one is kept as an extra.';
+
+  const bar = $('bar'); bar.textContent = '';
+  steps.forEach((name, i) => {
+    const el = document.createElement('i');
+    if (i === session.stepIndex) el.className = 'now';
+    else if (photos.some(p => p.stepNo === i + 1 && p.stepName === name)) el.className = 'done';
+    bar.appendChild(el);
+  });
+
+  $('prevBtn').disabled = session.stepIndex === 0;
+  $('skipBtn').textContent = session.stepIndex === steps.length - 1 ? 'Review' : 'Skip';
+  setModeRadios('smode');
+
+  const live = mode === 'live';
+  $('video').hidden = !live;
+  $('shutter').hidden = !live;
+  $('shutterApp').hidden = live;
+  $('appPane').hidden = live;
+  if (live) {
+    if (!(keepCam && stream)) startCam();
+  } else {
+    stopCam(); camMsg('');
+    const last = done[done.length - 1];
+    const img = $('appThumb');
+    if (last && last.thumb) { img.src = urlFor(last.thumb); img.hidden = false; } else img.hidden = true;
+    $('appText').textContent = done.length ? 'Tap the round button to add another photo for this shot.' : 'Tap the round button. Your camera app opens, and the photo comes back here already named.';
+  }
+  setBusy(busy);
+}
+$('shutter').addEventListener('click', async () => {
+  if (busy || !session) return;
+  setBusy(true);
+  try { const g = await grabLive(); afterSave(await savePhoto(g.blob, g.how, null)); }
+  catch (err) { $('shootMsg').textContent = err.message || 'That photo was not saved. Try again.'; }
+  finally { setBusy(false); }
+});
+$('shutterApp').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('fileCam').click(); } });
+$('fileCam').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f || !session || busy) { e.target.value = ''; return; }
+  setBusy(true);
+  try { afterSave(await savePhoto(f, 'camera-app', f.name)); }
+  catch (err) { $('shootMsg').textContent = err.message || 'That photo was not saved. Try again.'; }
+  finally { e.target.value = ''; setBusy(false); }
+});
+$('prevBtn').addEventListener('click', () => { if (session && session.stepIndex > 0) { session.stepIndex--; saveSession(); renderShoot(true); } });
+$('skipBtn').addEventListener('click', () => {
+  if (!session) return;
+  if (session.stepIndex < session.guide.steps.length - 1) { session.stepIndex++; saveSession(); renderShoot(true); }
+  else { review.testId = session.testId; go('review'); }
+});
+$('retakeBtn').addEventListener('click', async () => {
+  const list = stepPhotos(); if (!list.length) return;
+  const last = list[list.length - 1];
+  if (!await ask('Delete ' + last.fileName + ' so you can take it again?', 'Delete photo')) return;
+  await DB.del(last.id);
+  photos = photos.filter(p => p.id !== last.id);
+  renderShoot(true);
+});
+$('reviewBtn').addEventListener('click', () => { review.testId = session.testId; go('review'); });
+for (const r of document.querySelectorAll('input[name="smode"]')) {
+  r.addEventListener('change', () => { if (r.checked) { mode = r.value; store.set(K.mode, mode); renderShoot(false); } });
+}
+document.addEventListener('visibilitychange', () => {
+  if ($('v-shoot').hidden || !session) return;
+  if (document.hidden) stopCam();
+  else { if (mode === 'live') startCam(); wake(); }
+});
+
+// ---------- review and saving
+function setStatus(text, bad) { const el = $('revStatus'); el.textContent = text || ''; el.classList.toggle('bad', !!bad); }
+async function renderReview() {
+  freeUrls();
+  const id = review.testId;
+  const list = await DB.byTest(id);
+  review.list = list;
+  const open = !!(session && session.testId === id);
+  if (open) photos = list;
+  $('revTitle').textContent = id;
+  const total = list.reduce((n, p) => n + p.bytes, 0);
+  const gnames = [...new Set(list.map(p => p.guideName))].join('; ');
+  $('revMeta').textContent = list.length ? plural(list.length, 'photo', 'photos') + ', ' + fmtMB(total) + '. Guide: ' + gnames + '.' : 'No photos are saved for this test yet.';
+
+  let missText = '';
+  if (open) {
+    const miss = session.guide.steps.map((n, i) => ({ n, i })).filter(o => !list.some(p => p.stepNo === o.i + 1 && p.stepName === o.n));
+    if (miss.length) {
+      missText = plural(miss.length, 'shot has', 'shots have') + ' no photo yet: ' + miss.slice(0, 6).map(o => (o.i + 1) + ' ' + o.n).join('; ') +
+        (miss.length > 6 ? '; and ' + (miss.length - 6) + ' more' : '') + '.';
+    }
+  }
+  $('revMissing').textContent = missText; $('revMissing').hidden = !missText;
+
+  $('saveFolder').disabled = !list.length || !folderOK;
+  $('saveZip').disabled = !list.length;
+  $('folderNote').textContent = folderOK ? 'Save to a folder makes a folder named ' + id + ' inside the one you pick.' : 'This browser cannot save straight into a folder here. Download zip gives you one file named ' + id + '.zip.';
+  $('keepShooting').hidden = !open; $('finishTest').hidden = !open;
+  $('deleteTest').disabled = !list.length;
+
+  const ul = $('photoList'); ul.textContent = '';
+  for (const p of list) {
+    const li = document.createElement('li');
+    let pic;
+    if (p.thumb) { pic = document.createElement('img'); pic.src = urlFor(p.thumb); pic.alt = ''; }
+    else { pic = document.createElement('div'); pic.className = 'noimg'; pic.textContent = 'No preview'; }
+    const box = document.createElement('div');
+    const fn = document.createElement('p'); fn.className = 'fname'; fn.textContent = p.fileName;
+    const m1 = document.createElement('p'); m1.className = 'pmeta'; m1.textContent = p.stepNo + '. ' + p.stepName;
+    const m2 = document.createElement('p'); m2.className = 'pmeta';
+    m2.textContent = (p.width && p.height ? p.width + ' x ' + p.height + ' px, ' : '') + fmtMB(p.bytes) + ', ' + (MODE_LABEL[p.mode] || p.mode) + ', ' + localStamp(p.takenAt).slice(11, 16);
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'btn'; del.textContent = 'Delete';
+    del.addEventListener('click', async () => {
+      if (!await ask('Delete ' + p.fileName + ' from this app?', 'Delete photo')) return;
+      await DB.del(p.id); setStatus(''); renderReview();
+    });
+    box.append(fn, m1, m2, del);
+    li.append(pic, box); ul.appendChild(li);
+  }
+}
+function csvBlob(list) {
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const rows = [['test_id', 'guide', 'shot_no', 'shot_name', 'extra_no', 'file_name', 'taken_local_time', 'camera', 'width_px', 'height_px', 'bytes', 'tool']];
+  for (const p of list) rows.push([p.testId, p.guideName, p.stepNo, p.stepName, p.shot, p.fileName, localStamp(p.takenAt), MODE_LABEL[p.mode] || p.mode, p.width, p.height, p.bytes, 'Photo Guide v' + VERSION + ', created by Brent']);
+  return new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n'], { type: 'text/csv' });
+}
+
+// zip, "stored" (no compression: photos are already compressed). Public format: PKWARE APPNOTE.TXT.
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(u8) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function dosStamp(ms) {
+  const d = new Date(ms);
+  const y = Math.max(1980, d.getFullYear());
+  return { time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date: ((y - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate() };
+}
+async function buildZip(entries) {
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0;
+  for (const e of entries) {
+    const name = enc.encode(e.name);
+    const size = e.blob.size;
+    const crc = crc32(new Uint8Array(await e.blob.arrayBuffer()));
+    const { time, date } = dosStamp(e.at);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, time, true); lh.setUint16(12, date, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, size, true); lh.setUint32(22, size, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(lh.buffer, name, e.blob);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, time, true); ch.setUint16(14, date, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, size, true); ch.setUint32(24, size, true); ch.setUint16(28, name.length, true);
+    ch.setUint16(30, 0, true); ch.setUint16(32, 0, true); ch.setUint16(34, 0, true); ch.setUint16(36, 0, true);
+    ch.setUint32(38, 0, true); ch.setUint32(42, offset, true);
+    central.push(ch.buffer, name);
+    offset += 30 + name.length + size;
+  }
+  const cdSize = central.reduce((n, p) => n + p.byteLength, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
+}
+function download(blob, name) {
+  const a = document.createElement('a');
+  const u = URL.createObjectURL(blob);
+  a.href = u; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 60000);
+}
+function exportEntries() {
+  const id = review.testId, list = review.list;
+  const entries = list.map(p => ({ name: p.fileName, blob: p.blob, at: p.takenAt }));
+  entries.push({ name: logName(id), blob: csvBlob(list), at: Date.now() });
+  return entries;
+}
+$('saveZip').addEventListener('click', async () => {
+  const id = review.testId, list = review.list;
+  if (!list.length) return;
+  const total = list.reduce((n, p) => n + p.bytes, 0);
+  if (total > 3.5e9 || list.length > 60000) { setStatus('This test is too large for one zip file. Use Save to a folder.', true); return; }
+  $('saveZip').disabled = true; setStatus('Building ' + id + '.zip.');
+  try {
+    const zip = await buildZip(exportEntries().map(e => ({ name: id + '/' + e.name, blob: e.blob, at: e.at })));
+    download(zip, id + '.zip');
+    setStatus(id + '.zip is on its way to your Downloads: ' + plural(list.length, 'photo', 'photos') + ' and a photo log, ' + fmtMB(zip.size) + '.');
+  } catch (err) { setStatus('The zip was not made (' + ((err && err.name) || 'error') + '). Your photos are still in this app.', true); }
+  finally { $('saveZip').disabled = false; }
+});
+$('saveFolder').addEventListener('click', async () => {
+  const id = review.testId, list = review.list;
+  if (!list.length || !folderOK) return;
+  let root;
+  try { root = await window.showDirectoryPicker({ mode: 'readwrite' }); }
+  catch (err) {
+    if (err && err.name === 'AbortError') return;
+    setStatus('The folder picker did not open (' + ((err && err.name) || 'error') + '). Use Download zip.', true); return;
+  }
+  $('saveFolder').disabled = true;
+  try {
+    const dir = await root.getDirectoryHandle(id, { create: true });
+    const have = new Set();
+    for await (const n of dir.keys()) have.add(n.toLowerCase());
+    const entries = exportEntries();
+    const clash = entries.filter(e => have.has(e.name.toLowerCase()));
+    if (clash.length && !await ask(plural(clash.length, 'file', 'files') + ' with the same name ' + (clash.length === 1 ? 'is' : 'are') + ' already in the ' + id + ' folder. Replace ' + (clash.length === 1 ? 'it' : 'them') + '?', 'Replace')) {
+      setStatus('Nothing was saved to the folder.'); return;
+    }
+    let done = 0;
+    for (const e of entries) {
+      const fh = await dir.getFileHandle(e.name, { create: true });
+      const w = await fh.createWritable();
+      await w.write(e.blob); await w.close();
+      done++; setStatus('Saving ' + done + ' of ' + entries.length + '.');
+    }
+    setStatus('Saved ' + plural(list.length, 'photo', 'photos') + ' and a photo log to ' + root.name + '/' + id + '.');
+  } catch (err) {
+    setStatus('Saving to the folder stopped (' + ((err && err.name) || 'error') + '). Your photos are still in this app. Pick another folder, or use Download zip.', true);
+  } finally { $('saveFolder').disabled = !folderOK; }
+});
+$('revBack').addEventListener('click', () => { setStatus(''); go(session && session.testId === review.testId ? 'shoot' : ''); });
+$('keepShooting').addEventListener('click', () => { setStatus(''); go('shoot'); });
+$('finishTest').addEventListener('click', () => { setStatus(''); finishTest(); });
+$('deleteTest').addEventListener('click', async () => {
+  const id = review.testId, n = review.list.length;
+  if (!n) return;
+  if (!await ask('Delete all ' + plural(n, 'photo', 'photos') + ' for ' + id + ' from this app? Files you already saved to a folder or zip are not touched.', 'Delete photos')) return;
+  for (const p of review.list) await DB.del(p.id);
+  if (session && session.testId === id) { session = null; saveSession(); photos = []; }
+  setStatus('');
+  $('homeStatus').textContent = 'The photos for ' + id + ' were deleted from this app.';
+  go('');
+});
+
+// ---------- guides
+let gEditing = null;
+function renderGuides(keepStatus) {
+  if (!gEditing || (gEditing !== 'new' && !guides.some(g => g.id === gEditing))) gEditing = guides[0].id;
+  const sel = $('gSel'); sel.textContent = '';
+  for (const g of guides) { const o = document.createElement('option'); o.value = g.id; o.textContent = g.name; sel.appendChild(o); }
+  if (gEditing === 'new') { const o = document.createElement('option'); o.value = 'new'; o.textContent = 'New guide (not saved yet)'; sel.appendChild(o); }
+  sel.value = gEditing;
+  const g = guides.find(x => x.id === gEditing);
+  $('gName').value = g ? g.name : '';
+  $('gSteps').value = g ? g.steps.join('\n') : '';
+  $('gDelete').disabled = gEditing === 'new';
+  if (!keepStatus) $('gStatus').textContent = '';
+  updateGCount();
+}
+const gLines = () => $('gSteps').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+function updateGCount() {
+  const lines = gLines();
+  let t = plural(lines.length, 'shot', 'shots') + '.';
+  if (lines.length) t += ' The first file would be named TESTID_01_' + cleanStep(lines[0]) + '.jpg.';
+  if (lines.length > MAX_STEPS) t += ' A guide can hold up to ' + MAX_STEPS + ' shots.';
+  $('gCount').textContent = t;
+}
+$('gSteps').addEventListener('input', updateGCount);
+$('gSel').addEventListener('change', () => { gEditing = $('gSel').value; renderGuides(); });
+$('gNew').addEventListener('click', () => { gEditing = 'new'; renderGuides(); $('gName').focus(); });
+$('gSave').addEventListener('click', () => {
+  const name = $('gName').value.trim(), steps = gLines(), st = $('gStatus');
+  if (!name) { st.textContent = 'Give the guide a name.'; $('gName').focus(); return; }
+  if (!steps.length) { st.textContent = 'Add at least one shot.'; $('gSteps').focus(); return; }
+  if (steps.length > MAX_STEPS) { st.textContent = 'A guide can hold up to ' + MAX_STEPS + ' shots. This one has ' + steps.length + '.'; return; }
+  if (gEditing === 'new') { const g = { id: 'g' + Date.now().toString(36), name, steps }; guides.push(g); gEditing = g.id; }
+  else { const g = guides.find(x => x.id === gEditing); g.name = name; g.steps = steps; }
+  const kept = store.set(K.guides, guides);
+  renderGuides(true);
+  st.textContent = kept ? 'Guide saved. A test that is already open keeps the shot list it started with.' : 'The guide is set for now, but this browser would not keep it for next time.';
+});
+$('gDelete').addEventListener('click', async () => {
+  const g = guides.find(x => x.id === gEditing); if (!g) return;
+  if (!await ask('Delete the guide "' + g.name + '"? Photos already taken with it are kept.', 'Delete guide')) return;
+  guides = guides.filter(x => x.id !== g.id);
+  if (!guides.length) guides = JSON.parse(JSON.stringify(STARTER));
+  store.set(K.guides, guides);
+  gEditing = null; renderGuides(true);
+  $('gStatus').textContent = 'Guide deleted.';
+});
+$('gBack').addEventListener('click', () => go(''));
+
+// ---------- start
+window.photoGuide = { VERSION, cleanId, cleanStep, baseName, crc32, buildZip };   // read-only handle for the automated tests
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+// Ask the browser not to clear stored photos when the phone runs low on space (best effort).
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* not offered here */ }
+route();
+})();
+</script>
+</body>
+</html>
