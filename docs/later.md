@@ -20,3 +20,5 @@
 | Send to Drive with a Google sign-in: one tap for a whole test, keeps sample folders (needs a Google Cloud project) | W1, 12 Dec |
 | Bring a test back into the app from its backup folder (after a cleared browser) | W1, 12 Dec |
 | Ghost overlay strength setting (fixed at 40% now), or an outline-only ghost, if 40% is too strong or too faint in real use | W2, 12 Dec |
+| Before/after images for a whole test in one tap, as a "before-after" folder in Save to a folder, Zip and Send to Drive | W3, 12 Dec |
+| Before/after image: test ID or sample in the caption, or a pair for a defect photo (pick its before photo by hand) | W3, 12 Dec |

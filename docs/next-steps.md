@@ -1,6 +1,6 @@
 # Next steps
 
-**Current state (12 Dec 2026):** v0.13.0 is the latest version: build items 1 to 6, the redesign (R1 to R3), the audit's safety fixes (F2) and weekend features W1 (backup folder and Send to Drive) and W2 (ghost overlay) are done. Next: W3 (before/after side-by-side) once Brent picks its layout, with F3 and item 7 when he has answered them.
+**Current state (12 Dec 2026):** v0.14.0 is the latest version: build items 1 to 6, the redesign (R1 to R3), the audit's safety fixes (F2) and weekend features W1 (backup folder and Send to Drive), W2 (ghost overlay) and W3 (before/after image) are done. Next: a polish pass (item 7) from Brent's notes after trying the weekend features, then F3 and item 8 when he has answered them.
 
 This is the only place the current state is kept (rule 15). The latest version number is the top entry of `CHANGELOG.md`.
 
@@ -22,7 +22,7 @@ From the 12 Dec brainstorm. Brent's answers: photos end up in his personal Googl
 |---|------|------|----------------|-----------------|
 | W1 | Backup folder (each photo copied to a phone folder as it is taken) and Send to Drive through the share menu (v0.12.0) | M | Opus, medium | Done 12 Dec |
 | W2 | Ghost overlay: faded "before" photo over the live camera to line up the "after" shot (v0.13.0) | M | Opus, medium | Done 12 Dec |
-| W3 | Before/after side-by-side image for reports (a new copy; originals untouched) | M | Opus, medium | Yes: layout and caption |
+| W3 | Before/after side-by-side image for reports, made from an after photo in Review (v0.14.0) | M | Opus, medium | Done 12 Dec |
 
 ## Build order
 
@@ -37,9 +37,9 @@ One item per chat. Sizes: S = small, M = medium, L = large. Items 1 to 6 and red
 
 1. Two GitHub settings only he can change: a rule that `main` only takes pull requests (audit S1), and "Keep my email addresses private" so merges stop showing his email (S2). Optional: "Automatically delete head branches" (S5).
 2. Confirm D37 (A2 and A5, built in v0.11.0 on the audit's recommendation), and yes or no on A7 (step F3 above).
-3. Try the backup folder and Send to Drive on the phone (hand tests H32 to H35), then confirm D39 and D40. Try the ghost overlay (hand tests H36 to H38) and confirm D41, including the small show/hide button on the camera view (rule 11). Say if tapping once per 10 photos is too many: a Google sign-in route would send a whole test in one tap and keep sample folders, but needs a free Google Cloud project set up by Brent.
+3. Try the backup folder and Send to Drive on the phone (hand tests H32 to H35), then confirm D39 and D40. Try the ghost overlay (hand tests H36 to H38) and confirm D41, including the small show/hide button on the camera view (rule 11). Try the before/after image (hand tests H39 to H41) and confirm D42: the `_vs_PRE` name, and that it is made on demand in Review and not added to exports. Say if tapping once per 10 photos is too many: a Google sign-in route would send a whole test in one tap and keep sample folders, but needs a free Google Cloud project set up by Brent.
 4. Decisions with no clear yes yet: see "Open decisions" at the top of `decisions.md`. The 11 older ones can be confirmed in one go; D28, D30 extras, D32 to D35 after trying v0.7.0 to v0.10.0 on the phone.
-5. Hand tests in the hand-test Sheet, including the v0.7.0 to v0.13.0 rows.
+5. Hand tests in the hand-test Sheet, including the v0.7.0 to v0.14.0 rows.
 6. Note anything that annoyed him in real use; it feeds item 7.
 
 ## Hand tests
@@ -52,11 +52,8 @@ Sheet: [Photo Guide hand test](https://claude.ai/artifact/PpzP5jtMAKraA6fSkdJfuM
 
 ## Done (newest first)
 
+- 2026-12-12: v0.14.0, before and after image for reports (W3).
 - 2026-12-12: v0.13.0, ghost overlay for after photos (W2).
 - 2026-12-12: v0.12.0, backup folder and Send to Drive (W1).
 - 2026-12-12: v0.11.0, safety fixes from the audit (F2).
 - 2026-12-12: docs tidy after the audit (F1), no app change.
-- 2026-12-12: v0.10.0, share guides as a file (item 6).
-- 2026-12-12: v0.9.0, redesign step R3: progress grid, guide editor with live preview, Setup screen.
-- 2026-12-12: v0.8.0, redesign step R2: home and review screens.
-- 2026-12-12: v0.7.0, redesign step R1: shooting screen and one-tap defect sheet.
