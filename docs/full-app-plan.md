@@ -42,7 +42,7 @@ Top
 
 **Defect button.** On the shooting screen at any time. Shoot, then pick a name from an editable quick-pick list
 (crushed corner, puncture, tear, product shift...) or type one, plus an optional typed or spoken note. Filed under
-the current sample and stage, numbered D01, D02...
+the current sample and stage, numbered D01, D02... within each sample and stage (D25). Built in v0.4.0.
 
 **Names** (D19, Brent OKed 11 Dec: test ID kept in every name, short stage codes, aim under about 40 characters):
 

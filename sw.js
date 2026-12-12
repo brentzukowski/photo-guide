@@ -1,7 +1,7 @@
 // Photo Guide service worker: lets the page open with no signal.
 // Network first, so a newer version is always used when the phone is online.
 // It only ever fetches this app's own files. Photos never pass through it.
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 const CACHE = 'photo-guide-v' + VERSION;
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.0 (2026-12-12): Defect photo button
+
+Build item 3. Defect photos can be taken at any time during a guided test, as many as needed (D17, D21).
+
+- **Defect button** on the shooting screen, next to Review (yellow outline). In Live view it takes the photo at once; in Phone camera mode it opens the camera app. The guide stays on the same shot.
+- **Stored first, named second** (rule 10): the photo is saved straight away as `..._D04_Defect.jpg`, then a sheet asks what it is. If the page closes before you pick, the photo is kept under that name.
+- **Quick-pick names** (D21): Crush, Deformation, Puncture, Tear, Scuff, Opening, Shift, Product damage, then Other (type a name). A typed name is added to the list for next time; names you use most move to the top. Typing a listed name in any case uses the listed spelling (crush = Crush). Leaving it blank keeps "Defect".
+- **Optional note**, typed or spoken through the phone keyboard's microphone. It goes in the photo log, never on the photo.
+- **File names** (D19): `TEST-01042-002_DRP_D04_Crush.jpg`. Numbered D01, D02... within each sample and stage (D25). One sample with no stages: `T-1042_D01_Crush.jpg`.
+- **Review:** defects are listed after their sample and stage shots ("Sample 1, PRE Before, Defect D01: Crush"), with a Name and note button to change them later. They never count as missing shots.
+- **Export:** defects go in their sample folder. Photo log columns are unchanged; a defect row has `D04` in shot_no, its name in shot_name and the note in note.
+- **Defect names editor** on the Photo guides screen: one name per line, Save names, and Starter list to go back to D21's list. Changing the list never renames photos already taken.
+- **Another photo of the same defect** (Brent, 12 Dec): "Save, then another photo of this defect" on the defect sheet. The tag shows "D02 Tear" and the next photo, from any button, is saved as `..._D02_Tear_2.jpg`, then `_3`. Cancel goes back to the guided shot. Renaming any photo of a defect renames all its photos; each photo keeps its own note. A defect counts once toward "most used", however many photos it has.
+- **"No guide" mode** has no Defect button, because every photo is named anyway (D26). Its naming sheet now offers the same quick-pick names (Brent, 12 Dec). A picked name counts as a use; a name typed there is not added to the defect list.
+- **Old data still opens** (rule 12): tests, photos and guides from v0.2.0 and v0.3.0. A damaged or missing defect list falls back to the starter list.
+- 149 automated checks pass (53 new, including one that loads v0.3.0 data). Old expected values changed only for the version (0.3.0 to 0.4.0).
+
 ## 0.3.0 (2026-12-12): samples and stages
 
 Build item 2. Photos are now organized test, then sample, then stage, then shot (D16).

@@ -12,3 +12,4 @@
 | Volume button as shutter (needs a native Android app) | Setup chat, 11 Dec |
 | Native Android app, only if the web app falls short on quality or saving | 3 Dec, cheap on Pixel 8 |
 | Optional location tag on a defect (corner, edge or face number, for example ISTA-style numbering) kept in the photo log | Setup chat, 11 Dec |
+| Defect count on the shooting tag ("3 defects on this sample") | Build item 3, 12 Dec |
