@@ -1,0 +1,30 @@
+# Runs the automated checks (tests/e2e.mjs) on every pull request and on main (audit S3).
+# Test tooling only: nothing here is part of the app, and no photos or personal data are involved.
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the two test packages outside the repo
+        run: mkdir -p /tmp/pg-deps && cd /tmp/pg-deps && npm init -y > /dev/null && npm i playwright@1.63.0 sharp@0.35.6
+      - name: Run the checks
+        run: PG_NODE_MODULES=/tmp/pg-deps/node_modules/ PG_CHROME=$(command -v google-chrome) node tests/e2e.mjs
+      - name: Keep the screenshots and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-output
+          path: tests/out/
+          retention-days: 7
