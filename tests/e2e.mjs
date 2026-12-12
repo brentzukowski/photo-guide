@@ -77,9 +77,9 @@ try {
 
   // 1. one version number everywhere
   const swVersion = /const VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1];
-  check('version: page title shows 0.5.0', (await page.title()) === 'Photo Guide v0.5.0');
-  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.5.0' && swVersion === '0.5.0');
-  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.5.0');
+  check('version: page title shows 0.6.0', (await page.title()) === 'Photo Guide v0.6.0');
+  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.6.0' && swVersion === '0.6.0');
+  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.6.0');
 
   // 2. naming rules (expected names written by hand)
   const names = await page.evaluate(() => { const g = window.photoGuide; return [
@@ -185,8 +185,8 @@ try {
   check('zip: passes the standard unzip integrity test', unzipOk);
   const csv = z.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: header row as designed', csv[0] === '"test_id","sample_id","guide","stage_code","stage_name","shot_no","shot_name","extra_no","file_name","taken_local_time","camera","width_px","height_px","bytes","note","tool"');
-  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.5.0, created by Brent"')));
-  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.5.0, created by Brent"'), csv[5]);
+  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.6.0, created by Brent"')));
+  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.6.0, created by Brent"'), csv[5]);
 
   // 10. save to a folder. The picker itself cannot be driven by a script, so it is pointed at a
   //     private browser folder; everything after the picker is the real code.
@@ -306,8 +306,8 @@ try {
   const csv2 = z2.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('named photos: the log carries the X number, the name and the note', csv2.length === 3 &&
     csv2[1].startsWith('"N-9","","Named photos (no guide)","","","X01","Corner crush, left","1","N-9_X01_Corner-crush-left.jpg",') &&
-    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.5.0, created by Brent"') &&
-    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.5.0, created by Brent"'), csv2[1]);
+    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.6.0, created by Brent"') &&
+    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.6.0, created by Brent"'), csv2[1]);
   await finishAnyway(page);
   await page.waitForSelector('#v-home:not([hidden])');
 
@@ -461,9 +461,11 @@ try {
     db.close();
   }, b64);
   await p2.goto(BASE); await p2.reload(); await p2.waitForSelector('#v-home:not([hidden])');
-  check('old data: the open test is offered at the same shot', (await t2('#resumeText')) === 'Test OLD-1 is open at shot 2 of 3.', await t2('#resumeText'));
+  // v0.6.0: the open test is a row in the Open tests list. Hand count: old guide, 3 shots (none optional, old format), 1 photo = 1 of 3.
+  check('old data: the open test is listed at the same shot', (await p2.locator('#openList li').count()) === 1 && (await t2('#openList .tid')) === 'OLD-1' &&
+    (await t2('#openList .oline')) === '1 of 3 needed shots done, 2 missing.' && (await t2('#openList .osoft')).startsWith('At shot 2 of 3. Last photo '), await t2('#openList'));
   check('old data: the old guide is listed with 3 shots', (await p2.locator('#guideSel option').first().innerText()) === 'Old guide (3 shots)');
-  await p2.click('#resumeBtn'); await waitFile('OLD-1_02_Front.jpg');
+  await p2.click('#openList .keep'); await waitFile('OLD-1_02_Front.jpg');
   check('old data: shot 2 of 3, no sample or stage line, shot 1 shown as done', (await t2('#stepCount')) === 'Shot 2 of 3' && await p2.locator('#stageLine').isHidden() &&
     (await p2.locator('#bar i').count()) === 3 && (await p2.locator('#bar i.done').count()) === 1);
   await p2.setInputFiles('#fileCam', samplePath); await waitFile('OLD-1_03_Top.jpg');
@@ -600,7 +602,7 @@ try {
   check('zip: defect photos are byte-for-byte the originals', appDefects.every(n => z5.hashes['TEST-01042/' + n.slice(0, 14) + '/' + n] === sampleHash));
   const csv5 = z5.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: the defect row has D01, its name and its note', csv5[2].startsWith('"TEST-01042","TEST-01042-001","Defect demo","PRE","Before","D01","Crush","1","TEST-01042-001_PRE_D01_Crush.jpg",') &&
-    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.5.0, created by Brent"') && csv5.length === 8, csv5[2]);
+    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.6.0, created by Brent"') && csv5.length === 8, csv5[2]);
 
   await p3.locator('#photoList li').nth(4).getByRole('button', { name: 'Delete' }).click();
   await p3.waitForSelector('#dlg:not([hidden])');
@@ -657,8 +659,9 @@ try {
     db.close();
   }, b64);
   await p3.reload(); await p3.waitForSelector('#v-home:not([hidden])');
-  check('old data: the v0.3.0 test is offered at the same shot', (await t3('#resumeText')) === 'Test OLD-3 is open at stage PRE, shot 2 of 2.', await t3('#resumeText'));
-  await p3.click('#resumeBtn'); await file3('OLD-3_PRE_02_Back.jpg');
+  check('old data: the v0.3.0 test is listed at the same shot', (await t3('#openList .tid')) === 'OLD-3' && (await t3('#openList .oline')) === '1 of 2 needed shots done, 1 missing.' &&
+    (await t3('#openList .osoft')).startsWith('At stage PRE, shot 2 of 2. Last photo '), await t3('#openList'));
+  await p3.click('#openList .keep'); await file3('OLD-3_PRE_02_Back.jpg');
   await p3.click('#gridBtn'); await p3.waitForSelector('#v-grid:not([hidden])');
   check('old data: the v0.3.0 test opens in the grid (1 of 2 done)', (await t3('#gridSum')) === '1 of 2 needed shots done, 1 missing.' &&
     same(await p3.locator('#gridTable thead th').allInnerTexts(), ['', 'PRE']) && (await p3.locator('#gridTable .cell').getAttribute('aria-label')) === 'PRE: 1 of 2 shots done, you are here', await t3('#gridSum'));
@@ -795,17 +798,36 @@ try {
   // 28. a warning before finishing with needed shots missing (never a block)
   await p4.click('#reviewBtn'); await p4.waitForSelector('#v-review:not([hidden])');
   await p4.click('#finishTest'); await p4.waitForSelector('#dlg:not([hidden])');
-  check('finish: warns and names the missing shots', (await t4('#dlgMsg')) === '3 shots have no photo yet: Sample 2, PRE 2 Back; Sample 1, DRP 1 Front; Sample 2, DRP 1 Front. Finish the test anyway? Its photos stay saved.' &&
+  check('finish: warns and names the missing shots', (await t4('#dlgMsg')) === '3 shots have no photo yet: Sample 2, PRE 2 Back; Sample 1, DRP 1 Front; Sample 2, DRP 1 Front. Finish test GRID-1 anyway? Its photos stay saved.' &&
     (await t4('#dlgOk')) === 'Finish anyway', await t4('#dlgMsg'));
   await p4.click('#dlgCancel');
   check('finish: Cancel keeps the test open', await p4.locator('#v-review').isVisible() && await p4.locator('#keepShooting').isVisible() &&
     (await p4.evaluate(() => JSON.parse(localStorage.getItem('pg.session.v1')).testId)) === 'GRID-1');
   await p4.click('#revBack'); await p4.waitForSelector('#v-shoot:not([hidden])');
   await p4.evaluate(() => { location.hash = ''; }); await p4.waitForSelector('#v-home:not([hidden])');
-  await p4.fill('#testId', 'GRID-2'); await p4.click('#startBtn'); await p4.waitForSelector('#dlg:not([hidden])');
-  check('finish: starting another test also says shots are missing', (await t4('#dlgMsg')) === 'Test GRID-1 is still open, and 3 shots have no photo yet. Finish it and start GRID-2? Its photos stay saved.', await t4('#dlgMsg'));
-  await p4.click('#dlgCancel');
-  await p4.click('#resumeBtn'); await file4('GRID-1-002_PRE_02_Back.jpg');
+  // 29. v0.6.0 open tests list (D28): starting another test keeps GRID-1 open, no question asked.
+  await p4.fill('#testId', 'GRID-2'); await p4.click('#startBtn'); await file4('GRID-2_PRE_01_Front.jpg');
+  check('open tests: starting GRID-2 asks nothing and keeps GRID-1 open', await p4.locator('#dlg').isHidden() &&
+    (await p4.evaluate(() => JSON.parse(localStorage.getItem('pg.session.v1')).testId)) === 'GRID-2' &&
+    same(await p4.evaluate(() => JSON.parse(localStorage.getItem('pg.open.v1')).map(x => [x.testId, x.stepIndex, x.samples])), [['GRID-1', 3, 2]]));
+  await p4.evaluate(() => { location.hash = ''; }); await p4.waitForSelector('#v-home:not([hidden])');
+  // Hand counts. GRID-1: 3 of 6 needed (see 27), 1 defect, 3/6 = 50 %, at shot index 3 = sample 2, PRE 2 Back.
+  // GRID-2: 1 sample, needed PRE Front, PRE Back, DRP Front = 3 (Bottom optional), none done, 0 %.
+  check('open tests: both listed, newest first', same(await p4.locator('#openList .tid').allInnerTexts(), ['GRID-2', 'GRID-1']) &&
+    same(await p4.locator('#openList .tmeta').allInnerTexts(), ['Grid demo', 'Grid demo, 2 samples']));
+  check('open tests: progress line for each', same(await p4.locator('#openList .oline').allInnerTexts(), ['0 of 3 needed shots done, 3 missing.', '3 of 6 needed shots done, 3 missing. 1 defect photo.']),
+    JSON.stringify(await p4.locator('#openList .oline').allInnerTexts()));
+  check('open tests: bar shows needed shots done (0 % and 50 %)', same(await p4.locator('#openList .obar').evaluateAll(b => b.map(x => [x.getAttribute('aria-valuenow'), x.firstChild.style.width])), [['0', '0%'], ['50', '50%']]));
+  const soft4 = await p4.locator('#openList .osoft').allInnerTexts();
+  check('open tests: where each test is, and when', soft4[0].startsWith('At stage PRE, shot 1 of 2. Started ') && soft4[1].startsWith('At sample 2 of 2, stage PRE, shot 2 of 2. Last photo '), JSON.stringify(soft4));
+  await p4.fill('#testId', 'GRID-1');
+  check('open tests: typing an open test ID says so', (await t4('#idNote')).includes('Test GRID-1 is already open: tap Keep shooting on it above to carry on where you left off.'), await t4('#idNote'));
+  await p4.fill('#testId', '');
+  await p4.screenshot({ path: path.join(OUT, '21-open-tests.png') });
+  await p4.locator('#openList li', { hasText: 'GRID-1' }).locator('.keep').click(); await file4('GRID-1-002_PRE_02_Back.jpg');
+  check('open tests: Keep shooting goes back to the same shot; GRID-2 stays open', (await t4('#stageLine')) === 'Sample 2 of 2 · PRE Before' &&
+    (await p4.evaluate(() => JSON.parse(localStorage.getItem('pg.session.v1')).testId)) === 'GRID-1' &&
+    same(await p4.evaluate(() => JSON.parse(localStorage.getItem('pg.open.v1')).map(x => [x.testId, x.stepIndex])), [['GRID-2', 0]]));
   // take the last 3 needed shots: 3, then 4, skip 5 (optional), then 6
   await p4.setInputFiles('#fileCam', samplePath); await file4('GRID-1-001_DRP_01_Front.jpg');
   await p4.setInputFiles('#fileCam', samplePath); await file4('GRID-1-001_DRP_02_Bottom.jpg');
@@ -821,7 +843,71 @@ try {
   await p4.click('#reviewBtn'); await p4.waitForSelector('#v-review:not([hidden])');
   await p4.click('#finishTest'); await p4.waitForSelector('#v-home:not([hidden])');
   check('finish: nothing missing, so no warning', await p4.locator('#dlg').isHidden() && (await t4('#homeStatus')) === 'Test GRID-1 is finished. Its photos are under Saved tests.');
+  check('open tests: a finished test leaves the list, the other stays', same(await p4.locator('#openList .tid').allInnerTexts(), ['GRID-2']));
+  await p4.click('#openList .fin'); await p4.waitForSelector('#dlg:not([hidden])');
+  check('open tests: Finish on the list warns with that test\'s missing shots', (await t4('#dlgMsg')) === '3 shots have no photo yet: PRE 1 Front; PRE 2 Back; DRP 1 Front. Finish test GRID-2 anyway? Its photos stay saved.', await t4('#dlgMsg'));
+  await p4.click('#dlgCancel');
+  check('open tests: Cancel keeps it listed', same(await p4.locator('#openList .tid').allInnerTexts(), ['GRID-2']));
+  await p4.click('#openList .fin'); await p4.waitForSelector('#dlg:not([hidden])'); await p4.click('#dlgOk');
+  await p4.waitForFunction(() => document.getElementById('openTests').hidden);
+  check('open tests: finishing the last one hides the list and clears both stores', (await t4('#homeStatus')) === 'Test GRID-2 is finished. Its photos are under Saved tests.' &&
+    (await p4.evaluate(() => [localStorage.getItem('pg.session.v1'), localStorage.getItem('pg.open.v1')])).every(v => v === null));
+
+  // 30. open-test summary maths, worked out by hand
+  const os = await p4.evaluate(() => {
+    const g = window.photoGuide, at = (d, h, m) => new Date(2026, 11, d, h, m, 0).getTime();
+    const a = { testId: 'S-1', guide: { id: 'x', name: 'x', steps: ['# PRE Before', 'Front', 'Back', '* Top', '# DRP After drops', 'Front'], format: 2 }, samples: 3, stepIndex: 4, startedAt: at(10, 8, 0) };
+    const ph = (sampleNo, stageCode, stepNo, stepName, h, extra) => Object.assign({ testId: 'S-1', sampleNo, stageCode, stepNo, stepName, shot: 1, takenAt: at(12, h, 0) }, extra || {});
+    const la = [ph(1, 'PRE', 1, 'Front', 9), ph(1, 'PRE', 2, 'Back', 9), ph(1, 'PRE', 2, 'Back', 10, { shot: 2 }), ph(2, 'PRE', 3, 'Top', 10), ph(3, 'DRP', 1, 'Front', 11),
+      ph(1, 'PRE', 500 + 1, 'Crush', 11, { defectNo: 1 }), ph(null, '', 1001, 'Photo', 14, { freeNo: 1 })];
+    const b = { testId: 'S-2', guide: { id: 'y', name: 'y', steps: ['A', 'B', 'C'] }, stepIndex: 2, startedAt: at(11, 7, 0) };
+    const lb = [{ testId: 'S-2', stepNo: 1, stepName: 'A', shot: 1, takenAt: at(12, 9, 5) }, { testId: 'S-2', stepNo: 2, stepName: 'B', shot: 1, takenAt: at(12, 8, 30) }];
+    const c = { testId: 'S-3', free: true, guide: { id: 'free', name: 'n', steps: [] }, stepIndex: 0, startedAt: at(10, 8, 0) };
+    return [g.openSummary(a, la), g.openSummary(b, lb), g.openSummary(c, []), g.openSummary(c, [{ testId: 'S-3', freeNo: 1, takenAt: at(12, 16, 45) }])];
+  });
+  // S-1: needed per sample PRE Front, PRE Back, DRP Front = 3, x 3 samples = 9. Done: s1 Front, s1 Back (2 photos count once), s3 DRP Front = 3.
+  //      Top is optional, the defect and the free photo are not shots. 3/9 = 33.3 % -> 33. stepIndex 4: PRE has 3 shots x 3 samples = 0..8, index 4 = sample 2, shot 2.
+  //      Last photo: the free one at 14:00 still counts as the latest activity.
+  check('open maths: 3 samples, optional and repeat photos counted once, 33 %', same(os[0], { text: '3 of 9 needed shots done, 6 missing. 1 defect photo.', pct: 33, when: 'At sample 2 of 3, stage PRE, shot 2 of 3. Last photo 2026-12-12 14:00.' }), JSON.stringify(os[0]));
+  // S-2: old guide, 2 of 3 = 66.7 % -> 67. Latest photo 09:05, not the last in the list.
+  check('open maths: v0.2.0 test, 2 of 3 rounds to 67 %, latest photo time', same(os[1], { text: '2 of 3 needed shots done, 1 missing.', pct: 67, when: 'At shot 3 of 3. Last photo 2026-12-12 09:05.' }), JSON.stringify(os[1]));
+  check('open maths: no-guide test with no photos shows when it started', same(os[2], { text: 'No photos yet.', pct: null, when: 'Started 2026-12-10 08:00.' }), JSON.stringify(os[2]));
+  check('open maths: no-guide test counts named photos', same(os[3], { text: '1 named photo so far.', pct: null, when: 'Last photo 2026-12-12 16:45.' }), JSON.stringify(os[3]));
   await ctx4.close();
+
+  // 31. stored data: a v0.5.0 phone has only pg.session.v1 (covered by 18 and 24). A damaged pg.open.v1 keeps what is valid.
+  const ctx5 = await browser.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, permissions: ['camera'] });
+  const p5 = await ctx5.newPage();
+  p5.on('pageerror', e => problems.push('pageerror (5): ' + e.message));
+  p5.on('console', m => { if (m.type() === 'error') problems.push('console (5): ' + m.text()); });
+  const t5 = sel => p5.locator(sel).innerText();
+  await p5.goto(BASE); await p5.waitForSelector('#v-home:not([hidden])');
+  await p5.evaluate(() => {
+    const guide = { id: 'g-o', name: 'Open demo', steps: ['# PRE Before', 'Front', 'Back'], format: 2 };
+    localStorage.setItem('pg.guides.v1', JSON.stringify([guide]));
+    localStorage.setItem('pg.mode.v1', JSON.stringify('app'));
+    localStorage.setItem('pg.session.v1', JSON.stringify({ testId: 'TEST-A', guide, samples: 1, stepIndex: 1, startedAt: 1765500000000 }));
+    localStorage.setItem('pg.open.v1', JSON.stringify([
+      { testId: 'TEST-B', free: true, guide: { id: 'free', name: 'Named photos (no guide)', steps: [] }, stepIndex: 0, startedAt: 1765600000000 },
+      'junk',
+      { testId: 'TEST-A', guide, samples: 1, stepIndex: 0, startedAt: 1 },           // same ID as the test on screen: left out
+      { testId: 'TEST-C', guide: { id: 'g-c', name: 'C', steps: ['A'] }, stepIndex: 9 } // shot 10 of a 1-shot guide: left out
+    ]));
+  });
+  await p5.reload(); await p5.waitForSelector('#v-home:not([hidden])');
+  // startedAt 1765600000000 (TEST-B) is later than 1765500000000 (TEST-A), and neither has photos, so B is first.
+  check('stored data: valid open tests listed, damaged and repeated ones left out', same(await p5.locator('#openList .tid').allInnerTexts(), ['TEST-B', 'TEST-A']) &&
+    same(await p5.locator('#openList .oline').allInnerTexts(), ['No photos yet.', '0 of 2 needed shots done, 2 missing.']) && (await p5.locator('#openList .obar').count()) === 1,
+    JSON.stringify(await p5.locator('#openList .tid').allInnerTexts()));
+  // Start TEST-A again with the same guide and 1 sample: it carries on at shot 2, not shot 1.
+  await p5.fill('#testId', 'TEST-A'); await p5.click('#startBtn');
+  await p5.waitForFunction(() => document.getElementById('fileName').textContent === 'TEST-A_PRE_02_Back.jpg');
+  check('stored data: starting an open test again with the same guide carries on where it was', (await t5('#stepCount')) === 'Shot 2 of 2');
+  await p5.evaluate(() => { location.hash = ''; }); await p5.waitForSelector('#v-home:not([hidden])');
+  await p5.locator('#openList li', { hasText: 'TEST-B' }).locator('.keep').click(); await p5.waitForSelector('#v-shoot:not([hidden])');
+  check('stored data: switching saves only valid entries, nothing else changed', (await p5.evaluate(() => JSON.parse(localStorage.getItem('pg.session.v1')).testId)) === 'TEST-B' &&
+    same(await p5.evaluate(() => JSON.parse(localStorage.getItem('pg.open.v1')).map(x => [x.testId, x.stepIndex, x.startedAt])), [['TEST-A', 1, 1765500000000]]));
+  await ctx5.close();
 
   // 14. works with no signal after the first visit
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
@@ -829,7 +915,7 @@ try {
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   server.closeAllConnections(); server.close(); await new Promise(r => setTimeout(r, 200));
   let offlineOk = false;
-  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.5.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
+  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.6.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
   check('offline: the app and saved tests open with the web server switched off', offlineOk);
 
   check('no script errors during the whole run', problems.length === 0, problems.join(' || '));
