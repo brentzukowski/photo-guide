@@ -61,8 +61,8 @@ before finishing with required shots missing (never a block).
 **Open tests list:** the home screen lists every unfinished test with its progress, since conditioning can keep a
 test open for days.
 
-**Shooting screen budget:** shutter, Defect, and a small menu (grid, skip, review). Nothing else without
-Brent's OK (rule 11).
+**Shooting screen budget** (D31, v0.7.0): Defect, shutter, Skip in one row; Back a shot, Review, More below; the tag
+opens the grid. Nothing else without Brent's OK (rule 11).
 
 **Defect quick-pick starter list** (D21, revised 11 Dec: broad categories, the photo shows the detail):
 Crush, Deformation (bulge, buckle, dent), Puncture, Tear, Scuff, Opening (seam, tape, flap), Shift (product or load),

@@ -1,9 +1,9 @@
 # Start here
 
-**Current state (12 Dec 2026):** v0.6.0 (open tests list, build item 5) is in a pull request waiting for
-Brent's OK; v0.5.0 (progress grid) was merged 12 Dec and is live. Next: build item 6 in `next-steps.md`,
-share guides as a file.
-The full-app plan is in `full-app-plan.md`.
+**Current state (12 Dec 2026):** v0.7.0 (redesign step 1: new shooting screen and one-tap defect names) is in a
+pull request waiting for Brent's OK. v0.6.0 (open tests list) was merged 12 Dec and is live. On 12 Dec Brent pivoted
+to look, flow and usability: the redesign (steps R1 to R3 in `next-steps.md`) comes before build items 6 to 8.
+Next: R2, home screen and review screen. The full-app plan is in `full-app-plan.md`.
 
 ## What this is
 

@@ -1,8 +1,18 @@
 # Next steps
 
-**Current state (12 Dec 2026):** v0.6.0 (open tests list, item 5) is built and waiting for Brent's OK in a pull request. v0.5.0 was merged 12 Dec. Next build: item 6, share guides as a file.
+**Current state (12 Dec 2026):** v0.7.0 (redesign step R1) is built and waiting for Brent's OK in a pull request. v0.6.0 was merged 12 Dec. Next build: R2, home screen and review screen.
 
-## Build order
+## Redesign (Brent's pivot, 12 Dec: look, flow and usability first)
+
+Mockup of the four main screens: [Photo Guide redesign proposal](https://claude.ai/artifact/Gupqo9THbQ9ymwhaAKKoap). Brent said "run it" on the recommendations (D29 to D32). One step per chat.
+
+| # | Step | Size | Model + effort | Waits on Brent? |
+|---|------|------|----------------|-----------------|
+| R1 | Shooting screen (big Defect button, More menu, tag opens grid, saved bar) and one-tap defect sheet | M | Fable, high | Done 12 Dec (v0.7.0) |
+| R2 | Home (open tests as tags on top, finished tests below, one New test button opening the start form; camera choice and guides behind a Setup button) and review (thumbnails grouped by sample and stage, export buttons fixed at the bottom, Finish and Delete in a More menu) | M | Opus, medium | No |
+| R3 | Progress grid and guide editor in the same look; a live preview of the guide as it is typed; Setup screen (guides, defect names, camera) | M | Opus, medium | No |
+
+## Build order (items 6 to 8 follow the redesign)
 
 One item per chat. Sizes: S = small, M = medium, L = large.
 
@@ -19,10 +29,10 @@ One item per chat. Sizes: S = small, M = medium, L = large.
 
 ## Waiting on Brent
 
-1. OK (or changes) for the v0.6.0 pull request.
-2. Hand tests in the hand-test Sheet, including the new v0.6.0 rows.
+1. OK (or changes) for the v0.7.0 pull request.
+2. Hand tests in the hand-test Sheet, including the new v0.7.0 rows (how the new shooting screen feels on the phone).
 3. Confirm D28 (Claude's call): starting a new test keeps the open one open, with no question; tests are finished from the open tests list or review.
-4. Note anything that annoyed him in real use; it feeds item 7.
+4. Note anything that annoyed him in real use; it feeds R2, R3 and item 7.
 
 ## Hand tests
 
@@ -34,8 +44,8 @@ Sheet: [Photo Guide hand test](https://claude.ai/artifact/PpzP5jtMAKraA6fSkdJfuM
 
 ## Done (newest first)
 
+- 2026-12-12: v0.7.0, redesign step R1: shooting screen and one-tap defect sheet.
 - 2026-12-12: v0.6.0, open tests list (item 5).
 - 2026-12-12: v0.5.0, progress grid (item 4).
 - 2026-12-12: v0.4.0, Defect button with quick-pick names (item 3).
 - 2026-12-12: v0.3.0, samples and stages (item 2).
-- 2026-12-11: project setup (docs, plan, hand-test Sheet).
