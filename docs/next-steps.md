@@ -1,39 +1,36 @@
 # Next steps
 
-**Current state (12 Dec 2026):** v0.10.0 (item 6, share guides as a file) is built and waiting for Brent's OK in a pull request. The redesign (v0.7.0 to v0.9.0) was merged 12 Dec and is live. Next build: item 7, tidy, once Brent has notes from real use.
+**Current state (12 Dec 2026):** v0.10.0 is the latest version: build items 1 to 6 and the redesign (R1 to R3) are done. A full audit on 12 Dec found no bug that loses a photo; its fixes are listed below. Next build: the safety fixes (audit), then item 7.
 
-## Redesign (Brent's pivot, 12 Dec: look, flow and usability first)
+This is the only place the current state is kept (rule 15). The latest version number is the top entry of `CHANGELOG.md`.
 
-Mockup of the four main screens: [Photo Guide redesign proposal](https://claude.ai/artifact/Gupqo9THbQ9ymwhaAKKoap). Brent said "run it" on the recommendations (D29 to D32). One step per chat.
+## Audit fixes (12 Dec 2026)
+
+Report: [Photo Guide audit, 12 Dec 2026](https://claude.ai/artifact/BRVToBk1XqmXswjV5wrNL5). Brent chose "docs first, then safety fixes" (D36).
 
 | # | Step | Size | Model + effort | Waits on Brent? |
 |---|------|------|----------------|-----------------|
-| R1 | Shooting screen (big Defect button, More menu, tag opens grid, saved bar) and one-tap defect sheet | M | Fable, high | Done 12 Dec (v0.7.0) |
-| R2 | Home (open tests as tags on top, finished tests below, one New test button opening the start form; camera choice and guides behind a Setup button) and review (thumbnails grouped by sample and stage, export buttons fixed at the bottom, Finish and Delete in a More menu) | M | Opus, medium | Done 12 Dec (v0.8.0) |
-| R3 | Progress grid and guide editor in the same look; a live preview of the guide as it is typed; Setup screen (guides, defect names, camera) | M | Opus, medium | Done 12 Dec (v0.9.0) |
+| F1 | Docs tidy: one place for the current state, rule 15, open decisions list, README and plan brought up to date, test setup written down | S | Sonnet, medium | Done 12 Dec |
+| F2 | Safety build, no change to file names, numbers or stored data: keep valid guides when one is damaged (A1); offline helper waits 3 seconds for the network, then uses its saved copy (A3); guard a photo being stored while leaving the screen (A4); defect name counts on test delete (A6); release old previews (A9); say when a re-export leaves an old name behind (A10); a test with 2,000 synthetic photos (A11); run the tests on every pull request (S3); content security policy (S4) | M | Opus, medium | No |
+| F3 | Flow and output changes from the audit: ask before restarting an open test with a different guide (A2); apostrophe before formula-like text in the photo log (A5); warning for test IDs that differ only by capitals (A7) | S | Opus, medium | Yes: his yes or no on each |
 
-## Build order (items 6 to 8 follow the redesign)
+## Build order
 
-One item per chat. Sizes: S = small, M = medium, L = large.
+One item per chat. Sizes: S = small, M = medium, L = large. Items 1 to 6 and redesign steps R1 to R3 are done; the changelog has the detail.
 
 | # | Item | Size | Model + effort | Waits on Brent? |
 |---|------|------|----------------|-----------------|
-| 1 | Project setup: docs, plan, hand-test Sheet | S | Opus, medium | Done 11 Dec |
-| 2 | Test structure: samples and stages; guide editor `#` stage lines and `*` optional shots; new names and sample subfolders; old tests and guides still open | L | Opus, high | Done 12 Dec (v0.3.0) |
-| 3 | Defect button with editable quick-pick names (remembered typed names, most used on top) and optional note, filed under current sample and stage | M | Opus, medium | Done 12 Dec (v0.4.0) |
-| 4 | Progress grid: samples × stages, jump to any shot, warning before finishing with required shots missing | M | Opus, medium | Done 12 Dec (v0.5.0) |
-| 5 | Open tests list on the home screen with progress | S | Opus, medium | Done 12 Dec (v0.6.0) |
-| 6 | Share guides as a file (export and import, shown before it is added) | S | Opus, medium | Built 12 Dec (v0.10.0), PR waiting for OK |
-| 7 | Tidy: README for the new features, remove the IT section, shooting-screen polish from Brent's notes | S | Sonnet, medium | Yes: his notes from real use |
+| 7 | Tidy: shooting-screen polish from Brent's notes; drop "Proof" from the home screen and README title if he agrees | S | Sonnet, medium | Yes: his notes from real use |
 | 8 | Next feature from `later.md`, chosen by Brent (repeat blocks, PDF photo sheet or label scan are the likely ones) | M | Opus, medium | Yes: his pick |
 
 ## Waiting on Brent
 
-1. OK (or changes) for the v0.10.0 pull request (item 6: share guides as a file).
-2. Hand tests in the hand-test Sheet, including the v0.7.0 to v0.10.0 rows (how the new screens feel on the phone).
-3. Confirm D30 extras and D32 (R1), D33 (R2), D34 (R3) and D35 (guides file format and how adding handles same names): Claude's calls.
-4. Confirm D28 (Claude's call): starting a new test keeps the open one open, with no question; tests are finished from the open tests list or review.
+1. Two GitHub settings only he can change: a rule that `main` only takes pull requests (audit S1), and "Keep my email addresses private" so merges stop showing his email (S2). Optional: "Automatically delete head branches" (S5).
+2. Yes or no on A2, A5 and A7 (step F3 above).
+3. Decisions with no clear yes yet: see "Open decisions" at the top of `decisions.md`. The 11 older ones can be confirmed in one go; D28, D30 extras, D32 to D35 after trying v0.7.0 to v0.10.0 on the phone.
+4. Hand tests in the hand-test Sheet, including the v0.7.0 to v0.10.0 rows.
 5. Note anything that annoyed him in real use; it feeds item 7.
+6. Confirm rule 15 (docs are written as they will read once merged), added by the docs tidy.
 
 ## Hand tests
 
@@ -45,8 +42,8 @@ Sheet: [Photo Guide hand test](https://claude.ai/artifact/PpzP5jtMAKraA6fSkdJfuM
 
 ## Done (newest first)
 
-- 2026-12-12: v0.10.0, share guides as a file (item 6) (PR waiting for OK).
+- 2026-12-12: docs tidy after the audit (F1), no app change.
+- 2026-12-12: v0.10.0, share guides as a file (item 6).
 - 2026-12-12: v0.9.0, redesign step R3: progress grid, guide editor with live preview, Setup screen.
 - 2026-12-12: v0.8.0, redesign step R2: home and review screens.
 - 2026-12-12: v0.7.0, redesign step R1: shooting screen and one-tap defect sheet.
-- 2026-12-12: v0.6.0, open tests list (item 5).

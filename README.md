@@ -5,9 +5,7 @@ walks you through each shot. Every photo is named and grouped by the test ID.
 
 `T-1042_03_Before-back.jpg` = test ID, shot number, shot name.
 
-**State:** v0.10.0 (12 Dec 2026): samples and stages, a Defect photo button, a progress grid, an open tests list, redesigned screens and guides shared as a file, added to proof v0.2.0. Built to answer two questions on a real phone:
-is the photo quality good enough, and can photos be saved straight into a named folder?
-The full app is parked. See `docs/next-steps.md`.
+**State:** in real use on Brent's own phone. The latest version and what changed are in `CHANGELOG.md`; what is next is in `docs/next-steps.md`.
 
 ## What it does
 
@@ -33,19 +31,15 @@ The full app is parked. See `docs/next-steps.md`.
   the camera app writes into them, including GPS location if location tags are switched on.
 - No real photos, test IDs or work data belong in this repo. Test output is git-ignored.
 
-## Not verified yet (needs the phone)
+## Checked by hand, not by the automated tests
+
+The tests run in a desktop browser with a fake camera. These need the real phone and are tracked in the hand-test Sheet
+(link in `docs/next-steps.md`):
 
 - Photo quality of Live view on a real phone camera.
-- Saving into a folder on Android. Tested here only against a browser-private folder.
+- Saving into a folder on Android. The tests only use a browser-private folder.
 - Phone camera mode on a real phone, and home-screen install.
 - Typing photo names with the phone keyboard.
-
-## For IT (short)
-
-One web page plus a small offline helper file. No install, no accounts, no server, no uploads.
-It asks for the camera, stores photos in the browser on that device, and writes files only where
-the user chooses (a picked folder, a zip download, or a guides text file it shares or downloads).
-A guides file holds only guide names and shot lists.
 
 ## Files
 
@@ -55,7 +49,18 @@ A guides file holds only guide names and shot lists.
 
 ## Run the tests
 
-`node tests/e2e.mjs` (needs Node, Playwright and Chrome; set `PG_NODE_MODULES` and `PG_CHROME` if they are not in the default places).
+`node tests/e2e.mjs` from the repo folder. It takes a few minutes and ends with "N of N checks passed".
+
+It needs Node, Python 3, Google Chrome, and two Node packages: `playwright` and `sharp` (sharp only draws
+the synthetic test photo). Nothing is installed into the repo. If the packages or Chrome are not in the default places
+(`/opt/npm-tools/node_modules/` and `/usr/bin/google-chrome`), point to them:
+
+```
+mkdir /tmp/pg-deps && cd /tmp/pg-deps && npm i playwright sharp
+cd <repo folder>
+PG_NODE_MODULES=/tmp/pg-deps/node_modules/ PG_CHROME=<path to chrome> node tests/e2e.mjs
+```
+
 Expected values in the tests are written by hand or come from an independent tool. Never change one to make a test pass.
 
 Created by Brent.

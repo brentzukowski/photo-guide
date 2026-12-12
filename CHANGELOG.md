@@ -1,5 +1,16 @@
 # Changelog
 
+## Docs tidy (2026-12-12): no app change, still v0.10.0
+
+After the 12 Dec audit ([report](https://claude.ai/artifact/BRVToBk1XqmXswjV5wrNL5)). No code, test, file name, number or stored data changed.
+
+- **One place for the current state:** the top of `docs/next-steps.md`. START-HERE and the README now point to it, and the README no longer carries a version number.
+- **Rule 15 (new):** docs are written as they will read once merged. The "waiting for OK" line had gone stale after every merge (v0.7.0 to v0.10.0).
+- **decisions.md:** an "Open decisions" list at the top (17 decisions with no clear yes yet); D18 marked as replaced by D31; D36 added (audit fix order).
+- **next-steps.md:** audit fix steps F1 to F3; done items 1 to 6 and R1 to R3 folded into one line; "Waiting on Brent" brought up to date.
+- **README:** no longer says the full app is parked; the "For IT" section is removed (D14: no IT brief needed); the test setup is written down.
+- **full-app-plan.md:** says the design is built; defect names match D21.
+
 ## 0.10.0 (2026-12-12): share guides as a file
 
 Build item 6. No file name, number or stored data changed; guides from older versions are read as before.
