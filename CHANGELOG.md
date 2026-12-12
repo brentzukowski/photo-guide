@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.1 (2026-12-12): small polish after the weekend features
+
+Polish pass (item 7, from the code and screenshots, before Brent's phone notes). Look only: no wording, file name, number, stored key or saved photo changed, and the photo database is unchanged.
+
+- **Setup, Backup folder:** the empty gap at the bottom of the card is gone (the status line is hidden until it has something to say).
+- **Review:** the three notes under the photos (Save to a folder, Backup folder, Send to Drive) now sit with the same small gap between them instead of one big and two tiny ones.
+- **Photo sheet:** the size line and the "Sample, stage" line sit closer together.
+- Automated checks: 336 before, 336 now. Changed old checks: the version (0.14.0 to 0.14.1) only.
+
 ## 0.14.0 (2026-12-12): before and after image for reports
 
 Weekend feature W3. No file name, shot or defect number, stored key or saved photo changed, and the photo database is unchanged; everything saved by older versions opens as before.
