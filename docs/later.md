@@ -19,3 +19,4 @@
 | Retake from the saved bar for a guided shot (asks first, then goes back to that shot) | Redesign R1, 12 Dec |
 | Send to Drive with a Google sign-in: one tap for a whole test, keeps sample folders (needs a Google Cloud project) | W1, 12 Dec |
 | Bring a test back into the app from its backup folder (after a cleared browser) | W1, 12 Dec |
+| Ghost overlay strength setting (fixed at 40% now), or an outline-only ghost, if 40% is too strong or too faint in real use | W2, 12 Dec |

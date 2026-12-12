@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.13.0 (2026-12-12): ghost overlay for after photos
+
+Weekend feature W2. No file name, shot or defect number, or saved photo changed, and the photo database is unchanged. One new stored key, `pg.ghost.v1`, which exists only while the ghost is hidden; everything saved by older versions opens as before.
+
+- **Ghost overlay (D41).** On a shot in stage 2 or later (for example DRP Front), the same sample's photo of the same shot from the earliest earlier stage (PRE Front) shows faintly (40%) over the live camera, so the after photo can be lined up with the before one. It is cropped from the centre to the live picture's shape, so a 4:3 photo lines up with a 16:9 live view.
+  - Which photo: same test and sample, same shot name (capitals ignored), first photo of that shot (not an extra `_2`), never a defect photo. A sample never borrows another sample's photo. No ghost on first-stage shots, when adding another photo of a defect, or with no guide.
+  - A small button at the top right of the camera view, **Before (PRE): shown**, hides it with one tap and says **hidden**; tap again to bring it back. Hidden stays hidden for every test until shown again.
+  - With **Phone camera** (no live view), the before photo shows in the camera panel instead, with "Above: the PRE photo of this shot, to match its angle."
+  - On screen only: the shutter takes the camera's own picture, so the ghost is never in a saved photo. An automated check takes a photo with a magenta ghost showing and confirms the saved photo has none of it.
+- Automated checks: 305 before, 322 now (17 new). Changed old checks: the version (0.12.0 to 0.13.0) in the title, page, offline worker, home screen, photo log maker line and guides file heading. Every other expected file name, count and log value is as it was.
+
 ## 0.12.0 (2026-12-12): backup folder and Send to Drive
 
 Weekend feature W1. No file name, shot or defect number, stored key or saved photo changed. The photo database is unchanged; the backup folder is remembered in a new, separate small database (`photo-guide-backup`), so everything saved by older versions opens as before.
