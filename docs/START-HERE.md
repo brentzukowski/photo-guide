@@ -1,9 +1,6 @@
 # Start here
 
-**Current state (12 Dec 2026):** v0.10.0 (item 6: share guides as a plain text file, and add guides from a
-file after seeing them) is in a pull request waiting for Brent's OK. The redesign (v0.7.0 to v0.9.0) was merged
-12 Dec and is live. Next: item 7, tidy, once Brent has notes from real use. The full-app plan is in
-`full-app-plan.md`.
+**Current state:** kept in one place only, the top of `next-steps.md`. Do not repeat it here or in the README.
 
 ## What this is
 
@@ -16,10 +13,13 @@ note. Runs in Chrome on Brent's own Pixel 8. Created by Brent.
 
 1. Get the code: clone `brentzukowski/photo-guide`, make a branch for the item.
 2. Read `rules.md` and `next-steps.md`. Read other docs only when the doc map says so.
-3. Baseline tests: `node tests/e2e.mjs`. All must pass before you change anything.
-4. Build **one** item from the build order. Add tests with hand-worked expected values.
-5. Finish with the dev-session-wrap-up skill: tests, version bump, changelog, docs, pull request for Brent's OK,
-   hand-test rows in the Sheet.
+3. Check that no other chat is changing the same files (`index.html`, `next-steps.md`). If one is, wait for its
+   pull request to merge and start from the new `main`.
+4. Baseline tests: `node tests/e2e.mjs` (setup is in the README, "Run the tests"). All must pass before you
+   change anything.
+5. Build **one** item from the build order. Add tests with hand-worked expected values.
+6. Finish with the dev-session-wrap-up skill: tests, version bump, changelog, docs, pull request for Brent's OK,
+   hand-test rows in the Sheet. Write the docs as they will read once the pull request is merged (rule 15).
 
 ## Working with Brent
 
@@ -34,9 +34,9 @@ note. Runs in Chrome on Brent's own Pixel 8. Created by Brent.
 | Doc | What it holds | Read when |
 |-----|---------------|-----------|
 | `rules.md` | Default and project rules | Every build chat |
-| `next-steps.md` | Build order, waiting on Brent, parked, done | Every build chat |
-| `full-app-plan.md` | Goal, design, Brent's answers, build order reasons | Building items 2 to 8, or any design question |
-| `decisions.md` | Dated decisions D1+, with Brent's OK | Before changing names, files, numbering or anything a decision covers |
+| `next-steps.md` | Current state, build order, audit fixes, waiting on Brent, parked, done | Every build chat |
+| `decisions.md` | Dated decisions D1+, with Brent's OK; open decisions listed at the top | Before changing names, files, numbering or anything a decision covers |
+| `full-app-plan.md` | Goal, Brent's answers, the design as built, open questions | Any design question, or planning the next feature |
 | `later.md` | Unscheduled ideas | Planning chats, or when Brent asks "what else" |
 | `../CHANGELOG.md` | What each version changed | Wrap-up, or when checking past behaviour |
-| `../README.md` | User-facing summary and privacy | When a change affects what users see |
+| `../README.md` | User-facing summary, privacy, how to run the tests | When a change affects what users see, or to set up the tests |

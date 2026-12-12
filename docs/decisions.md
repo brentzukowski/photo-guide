@@ -1,5 +1,14 @@
 # Decisions
 
+## Open decisions (no clear yes from Brent yet)
+
+Keep this list in step with the "Brent OK?" column below. Remove an ID here when its row becomes Yes.
+
+- **Older, in real use since they were built (can be confirmed in one go):** D5, D6, D7, D8, D9, D10, D12 (details), D13, D16, D17, D24.
+- **Claude's calls, to confirm after trying v0.7.0 to v0.10.0 on the phone:** D28, D30 (Skip the name; no sheet for photo 2), D32, D33, D34, D35.
+
+## All decisions
+
 | ID | Date | Decision | Why | Brent OK? |
 |----|------|----------|-----|-----------|
 | D1 | 2026-12-03 | Build a one-sitting proof first; the full app is parked on the Now Board. | All three Now slots were full; the open risks are technical and need his phone. | Yes |
@@ -19,7 +28,7 @@
 | D15 | 2026-12-11 | Stay a web app. Native Android only if the web app falls short (parked). | v0.2.0 works well in real use; native is cheap on Android if ever needed. | Yes (said it is "pretty darn good") |
 | D16 | 2026-12-11 | Photos are organized test → sample → stage → shot. One sample with no stages works and is named as today. | Many photos must be filed as they are taken; tests have several samples and stages. | Not yet |
 | D17 | 2026-12-11 | A guide is a short skeleton of stages and always-taken shots; defect photos are unlimited, added at any time and numbered D01, D02. | Photo count varies with damage and report detail, so guides cannot predict it. | Not yet |
-| D18 | 2026-12-11 | Simple first: the shooting screen keeps a few big buttons; extra options live in the guide editor or a menu (rule 11). | Brent wants more functions without it becoming overwhelming. | Yes (his ask) |
+| D18 | 2026-12-11 | Simple first: the shooting screen keeps a few big buttons; extra options live in the guide editor or a menu (rule 11). | Brent wants more functions without it becoming overwhelming. | Yes (his ask); button layout replaced by D31) |
 | D19 | 2026-12-11 | Names keep the test ID and use short stage codes: `TEST-01042-002_DRP_03_Front.jpg`, defects `TEST-01042-002_DRP_D04_Crushed-corner.jpg`. Stage codes (for example PRE, CON, DRP, VIB, POST) are set in the guide; full stage names live in the photo log. Today's names unchanged for one sample with no stages. | Every photo stays traceable outside its folder (reports, email); short codes keep names near 30 to 40 characters. | Yes (picked short codes, test ID kept) |
 | D20 | 2026-12-11 | Sample number is a suffix on the test ID, always 3 digits: `TEST-01042-002`. Left off when a test has one sample. | Matches lab practice (test number plus specimen number) and what is written on the box; some tests have over 100 samples, and fixed padding keeps sorting right. | Yes |
 | D21 | 2026-12-11 | Defect quick-pick: 8 broad categories (Crush, Deformation, Puncture, Tear, Scuff, Opening, Shift, Product damage) plus Other. Typed names are remembered; most used move to the top. Editable. | Brent: the photo shows the detail, so names stay broad; fewer choices are faster one-handed and group cleanly for counts and reports. First list of 18 replaced the same day. | Yes |
@@ -37,3 +46,4 @@
 | D33 | 2026-12-12 | Home and review details (R2): the start form moves to its own New test screen; Finished tests lists only tests that are not open; open test tags keep the label "Keep shooting" (the mockup said Continue) and add small Review and Finish; camera choice moves to a Setup sheet on home. Review: thumbnails by sample and stage, tap for details, Name and note and Delete; "Take them" goes to the first missing needed shot from where the test is; Keep shooting, Finish and Delete these photos live in More. | Matches the mockup Brent OKed (D29); the label stays the same as in review and More; an open test listed twice was confusing; Finish needs a place on the tag because D28 finishes tests from the list. | Not yet (Claude's call within D29) |
 | D34 | 2026-12-12 | R3 details: Setup is its own screen (camera, guide list, New guide, defect names); Edit guides on New test opens it. The editor loses its guide picker, shows a live preview, keeps Save at the bottom, and asks before leaving with unsaved changes. | Matches D29's "Setup behind one button"; a guide list is easier than a picker; the preview needed room, and typed guides were lost silently on Back. | Not yet (Claude's call within D29) |
 | D35 | 2026-12-12 | Guides are shared as a plain text file (`=== GUIDE: name`, then the editor lines; `=== GUIDE, OLD:` for pre-v0.3.0 guides) through the phone's share sheet or Downloads. Adding shows every guide first; same guide is skipped, a name clash is added as "Name (2)", nothing saved is ever replaced. | Readable and typeable anywhere; Android's share sheet takes .txt but not .json; rule 5 and rule 10. | Not yet (Claude's call) |
+| D36 | 2026-12-12 | After the 12 Dec audit: docs are tidied first, then the safety fixes are built (next-steps F1 to F3). Rule 15 added: docs are written as they will read once merged, and the current state lives only in next-steps.md. | The "waiting for OK" line went stale after every merge; the audit found no photo-losing bug, so docs could go first. | Plan order: yes (card, 12 Dec). Rule 15 wording: not yet |

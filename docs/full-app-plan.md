@@ -1,5 +1,7 @@
 # Full app plan
 
+Everything under Design is built (v0.3.0 to v0.10.0) unless it says otherwise. What is next is in `next-steps.md`.
+
 ## Goal
 
 Keep a LOT of test photos organized in real time, so nothing is renamed or sorted by hand after a test.
@@ -40,8 +42,8 @@ Top
 * Bottom
 ```
 
-**Defect button.** On the shooting screen at any time. Shoot, then pick a name from an editable quick-pick list
-(crushed corner, puncture, tear, product shift...) or type one, plus an optional typed or spoken note. Filed under
+**Defect button.** On the shooting screen at any time. Shoot, then tap a name from an editable quick-pick list
+(Crush, Puncture, Tear, Shift... see the starter list below) or type one, plus an optional typed or spoken note. Filed under
 the current sample and stage, numbered D01, D02... within each sample and stage (D25). Built in v0.4.0.
 
 **Names** (D19, Brent OKed 11 Dec: test ID kept in every name, short stage codes, aim under about 40 characters):
@@ -78,6 +80,6 @@ See `next-steps.md`. Structure comes first because names, folders, defects and t
 1. ~~D19 naming~~: decided 11 Dec, short codes with test ID kept. Stage line with no code: built 12 Dec as D22
    (code made from the name: BEF, AD, D12), Brent's pick. Brent's test IDs look like `TEST-#####`.
 2. ~~Sample numbering~~: decided 11 Dec (D20), suffix on the test ID, 3 digits: `TEST-01042-002`.
-3. ~~Quick-pick starter list~~: decided 11 Dec (D21), see below.
-4. Repeat blocks (for example one stage per drop, 17 drops): needed in the first full version, or can stages be
-   typed out?
+3. ~~Quick-pick starter list~~: decided 11 Dec (D21), see the starter list above.
+4. Repeat blocks (for example one stage per drop, 17 drops): needed, or can stages be typed out? Still open; it is
+   one of the likely picks for item 8 (`later.md`).

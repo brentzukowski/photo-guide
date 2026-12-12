@@ -33,3 +33,7 @@
 13. **File names are a promise.** Any change to the naming pattern is a decision for Brent, shown with before and
     after examples, and old exports are never renamed.
 14. **Pull requests.** Changes go to `main` only through a pull request Brent has OKed (D13).
+15. **Docs read as merged.** Docs only reach `main` when their pull request is merged, so write them as they will
+    read then: never "waiting for OK" or "in a pull request". The current state is kept in one place, the top of
+    `next-steps.md`; other docs point to it. What still needs Brent's yes goes under "Waiting on Brent" and
+    "Open decisions".
