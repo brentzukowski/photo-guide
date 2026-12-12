@@ -1,8 +1,8 @@
 # Start here
 
-**Current state (12 Dec 2026):** v0.5.0 (progress grid, build item 4) is in a pull request waiting for
-Brent's OK; v0.4.0 (Defect button) was merged 12 Dec and is live. Next: build item 5 in `next-steps.md`,
-the open tests list.
+**Current state (12 Dec 2026):** v0.6.0 (open tests list, build item 5) is in a pull request waiting for
+Brent's OK; v0.5.0 (progress grid) was merged 12 Dec and is live. Next: build item 6 in `next-steps.md`,
+share guides as a file.
 The full-app plan is in `full-app-plan.md`.
 
 ## What this is

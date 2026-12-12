@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17503f">
-<title>Photo Guide v0.5.0</title>
+<title>Photo Guide v0.6.0</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
@@ -32,6 +32,7 @@ body{margin:0;background:var(--mat);color:var(--fg);font:400 1rem/1.45 var(--bod
 h1,h2{font-family:var(--display);font-stretch:condensed;font-weight:700;margin:0;letter-spacing:.005em}
 h1{font-size:2.4rem;line-height:1}
 h2{font-size:1.35rem;line-height:1.15;margin:2rem 0 .6rem}
+h2.first{margin-top:0}
 p{margin:0}
 .mast{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-bottom:1.25rem}
 .mast.sub{align-items:center;justify-content:flex-start}
@@ -82,6 +83,16 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 .seg label:has(input:focus-visible){outline:3px solid var(--blade);outline-offset:-3px}
 .shoot .seg label:has(input:checked){background:var(--on-mat);color:var(--ink)}
 
+.open{list-style:none;margin:0 0 1.25rem;padding:0;display:grid;gap:.6rem}
+.open li{border:1.5px solid var(--blade);border-radius:10px;padding:.8rem 1rem}
+.open .ohead{display:flex;justify-content:space-between;gap:.8rem;align-items:baseline}
+.open .tid{font:600 1.1rem var(--mono);overflow-wrap:anywhere}
+.open .tmeta{color:var(--fg-soft);font-size:.875rem;text-align:right}
+.open .oline{font-size:.9rem;margin-top:.3rem;overflow-wrap:anywhere}
+.open .osoft{font-size:.84rem;color:var(--fg-soft);margin-top:.2rem}
+.open .obar{height:8px;border-radius:4px;background:rgba(255,255,255,.14);margin-top:.5rem;overflow:hidden}
+.open .obar i{display:block;height:100%;background:var(--blade)}
+.open .actions{margin-top:.6rem}
 .notice{border:1.5px solid var(--blade);border-radius:10px;padding:.9rem 1rem;margin-bottom:1.25rem}
 .notice .actions{margin-top:.75rem}
 .status{min-height:1.4em;margin-top:.9rem;font-weight:600;overflow-wrap:anywhere}
@@ -177,12 +188,9 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
     <p class="ver" id="ver"></p>
   </header>
 
-  <div id="resume" class="notice" hidden>
-    <p id="resumeText"></p>
-    <div class="actions">
-      <button type="button" class="btn primary" id="resumeBtn">Keep shooting</button>
-      <button type="button" class="btn" id="endBtn">Finish test</button>
-    </div>
+  <div id="openTests" hidden>
+    <h2 class="first">Open tests</h2>
+    <ul class="open" id="openList"></ul>
   </div>
 
   <form id="startForm" class="tag" novalidate>
@@ -371,14 +379,15 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
 (() => {
 'use strict';
 
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 // Only used when a live-view video frame is saved because the browser gave no full photo.
 const JPEG_QUALITY = 0.92;
 const MAX_STEPS = 99;      // shots in a guide with no stages, or in one stage (2-digit shot number)
 const MAX_STAGES = 99;
 const MAX_SAMPLES = 999;   // sample number is 3 digits (D20)
 const GUIDE_FORMAT = 2;    // guides saved from v0.3.0 on: lines starting # are stages, * marks an optional shot
-const K = { guides: 'pg.guides.v1', session: 'pg.session.v1', mode: 'pg.mode.v1', lastGuide: 'pg.lastGuide.v1', defects: 'pg.defects.v1' };
+// session: the test on the shooting screen (as before v0.6.0). open: the other open tests (v0.6.0 on).
+const K = { guides: 'pg.guides.v1', session: 'pg.session.v1', open: 'pg.open.v1', mode: 'pg.mode.v1', lastGuide: 'pg.lastGuide.v1', defects: 'pg.defects.v1' };
 const MODE_LABEL = { 'live-still': 'live view, full photo', 'live-frame': 'live view, video frame', 'camera-app': 'phone camera' };
 // A generic starter list written for this tool. It is not taken from any test standard.
 const STARTER = [{
@@ -624,6 +633,12 @@ function progressOf(plan, list) {
 const cellKey = s => (s.sample || 0) + '|' + s.stageNo;
 // "Sample 2, DRP 1 Front"
 const stepWhere = x => [x.sample ? 'Sample ' + x.sample : '', x.stage.code].filter(Boolean).join(', ');
+// "3 of 6 needed shots done, 3 missing. 1 defect photo." (grid and open tests list)
+function progressText(pr) {
+  const left = pr.req - pr.reqDone;
+  return pr.reqDone + ' of ' + plural(pr.req, 'needed shot', 'needed shots') + ' done' + (left ? ', ' + left + ' missing.' : '. Nothing missing.') +
+    (pr.defects ? ' ' + plural(pr.defects, 'defect photo', 'defect photos') + '.' : '');
+}
 function missingText(plan, miss) {
   return plural(miss.length, 'shot has', 'shots have') + ' no photo yet: ' + miss.slice(0, 6).map(i => { const x = plan.steps[i]; return (stepWhere(x) ? stepWhere(x) + ' ' : '') + x.no + ' ' + x.name; }).join('; ') +
     (miss.length > 6 ? '; and ' + (miss.length - 6) + ' more' : '') + '.';
@@ -643,8 +658,16 @@ function loadGuides() {
   const ok = Array.isArray(g) && g.length && g.every(x => x && typeof x.id === 'string' && typeof x.name === 'string' && Array.isArray(x.steps) && x.steps.length && x.steps.every(s => typeof s === 'string'));
   return ok ? g : JSON.parse(JSON.stringify(STARTER));
 }
-function loadSession() {
-  const s = store.get(K.session, null);
+function loadSession() { return validSession(store.get(K.session, null)); }
+// Other open tests (v0.6.0 on). Saved data from older versions has none. A damaged entry, or a second
+// entry for the same test ID, is left out; its photos are untouched and stay under Saved tests.
+function loadOthers(cur) {
+  const list = store.get(K.open, null), out = [], seen = new Set(cur ? [cur.testId] : []);
+  if (!Array.isArray(list)) return out;
+  for (const x of list) { const s = validSession(x); if (s && !seen.has(s.testId)) { seen.add(s.testId); out.push(s); } }
+  return out;
+}
+function validSession(s) {
   if (!(s && typeof s.testId === 'string' && s.testId && s.guide && Array.isArray(s.guide.steps))) return null;
   if (s.samples !== undefined && !(Number.isInteger(s.samples) && s.samples >= 1 && s.samples <= MAX_SAMPLES)) return null;
   if (s.free === true) return s;
@@ -676,6 +699,7 @@ let guides = loadGuides();
 let defects = loadDefects();
 const saveDefects = () => store.set(K.defects, defects);
 let session = loadSession();
+let others = loadOthers(session);   // open tests not on the shooting screen
 let photos = [];                          // photos of the open test
 let review = { testId: null, list: [] };
 let testCounts = new Map();
@@ -685,6 +709,19 @@ if (mode === 'live' && !liveOK) mode = 'app';
 let busy = false;
 let urls = [];
 const saveSession = () => { if (session) store.set(K.session, session); else store.del(K.session); };
+const saveOthers = () => { if (others.length) store.set(K.open, others); else store.del(K.open); };
+const openTests = () => (session ? [session] : []).concat(others);
+const findOpen = id => openTests().find(s => s.testId === id) || null;
+// Put an open test on the shooting screen; the one there stays open in the list.
+function bringUp(id) {
+  if (session && session.testId === id) return;
+  const s = others.find(x => x.testId === id);
+  if (!s) return;
+  others = others.filter(x => x !== s);
+  if (session) others.unshift(session);
+  session = s; photos = [];
+  saveOthers(); saveSession();
+}
 function freeUrls() { urls.forEach(u => URL.revokeObjectURL(u)); urls = []; }
 function urlFor(blob) { const u = URL.createObjectURL(blob); urls.push(u); return u; }
 
@@ -784,6 +821,7 @@ function updateIdNote() {
     t = 'Files are named ' + first + ' and grouped under ' + id +
       (n > 1 ? ', with a folder for each sample (' + sampleId(id, 1) + ' to ' + sampleId(id, n) + ').' : '.');
     if (id !== raw) t += ' Your entry is saved as ' + id + ', because file names cannot hold spaces or symbols.';
+    if (findOpen(id)) t += ' Test ' + id + ' is already open: tap Keep shooting on it above to carry on where you left off.';
     const have = testCounts.get(id);
     if (have) t += ' ' + plural(have, 'photo is', 'photos are') + ' already saved under this ID; new ones are added to them.';
   }
@@ -795,17 +833,15 @@ async function renderHome() {
   updateGuideNote();
   setModeRadios('mode');
   $('modeNote').textContent = modeNote();
-  $('resume').hidden = !session;
-  if (session) $('resumeText').textContent = session.free
-    ? 'Test ' + session.testId + ' is open for named photos (no guide).'
-    : 'Test ' + session.testId + ' is open at ' + whereText() + '.';
 
   const all = await DB.all();
-  const groups = new Map();
+  const groups = new Map(), openIds = new Set(openTests().map(s => s.testId)), openPhotos = new Map();
   for (const p of all) {
     const g = groups.get(p.testId) || { n: 0, last: 0 };
     g.n++; g.last = Math.max(g.last, p.takenAt); groups.set(p.testId, g);
+    if (openIds.has(p.testId)) { if (!openPhotos.has(p.testId)) openPhotos.set(p.testId, []); openPhotos.get(p.testId).push(p); }
   }
+  renderOpen(openPhotos);
   testCounts = new Map([...groups].map(([id, g]) => [id, g.n]));
   const ul = $('testList'); ul.textContent = '';
   for (const [id, g] of [...groups].sort((a, b) => b[1].last - a[1].last)) {
@@ -821,6 +857,51 @@ async function renderHome() {
   $('noTests').hidden = groups.size > 0;
   if (DB.mem) $('homeStatus').textContent = 'This browser is not keeping photos between visits. Save each test to a folder or zip before you close the page.';
   updateIdNote();
+}
+// The open tests list (item 5): every unfinished test, latest activity first, with its progress.
+function renderOpen(openPhotos) {
+  const ul = $('openList'); ul.textContent = '';
+  const rows = openTests().map(sess => ({ sess, info: openInfo(sess, openPhotos.get(sess.testId) || []) }))
+    .sort((a, b) => b.info.lastAt - a.info.lastAt);
+  for (const { sess, info } of rows) {
+    const li = document.createElement('li');
+    li.dataset.test = sess.testId;
+    const head = document.createElement('div'); head.className = 'ohead';
+    const a = document.createElement('span'); a.className = 'tid'; a.textContent = sess.testId;
+    const m = document.createElement('span'); m.className = 'tmeta';
+    m.textContent = sess.free ? 'No guide' : sess.guide.name + ((sess.samples || 1) > 1 ? ', ' + plural(sess.samples, 'sample', 'samples') : '');
+    head.append(a, m); li.appendChild(head);
+    const line = document.createElement('p'); line.className = 'oline'; line.textContent = info.text; li.appendChild(line);
+    if (info.pct !== null) {
+      const bar = document.createElement('div'); bar.className = 'obar';
+      bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100'); bar.setAttribute('aria-valuenow', String(info.pct));
+      const fill = document.createElement('i'); fill.style.width = info.pct + '%'; bar.appendChild(fill); li.appendChild(bar);
+    }
+    const soft = document.createElement('p'); soft.className = 'osoft'; soft.textContent = info.when; li.appendChild(soft);
+    const act = document.createElement('div'); act.className = 'actions';
+    const go1 = document.createElement('button'); go1.type = 'button'; go1.className = 'btn primary keep'; go1.textContent = 'Keep shooting';
+    go1.addEventListener('click', () => { bringUp(sess.testId); go('shoot'); });
+    const fin = document.createElement('button'); fin.type = 'button'; fin.className = 'btn fin'; fin.textContent = 'Finish';
+    fin.addEventListener('click', () => finishTest(sess.testId));
+    act.append(go1, fin); li.appendChild(act);
+    ul.appendChild(li);
+  }
+  $('openTests').hidden = rows.length === 0;
+}
+// One open test in words. pct: needed shots done, in whole percent (rounded), or null with no needed shots.
+function openInfo(sess, list) {
+  const last = list.reduce((m, p) => Math.max(m, p.takenAt || 0), 0);
+  const lastAt = Math.max(last, sess.startedAt || 0);
+  let text, pct = null, at = '';
+  if (sess.free) text = list.length ? plural(list.length, 'named photo', 'named photos') + ' so far.' : 'No photos yet.';
+  else {
+    const pr = progressOf(planOf(sess), list);
+    text = progressText(pr);
+    if (pr.req) pct = Math.round(100 * pr.reqDone / pr.req);
+    at = 'At ' + whereText(sess) + '. ';
+  }
+  const when = at + (last ? 'Last photo ' + localStamp(last).slice(0, 16) : 'Started ' + (sess.startedAt ? localStamp(sess.startedAt).slice(0, 16) : 'earlier')) + '.';
+  return { text, pct, when, lastAt };
 }
 function updateGuideNote() {
   const g = chosenGuide();
@@ -839,8 +920,6 @@ for (const r of document.querySelectorAll('input[name="mode"]')) {
   r.addEventListener('change', () => { if (r.checked) { mode = r.value; store.set(K.mode, mode); $('modeNote').textContent = modeNote(); } });
 }
 $('editGuides').addEventListener('click', () => go('guides'));
-$('resumeBtn').addEventListener('click', () => go('shoot'));
-$('endBtn').addEventListener('click', () => finishTest());
 $('startForm').addEventListener('submit', async e => {
   e.preventDefault();
   const id = cleanId($('testId').value);
@@ -849,21 +928,21 @@ $('startForm').addEventListener('submit', async e => {
   const g = free ? null : (guides.find(x => x.id === $('guideSel').value) || guides[0]);
   const n = free ? 1 : readSamples();
   if (!n) { $('idNote').textContent = SAMPLES_MSG; $('samples').focus(); return; }
-  if (session && session.testId !== id) {
-    const miss = session.free ? [] : progressOf(planOf(session), await DB.byTest(session.testId)).missing;
-    const ok = await ask('Test ' + session.testId + ' is still open' + (miss.length ? ', and ' + plural(miss.length, 'shot has', 'shots have') + ' no photo yet' : '') +
-      '. Finish it and start ' + id + '? Its photos stay saved.', 'Finish and start');
-    if (!ok) return;
-  }
-  const same = session && session.testId === id && (free ? session.free === true
-    : (!session.free && session.guide.id === g.id && JSON.stringify(session.guide.steps) === JSON.stringify(g.steps) &&
-       session.guide.format === g.format && (session.samples || 1) === n));
+  // A test already open with the same guide and samples carries on where it was; otherwise it starts again
+  // at shot 1 with the new choice (its photos stay). The test that was on the shooting screen stays open (D28).
+  const prior = findOpen(id);
+  const same = prior && (free ? prior.free === true
+    : (!prior.free && prior.guide.id === g.id && JSON.stringify(prior.guide.steps) === JSON.stringify(g.steps) &&
+       prior.guide.format === g.format && (prior.samples || 1) === n));
+  if (session && session.testId !== id) others.unshift(session);
+  others = others.filter(x => x.testId !== id);
+  session = same ? prior : null;
   if (!same) {
     session = free
       ? { testId: id, free: true, guide: { id: FREE.id, name: FREE.name, steps: [] }, stepIndex: 0, startedAt: Date.now() }
       : { testId: id, guide: { id: g.id, name: g.name, steps: g.steps.slice(), format: g.format }, samples: n, stepIndex: 0, startedAt: Date.now() };
   }
-  saveSession();
+  saveOthers(); saveSession();
   store.set(K.lastGuide, free ? FREE.id : g.id);
   photos = await DB.byTest(id);
   $('testId').value = ''; $('samples').value = '1';
@@ -871,15 +950,17 @@ $('startForm').addEventListener('submit', async e => {
   go('shoot');
 });
 // Finishing with required shots missing is allowed, after a warning (never a block).
-async function finishTest() {
-  if (!session) return;
-  const id = session.testId;
-  if (!session.free) {
-    const plan = planOf(session), miss = progressOf(plan, await DB.byTest(id)).missing;
-    if (miss.length && !await ask(missingText(plan, miss) + ' Finish the test anyway? Its photos stay saved.', 'Finish anyway')) return;
-    if (!session || session.testId !== id) return;
+async function finishTest(id) {
+  const sess = findOpen(id || (session && session.testId));
+  if (!sess) return;
+  id = sess.testId;
+  if (!sess.free) {
+    const plan = planOf(sess), miss = progressOf(plan, await DB.byTest(id)).missing;
+    if (miss.length && !await ask(missingText(plan, miss) + ' Finish test ' + id + ' anyway? Its photos stay saved.', 'Finish anyway')) return;
+    if (!findOpen(id)) return;
   }
-  session = null; saveSession(); photos = [];
+  if (session && session.testId === id) { session = null; saveSession(); photos = []; }
+  else { others = others.filter(x => x.testId !== id); saveOthers(); }
   $('homeStatus').textContent = 'Test ' + id + ' is finished. Its photos are under Saved tests.';
   go('');
 }
@@ -971,8 +1052,9 @@ function nextShot() {
   return shot;
 }
 // Where the open test is, in words: "shot 5 of 13", or "sample 2 of 6, stage DRP, shot 3 of 4".
-function whereText() {
-  const s = stepNow(), plan = planOf(session);
+function whereText(sess) {
+  sess = sess || session;
+  const plan = planOf(sess), s = plan.steps[sess.stepIndex];
   if (!s.sample && !s.stage.code) return 'shot ' + s.no + ' of ' + s.of;
   return [s.sample ? 'sample ' + s.sample + ' of ' + plan.samples : '', s.stage.code ? 'stage ' + s.stage.code : '', 'shot ' + s.no + ' of ' + s.of].filter(Boolean).join(', ');
 }
@@ -1188,9 +1270,7 @@ function renderGrid() {
   const here = cellKey(stepNow());
   if (!gridSel || !pr.cells.has(gridSel)) gridSel = here;
   $('gridTitle').textContent = session.testId;
-  const left = pr.req - pr.reqDone;
-  $('gridSum').textContent = pr.reqDone + ' of ' + plural(pr.req, 'needed shot', 'needed shots') + ' done' + (left ? ', ' + left + ' missing.' : '. Nothing missing.') +
-    (pr.defects ? ' ' + plural(pr.defects, 'defect photo', 'defect photos') + '.' : '');
+  $('gridSum').textContent = progressText(pr);
 
   const tbl = $('gridTable'); tbl.textContent = '';
   const head = tbl.createTHead().insertRow();
@@ -1360,17 +1440,17 @@ async function renderReview() {
   const id = review.testId;
   const list = await DB.byTest(id);
   review.list = list;
-  const open = !!(session && session.testId === id);
-  if (open) photos = list;
+  const openSess = findOpen(id), open = !!openSess;
+  if (session && session.testId === id) photos = list;
   $('revTitle').textContent = id;
   const total = list.reduce((n, p) => n + p.bytes, 0);
   const gnames = [...new Set(list.map(p => p.guideName))].join('; ');
   $('revMeta').textContent = list.length ? plural(list.length, 'photo', 'photos') + ', ' + fmtMB(total) + '. Guide: ' + gnames + '.' : 'No photos are saved for this test yet.';
 
   let missText = '';
-  if (open && !session.free) {
+  if (open && !openSess.free) {
     // Optional shots (*) are never counted as missing.
-    const plan = planOf(session), miss = progressOf(plan, list).missing;
+    const plan = planOf(openSess), miss = progressOf(plan, list).missing;
     if (miss.length) missText = missingText(plan, miss);
   }
   $('revMissing').textContent = missText; $('revMissing').hidden = !missText;
@@ -1534,14 +1614,15 @@ $('saveFolder').addEventListener('click', async () => {
   } finally { $('saveFolder').disabled = !folderOK; }
 });
 $('revBack').addEventListener('click', () => { setStatus(''); go(session && session.testId === review.testId ? 'shoot' : ''); });
-$('keepShooting').addEventListener('click', () => { setStatus(''); go('shoot'); });
-$('finishTest').addEventListener('click', () => { setStatus(''); finishTest(); });
+$('keepShooting').addEventListener('click', () => { setStatus(''); bringUp(review.testId); go('shoot'); });
+$('finishTest').addEventListener('click', () => { setStatus(''); finishTest(review.testId); });
 $('deleteTest').addEventListener('click', async () => {
   const id = review.testId, n = review.list.length;
   if (!n) return;
   if (!await ask('Delete all ' + plural(n, 'photo', 'photos') + ' for ' + id + ' from this app? Files you already saved to a folder or zip are not touched.', 'Delete photos')) return;
   for (const p of review.list) await DB.del(p.id);
   if (session && session.testId === id) { session = null; saveSession(); photos = []; }
+  if (others.some(x => x.testId === id)) { others = others.filter(x => x.testId !== id); saveOthers(); }
   setStatus('');
   $('homeStatus').textContent = 'The photos for ' + id + ' were deleted from this app.';
   go('');
@@ -1622,8 +1703,10 @@ $('dReset').addEventListener('click', () => {
 
 // ---------- start
 // gridSummary: per sample and stage, [sample, stage code, required done, required, all done, all, defect photos], then the missing count.
+// openSummary: the open tests list line for one test, from its saved session and photos.
+const openSummary = (sess, list) => { const i = openInfo(sess, list); return { text: i.text, pct: i.pct, when: i.when }; };
 const gridSummary = (sess, list) => { const pr = progressOf(planOf(sess), list); return { cells: [...pr.cells.values()].map(c => [c.sample, c.stage.code, c.reqDone, c.req, c.allDone, c.all, c.defects]), missing: pr.missing.length }; };
-window.photoGuide = { VERSION, cleanId, cleanStep, baseName, shotBase, sampleId, defectBase, orderPicks, cleanNames, autoCode, parseGuide, gridSummary, crc32, buildZip };   // read-only handle for the automated tests
+window.photoGuide = { VERSION, cleanId, cleanStep, baseName, shotBase, sampleId, defectBase, orderPicks, cleanNames, autoCode, parseGuide, gridSummary, openSummary, crc32, buildZip };   // read-only handle for the automated tests
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }

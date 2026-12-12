@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0 (2026-12-12): open tests list
+
+Build item 5. Several tests can stay open at once, since conditioning can keep a test open for days.
+
+- **Open tests** at the top of the home screen: one card per unfinished test, latest activity first. Each shows the test ID, guide and sample count, needed shots done ("3 of 6 needed shots done, 3 missing. 1 defect photo.", the same line as the grid), a bar for the share done (rounded to whole %), where it is ("At sample 2 of 2, stage PRE, shot 2 of 2") and the last photo time (or when it started). "No guide" tests show how many named photos they have.
+- **Keep shooting** on any card goes back to that test at the shot it was on. **Finish** on any card finishes that test, with the v0.5.0 warning (now naming the test) when needed shots are missing.
+- **Starting another test no longer finishes the open one** (D28): it stays in the list, no question asked. Starting a test that is already open, with the same guide and sample count, carries on where it was; typing its ID says it is open.
+- The old single "Test ... is open" box on the home screen is replaced by the list. Review screen Keep shooting and Finish test work for any open test.
+- **Stored data** (rule 12): the test on the shooting screen is saved as before (`pg.session.v1`); the other open tests are in a new `pg.open.v1` list. Data from v0.5.0 and older opens unchanged. A damaged entry, or a second entry for the same test ID, is left out of the list; its photos are untouched and stay under Saved tests.
+- **Fixed:** START-HERE and next-steps still said v0.5.0 was waiting for OK and D27 was not OKed; both were OKed and merged 12 Dec.
+- 189 automated checks pass (17 new, with hand-worked counts, percentages and times). Changed old expected values: the version (0.5.0 to 0.6.0); the finish warning now names the test ("Finish test GRID-1 anyway?"); the two old-data checks read the open test from the new list instead of the old box (same shot, same facts); the "starting another test warns" check is replaced by "starting another test keeps the first open" (D28).
+
 ## 0.5.0 (2026-12-12): progress grid
 
 Build item 4. See what is done and missing across every sample and stage, and jump to any shot.
