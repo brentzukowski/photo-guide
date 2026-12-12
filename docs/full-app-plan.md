@@ -76,7 +76,7 @@ See `next-steps.md`. Structure comes first because names, folders, defects and t
 ## Open questions
 
 1. ~~D19 naming~~: decided 11 Dec, short codes with test ID kept. Stage line with no code: built 12 Dec as D22
-   (code made from the name: BEF, AD, D12), waiting on Brent's OK. Brent's test IDs look like `TEST-#####`.
+   (code made from the name: BEF, AD, D12), Brent's pick. Brent's test IDs look like `TEST-#####`.
 2. ~~Sample numbering~~: decided 11 Dec (D20), suffix on the test ID, 3 digits: `TEST-01042-002`.
 3. ~~Quick-pick starter list~~: decided 11 Dec (D21), see below.
 4. Repeat blocks (for example one stage per drop, 17 drops): needed in the first full version, or can stages be

@@ -20,8 +20,8 @@ One item per chat. Sizes: S = small, M = medium, L = large.
 
 ## Waiting on Brent
 
-1. OK or change the v0.3.0 pull request, including D22 (stage code made from the name: BEF, AD, D12) and D23
-   (shot numbers count from 01 in each stage). Merge only after his OK.
+1. OK or change the v0.3.0 pull request, including D23 (shot numbers count from 01 in each stage). D22 (stage
+   code made from the name) was picked 12 Dec. Merge only after his OK.
 2. Hand tests in the hand-test Sheet, including the new v0.3.0 rows.
 3. Note anything that annoyed him in real use; it feeds item 7.
 

@@ -6,7 +6,7 @@ Build item 2. Photos are now organized test, then sample, then stage, then shot 
 
 - **Samples.** New "Samples" box on the start screen (1 to 999, default 1). With more than one, the sample number is a 3-digit suffix on the test ID: `TEST-01042-002` (D20). With one sample it is left off.
 - **Stages in guides.** In the guide editor a line like `# DRP After drops` starts a stage: `#`, a code in capitals (up to 5 letters or numbers), then the stage name. A `*` in front of a shot makes it optional.
-- **Stage line with no code** (`# After drops`): a code is made from the name (D22, waiting on Brent): one word gives its first 3 letters (Before = BEF), several words give the first letter of each with numbers kept (After drops = AD, Drop 12 = D12); a repeat gets a 2 (AD2). The editor and the start screen show every code before you shoot.
+- **Stage line with no code** (`# After drops`): a code is made from the name (D22, Brent's pick): one word gives its first 3 letters (Before = BEF), several words give the first letter of each with numbers kept (After drops = AD, Drop 12 = D12); a repeat gets a 2 (AD2). The editor and the start screen show every code before you shoot.
 - **File names** (D19): `TEST-01042-002_DRP_03_Front.jpg`. With stages, the shot number counts from 01 in each stage (D23). One sample with no stages is named exactly as before: `T-1042_03_Front.jpg`.
 - **Shooting order:** stage by stage; in each stage, sample 1's shots, then sample 2's, and so on. The tag shows "Sample 2 of 6 · DRP After drops", and the bar shows that sample's shots in that stage.
 - **Optional shots** say "optional" on the tag and are never listed as missing.
