@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17503f">
-<title>Photo Guide v0.7.0</title>
+<title>Photo Guide v0.8.0</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
@@ -82,33 +82,79 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 .seg label:has(input:disabled){opacity:.4;cursor:default}
 .seg label:has(input:focus-visible){outline:3px solid var(--blade);outline-offset:-3px}
 
-.open{list-style:none;margin:0 0 1.25rem;padding:0;display:grid;gap:.6rem}
-.open li{border:1.5px solid var(--blade);border-radius:10px;padding:.8rem 1rem}
-.open .ohead{display:flex;justify-content:space-between;gap:.8rem;align-items:baseline}
-.open .tid{font:600 1.1rem var(--mono);overflow-wrap:anywhere}
-.open .tmeta{color:var(--fg-soft);font-size:.875rem;text-align:right}
-.open .oline{font-size:.9rem;margin-top:.3rem;overflow-wrap:anywhere}
-.open .osoft{font-size:.84rem;color:var(--fg-soft);margin-top:.2rem}
-.open .obar{height:8px;border-radius:4px;background:rgba(255,255,255,.14);margin-top:.5rem;overflow:hidden}
-.open .obar i{display:block;height:100%;background:var(--blade)}
-.open .actions{margin-top:.6rem}
+/* home (R2): open tests as white tags, finished tests below, New test fixed at the bottom */
+.home,.review{min-height:100dvh;display:flex;flex-direction:column;padding-bottom:0}
+.mast-r{display:flex;align-items:center;gap:.6rem}
+.mast-r .ver{white-space:nowrap}
+.home .mast{align-items:center}
+.home .mast h1{font-size:2.1rem;white-space:nowrap}
+.iconbtn{width:48px;height:48px;flex:none;display:grid;place-items:center;padding:0;border-radius:12px;border:1.5px solid var(--edge);background:transparent;color:var(--fg);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.iconbtn.back{border-color:transparent;margin-left:-.6rem}
+.iconbtn.boxed{width:58px;height:58px;border-radius:14px}
+.open{list-style:none;margin:0 0 .5rem;padding:0;display:grid;gap:.75rem}
+.open li.tag{padding:.9rem 1rem .8rem 2.5rem}
+.open li.tag::before{top:50%;margin-top:-7px;left:.75rem}
+.open .ohead{display:flex;flex-direction:column;gap:.1rem}
+.open .tid{font:600 1.3rem/1.2 var(--mono);overflow-wrap:anywhere}
+.open .tmeta{color:var(--ink-soft);font-size:.9rem}
+.open .oline{font-size:.95rem;font-weight:600;margin-top:.55rem;overflow-wrap:anywhere}
+.open .osoft{font-size:.84rem;color:var(--ink-soft);margin-top:.15rem}
+.open .obar{height:8px;border-radius:2px;background:#d5dbd4;margin-top:.6rem;overflow:hidden}
+.open .obar i{display:block;height:100%;background:var(--mat)}
+.open .actions{margin-top:.7rem;align-items:center;gap:.2rem}
+.open .actions>.btn{flex:none}
+.open .actions>.btn.plain{min-height:48px;padding-inline:.6rem;font-weight:500}
+.open .actions>.keep{margin-left:auto;min-height:52px;padding-inline:1.2rem;font-weight:700}
+#testList{margin-bottom:1rem}
+#testList .btn{border:0;background:rgba(0,0,0,.2);border-radius:12px;min-height:54px}
+.dock{position:sticky;bottom:0;z-index:5;margin:auto calc(-1.1rem - env(safe-area-inset-right)) 0 calc(-1.1rem - env(safe-area-inset-left));
+  padding:.75rem calc(1.1rem + env(safe-area-inset-right)) calc(.9rem + env(safe-area-inset-bottom)) calc(1.1rem + env(safe-area-inset-left));
+  background:var(--mat-deep);box-shadow:0 -6px 16px rgba(0,0,0,.18)}
+.newbtn{width:100%;min-height:60px;font-size:1.2rem;font-weight:700;display:flex;align-items:center;justify-content:center;gap:.6rem;border-radius:14px}
+.dock-note{margin-top:.55rem;text-align:center;font-size:.8rem;color:var(--fg-soft)}
+.dock .status{margin:0 0 .5rem;min-height:0}
+.dock .status:empty{display:none}
+.dock-row{display:grid;grid-template-columns:1fr auto auto;gap:.5rem}
+.dock-row .btn{min-height:58px;border-radius:14px;font-weight:700}
+.dock-row .btn.primary{font-size:1.05rem}
+/* review (R2): thumbnails by sample and stage */
+.rhead{min-width:0}
+.review .mast.sub{gap:.3rem;align-items:flex-start;margin-bottom:1rem}
+.review .rhead h1{font:600 1.5rem/1.15 var(--mono);overflow-wrap:anywhere}
+#revMeta{font-size:.875rem;color:var(--fg-soft);margin-top:.2rem}
+.notice.miss{display:flex;align-items:center;gap:.8rem;padding:.6rem .6rem .6rem 1rem}
+.notice.miss p{flex:1;min-width:0;font-size:.92rem;font-weight:600;overflow-wrap:anywhere}
+.notice.miss .btn{flex:none;min-height:48px;padding-inline:.9rem}
+.pgroup{margin-bottom:1.3rem}
+.ghead{display:flex;justify-content:space-between;align-items:baseline;gap:.8rem;margin:0 .1rem .5rem}
+.ghead h2{margin:0;font-size:1.3rem;overflow-wrap:anywhere}
+.gcount{font-size:.82rem;color:var(--fg-soft);text-align:right}
+.thumbs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.thumb{display:block;width:100%;border:0;padding:0;background:transparent;color:var(--fg);text-align:left;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.thumb .pic{position:relative;display:block;aspect-ratio:1/1;border-radius:10px;background:var(--mat-deep);overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .noimg{display:grid;place-items:center;height:100%;font-size:.75rem;color:var(--fg-soft)}
+.thumb .dtag{position:absolute;left:0;top:0;background:var(--reject);color:#fff;font:600 .75rem/1 var(--mono);padding:.35rem .5rem .35rem .45rem;border-radius:0 0 8px 0}
+.thumb .ntag{position:absolute;right:6px;bottom:6px;background:rgba(11,13,12,.8);color:var(--on-mat);font-size:.72rem;font-weight:600;padding:.15rem .45rem;border-radius:999px}
+.thumb .cap{display:block;font-size:.84rem;font-weight:500;line-height:1.25;margin-top:.3rem;overflow-wrap:anywhere}
+.thumb .cno{font-family:var(--mono);color:var(--fg-soft)}
+#folderNote{margin:0 0 1rem}
+.menu{display:grid;gap:.5rem;margin-top:.9rem}
+.menu .btn{width:100%}
+.sheet .btn.danger{color:var(--alarm);border-color:rgba(185,58,31,.5)}
+#photoSheet img{width:100%;max-height:45vh;object-fit:contain;background:#0b0d0c;border-radius:10px;display:block;margin-bottom:.7rem}
+#psFile{font-weight:600;font-size:.95rem}
+.psnote{margin-top:.4rem;overflow-wrap:anywhere}
 .notice{border:1.5px solid var(--blade);border-radius:10px;padding:.9rem 1rem;margin-bottom:1.25rem}
 .notice .actions{margin-top:.75rem}
 .status{min-height:1.4em;margin-top:.9rem;font-weight:600;overflow-wrap:anywhere}
 .status.bad{color:#ffd9cf}
 .empty{color:var(--fg-soft)}
 
-.tests,.photos{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+.tests{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
 .tests button{width:100%;text-align:left;display:flex;justify-content:space-between;gap:1rem;align-items:baseline}
 .tests .tid{font:600 1.05rem var(--mono);overflow-wrap:anywhere}
 .tests .tmeta{font-weight:400;color:var(--fg-soft);font-size:.875rem;white-space:nowrap}
-.photos li{display:grid;grid-template-columns:84px 1fr;gap:.8rem;align-items:start;background:rgba(0,0,0,.18);border-radius:10px;padding:.6rem}
-.photos img,.photos .noimg{width:84px;height:84px;object-fit:cover;border-radius:6px;background:#0b0d0c;display:block}
-.photos .noimg{display:grid;place-items:center;font-size:.75rem;color:var(--fg-soft);text-align:center}
-.photos .fname{font-size:.9rem;font-weight:600}
-.photos .pmeta{font-size:.84rem;color:var(--fg-soft);margin-top:.15rem}
-.photos .btn{min-height:40px;padding:.3rem .7rem;margin-top:.4rem;font-size:.875rem}
-footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
 
 /* shooting screen: tag on top (tap it for the grid), then the picture, then Defect, shutter, Skip in thumb reach */
 .shoot{position:fixed;inset:0;max-width:none;display:flex;flex-direction:column;background:#0b0d0c;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -164,7 +210,7 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
 .dlg.sheet{place-items:end center;padding:0}
 .sheet .dlg-box{max-width:34rem;max-height:100%;overflow:auto;border-radius:20px 20px 0 0;padding:.6rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom))}
 .sheet .dlg-box::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:#c4ccc5;margin:0 auto .8rem}
-.sheet-title{font:700 1.6rem/1.1 var(--display);font-stretch:condensed}
+.sheet .sheet-title{font:700 1.6rem/1.1 var(--display);font-stretch:condensed}
 .namer.sheet{padding-top:0}
 .namer.sheet .head p{font:700 1.6rem/1.1 var(--display);font-stretch:condensed}
 .namer.sheet .picks{margin-top:.7rem}
@@ -197,16 +243,20 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
 .cell.now::before{content:"";position:absolute;top:4px;left:4px;width:9px;height:9px;border-radius:50%;background:var(--blade)}
 .shots .tmeta.miss{color:var(--blade);font-weight:600}
 .shots .now .tid::after{content:"  \2190 now";font:400 .8rem var(--body);color:var(--fg-soft)}
-.photos .note{font-size:.84rem;margin-top:.15rem;overflow-wrap:anywhere}
 .dlg-box p{font-size:1.05rem;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 
-<section id="v-home" class="view">
+<section id="v-home" class="view home">
   <header class="mast">
     <h1>Photo Guide</h1>
-    <p class="ver" id="ver"></p>
+    <div class="mast-r">
+      <p class="ver" id="ver"></p>
+      <button type="button" class="iconbtn" id="setupBtn" aria-label="Setup: camera, guides and defect names">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+      </button>
+    </div>
   </header>
 
   <div id="openTests" hidden>
@@ -214,6 +264,27 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
     <ul class="open" id="openList"></ul>
   </div>
 
+  <h2 id="finHead">Finished tests</h2>
+  <ul class="tests" id="testList"></ul>
+  <p class="empty" id="noTests">No finished tests yet. Tap New test to start one; its photos are kept under the test ID.</p>
+  <p class="status" id="homeStatus" role="status"></p>
+
+  <div class="dock">
+    <button type="button" class="btn primary newbtn" id="newBtn">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      New test
+    </button>
+    <p class="dock-note">Photos stay on this phone. Nothing is uploaded. Created by Brent.</p>
+  </div>
+</section>
+
+<section id="v-new" class="view" hidden>
+  <header class="mast sub">
+    <button type="button" class="iconbtn back" id="newBack" aria-label="Back to your tests">
+      <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <h1>New test</h1>
+  </header>
   <form id="startForm" class="tag" novalidate>
     <label for="testId">Test ID</label>
     <input type="text" id="testId" placeholder="T-1042" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="60">
@@ -228,28 +299,10 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
       <button type="button" class="btn plain" id="editGuides">Edit guides</button>
     </div>
     <p class="hint" id="guideNote"></p>
-
-    <fieldset>
-      <legend>Camera</legend>
-      <div class="seg">
-        <label><input type="radio" name="mode" value="live">Live view</label>
-        <label><input type="radio" name="mode" value="app">Phone camera</label>
-      </div>
-    </fieldset>
-    <p class="hint" id="modeNote"></p>
+    <p class="hint" id="newMode"></p>
 
     <button type="submit" class="btn primary wide" id="startBtn">Start shooting</button>
   </form>
-
-  <h2>Saved tests</h2>
-  <ul class="tests" id="testList"></ul>
-  <p class="empty" id="noTests">No photos yet. Start a test and its photos are listed here under the test ID.</p>
-  <p class="status" id="homeStatus" role="status"></p>
-
-  <footer>
-    <p>Photos stay on this phone. Nothing is uploaded.</p>
-    <p>Created by Brent.</p>
-  </footer>
 </section>
 
 <section id="v-shoot" class="view shoot" hidden>
@@ -299,24 +352,31 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
   <input class="vh" type="file" id="fileDefect" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
 </section>
 
-<section id="v-review" class="view" hidden>
+<section id="v-review" class="view review" hidden>
   <header class="mast sub">
-    <button type="button" class="btn plain" id="revBack">Back</button>
-    <h1 id="revTitle"></h1>
+    <button type="button" class="iconbtn back" id="revBack" aria-label="Back">
+      <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="rhead">
+      <h1 id="revTitle"></h1>
+      <p id="revMeta"></p>
+    </div>
   </header>
-  <p id="revMeta"></p>
-  <p class="notice" id="revMissing" style="margin-top:1rem" hidden></p>
-  <div class="actions">
-    <button type="button" class="btn primary" id="saveFolder">Save to a folder</button>
-    <button type="button" class="btn" id="saveZip">Download zip</button>
+  <div class="notice miss" id="revMissBox" hidden>
+    <p id="revMissing"></p>
+    <button type="button" class="btn primary" id="takeMissing">Take them</button>
   </div>
+  <div id="photoList"></div>
   <p class="hint" id="folderNote"></p>
-  <p class="status" id="revStatus" role="status"></p>
-  <ul class="photos" id="photoList"></ul>
-  <div class="actions" style="margin-top:1.5rem">
-    <button type="button" class="btn" id="keepShooting">Keep shooting</button>
-    <button type="button" class="btn" id="finishTest">Finish test</button>
-    <button type="button" class="btn danger" id="deleteTest">Delete these photos</button>
+  <div class="dock">
+    <p class="status" id="revStatus" role="status"></p>
+    <div class="dock-row">
+      <button type="button" class="btn primary" id="saveFolder">Save to a folder</button>
+      <button type="button" class="btn" id="saveZip">Zip</button>
+      <button type="button" class="iconbtn boxed" id="revMoreBtn" aria-label="More: keep shooting, finish test, delete photos">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+      </button>
+    </div>
   </div>
 </section>
 
@@ -415,6 +475,51 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
   </div>
 </div>
 
+<div class="dlg sheet" id="setup" role="dialog" aria-modal="true" aria-labelledby="setupTitle" hidden>
+  <div class="dlg-box">
+    <p class="sheet-title" id="setupTitle">Setup</p>
+    <fieldset>
+      <legend>Camera</legend>
+      <div class="seg">
+        <label><input type="radio" name="mode" value="live">Live view</label>
+        <label><input type="radio" name="mode" value="app">Phone camera</label>
+      </div>
+    </fieldset>
+    <p class="hint" id="modeNote"></p>
+    <div class="actions">
+      <button type="button" class="btn" id="setupGuides">Guides and defect names</button>
+      <button type="button" class="btn primary" id="setupClose">Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg sheet" id="revMore" role="dialog" aria-modal="true" aria-labelledby="revMoreTitle" hidden>
+  <div class="dlg-box">
+    <p class="sheet-title" id="revMoreTitle">More</p>
+    <div class="menu">
+      <button type="button" class="btn" id="keepShooting">Keep shooting</button>
+      <button type="button" class="btn" id="finishTest">Finish test</button>
+      <button type="button" class="btn danger" id="deleteTest">Delete these photos</button>
+      <button type="button" class="btn primary" id="revMoreClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg sheet" id="photoSheet" role="dialog" aria-modal="true" aria-labelledby="psFile" hidden>
+  <div class="dlg-box">
+    <img id="psImg" alt="">
+    <p class="fname" id="psFile"></p>
+    <p class="hint" id="psMeta"></p>
+    <p class="hint" id="psSize"></p>
+    <p class="psnote" id="psNote" hidden></p>
+    <div class="actions">
+      <button type="button" class="btn" id="psName" hidden>Name and note</button>
+      <button type="button" class="btn danger" id="psDelete">Delete</button>
+      <button type="button" class="btn primary" id="psClose">Close</button>
+    </div>
+  </div>
+</div>
+
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgMsg" hidden>
   <div class="dlg-box">
     <p id="dlgMsg"></p>
@@ -429,7 +534,7 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
 (() => {
 'use strict';
 
-const VERSION = '0.7.0';
+const VERSION = '0.8.0';
 // Only used when a live-view video frame is saved because the browser gave no full photo.
 const JPEG_QUALITY = 0.92;
 const MAX_STEPS = 99;      // shots in a guide with no stages, or in one stage (2-digit shot number)
@@ -791,10 +896,12 @@ $('dlgCancel').addEventListener('click', () => dlgDone && dlgDone(false));
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (dlgDone) dlgDone(false); else if (namerRec) closeNamer(); else if (!$('more').hidden) $('more').hidden = true;
+  else for (const id of SHEETS) $(id).hidden = true;
 });
 
 // ---------- routing: one screen at a time, phone back button works
-const VIEWS = { '': 'v-home', shoot: 'v-shoot', review: 'v-review', guides: 'v-guides', grid: 'v-grid' };
+const VIEWS = { '': 'v-home', new: 'v-new', shoot: 'v-shoot', review: 'v-review', guides: 'v-guides', grid: 'v-grid' };
+const SHEETS = ['setup', 'revMore', 'photoSheet'];
 function go(name) {
   if (location.hash.replace(/^#/, '') === name) route(); else location.hash = name;
 }
@@ -805,9 +912,11 @@ async function route() {
   if (name === 'grid' && session.free) name = 'shoot';
   if (name === 'review' && !review.testId) { if (session) review.testId = session.testId; else name = ''; }
   if (name !== 'shoot') { stopCam(); releaseWake(); $('more').hidden = true; }
+  for (const id of SHEETS) $(id).hidden = true;
   for (const k in VIEWS) $(VIEWS[k]).hidden = (k !== name);
   window.scrollTo(0, 0);
   if (name === '') await renderHome();
+  else if (name === 'new') await renderNew();
   else if (name === 'shoot') { showLast(null); if (!photos.length || photos[0].testId !== session.testId) photos = await DB.byTest(session.testId); renderShoot(); wake(); }
   else if (name === 'review') await renderReview();
   else if (name === 'guides') renderGuides();
@@ -871,30 +980,33 @@ function updateIdNote() {
     t = 'Files are named ' + first + ' and grouped under ' + id +
       (n > 1 ? ', with a folder for each sample (' + sampleId(id, 1) + ' to ' + sampleId(id, n) + ').' : '.');
     if (id !== raw) t += ' Your entry is saved as ' + id + ', because file names cannot hold spaces or symbols.';
-    if (findOpen(id)) t += ' Test ' + id + ' is already open: tap Keep shooting on it above to carry on where you left off.';
+    if (findOpen(id)) t += ' Test ' + id + ' is already open. With the same guide and samples, Start shooting carries on where you left off.';
     const have = testCounts.get(id);
     if (have) t += ' ' + plural(have, 'photo is', 'photos are') + ' already saved under this ID; new ones are added to them.';
   }
   $('idNote').textContent = t;
 }
+// Photo count per test ID (all tests, open or finished), and the time of each test's last photo.
+async function countTests() {
+  const all = await DB.all();
+  const groups = new Map();
+  for (const p of all) {
+    const g = groups.get(p.testId) || { n: 0, last: 0, list: [] };
+    g.n++; g.last = Math.max(g.last, p.takenAt); g.list.push(p); groups.set(p.testId, g);
+  }
+  testCounts = new Map([...groups].map(([id, g]) => [id, g.n]));
+  return groups;
+}
+// Home (R2): open tests on top as tags, finished tests below, one New test button at the bottom.
 async function renderHome() {
   $('ver').textContent = 'Proof v' + VERSION;
-  fillGuideSelect($('guideSel'), store.get(K.lastGuide, guides[0].id));
-  updateGuideNote();
-  setModeRadios('mode');
-  $('modeNote').textContent = modeNote();
-
-  const all = await DB.all();
-  const groups = new Map(), openIds = new Set(openTests().map(s => s.testId)), openPhotos = new Map();
-  for (const p of all) {
-    const g = groups.get(p.testId) || { n: 0, last: 0 };
-    g.n++; g.last = Math.max(g.last, p.takenAt); groups.set(p.testId, g);
-    if (openIds.has(p.testId)) { if (!openPhotos.has(p.testId)) openPhotos.set(p.testId, []); openPhotos.get(p.testId).push(p); }
-  }
+  const groups = await countTests(), openIds = new Set(openTests().map(s => s.testId)), openPhotos = new Map();
+  for (const id of openIds) openPhotos.set(id, groups.has(id) ? groups.get(id).list : []);
   renderOpen(openPhotos);
-  testCounts = new Map([...groups].map(([id, g]) => [id, g.n]));
+  // Finished tests: every test with photos that is not open. Open tests are only in the list above.
+  const fin = [...groups].filter(([id]) => !openIds.has(id)).sort((a, b) => b[1].last - a[1].last);
   const ul = $('testList'); ul.textContent = '';
-  for (const [id, g] of [...groups].sort((a, b) => b[1].last - a[1].last)) {
+  for (const [id, g] of fin) {
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'btn';
@@ -904,9 +1016,17 @@ async function renderHome() {
     b.addEventListener('click', () => { review.testId = id; go('review'); });
     li.appendChild(b); ul.appendChild(li);
   }
-  $('noTests').hidden = groups.size > 0;
+  $('noTests').hidden = fin.length > 0;
   if (DB.mem) $('homeStatus').textContent = 'This browser is not keeping photos between visits. Save each test to a folder or zip before you close the page.';
+}
+// New test: the start form, on its own screen so the home screen stays a short list.
+async function renderNew() {
+  fillGuideSelect($('guideSel'), store.get(K.lastGuide, guides[0].id));
+  updateGuideNote();
+  $('newMode').textContent = 'Camera: ' + (mode === 'live' && liveOK ? 'Live view' : 'Phone camera') + '. Change it in Setup on the home screen, or in More while shooting.';
+  await countTests();
   updateIdNote();
+  $('testId').focus();
 }
 // The open tests list (item 5): every unfinished test, latest activity first, with its progress.
 function renderOpen(openPhotos) {
@@ -915,7 +1035,7 @@ function renderOpen(openPhotos) {
     .sort((a, b) => b.info.lastAt - a.info.lastAt);
   for (const { sess, info } of rows) {
     const li = document.createElement('li');
-    li.dataset.test = sess.testId;
+    li.className = 'tag'; li.dataset.test = sess.testId;
     const head = document.createElement('div'); head.className = 'ohead';
     const a = document.createElement('span'); a.className = 'tid'; a.textContent = sess.testId;
     const m = document.createElement('span'); m.className = 'tmeta';
@@ -931,9 +1051,11 @@ function renderOpen(openPhotos) {
     const act = document.createElement('div'); act.className = 'actions';
     const go1 = document.createElement('button'); go1.type = 'button'; go1.className = 'btn primary keep'; go1.textContent = 'Keep shooting';
     go1.addEventListener('click', () => { bringUp(sess.testId); go('shoot'); });
-    const fin = document.createElement('button'); fin.type = 'button'; fin.className = 'btn fin'; fin.textContent = 'Finish';
+    const rv = document.createElement('button'); rv.type = 'button'; rv.className = 'btn plain rev'; rv.textContent = 'Review';
+    rv.addEventListener('click', () => { review.testId = sess.testId; go('review'); });
+    const fin = document.createElement('button'); fin.type = 'button'; fin.className = 'btn plain fin'; fin.textContent = 'Finish';
     fin.addEventListener('click', () => finishTest(sess.testId));
-    act.append(go1, fin); li.appendChild(act);
+    act.append(rv, fin, go1); li.appendChild(act);
     ul.appendChild(li);
   }
   $('openTests').hidden = rows.length === 0;
@@ -969,7 +1091,13 @@ $('guideSel').addEventListener('change', () => { updateGuideNote(); updateIdNote
 for (const r of document.querySelectorAll('input[name="mode"]')) {
   r.addEventListener('change', () => { if (r.checked) { mode = r.value; store.set(K.mode, mode); $('modeNote').textContent = modeNote(); } });
 }
-$('editGuides').addEventListener('click', () => go('guides'));
+let guidesFrom = '';
+$('editGuides').addEventListener('click', () => { guidesFrom = 'new'; go('guides'); });
+$('newBtn').addEventListener('click', () => go('new'));
+$('newBack').addEventListener('click', () => go(''));
+$('setupBtn').addEventListener('click', () => { setModeRadios('mode'); $('modeNote').textContent = modeNote(); $('setup').hidden = false; $('setupClose').focus(); });
+$('setupClose').addEventListener('click', () => { $('setup').hidden = true; });
+$('setupGuides').addEventListener('click', () => { guidesFrom = ''; go('guides'); });
 $('startForm').addEventListener('submit', async e => {
   e.preventDefault();
   const id = cleanId($('testId').value);
@@ -1011,7 +1139,7 @@ async function finishTest(id) {
   }
   if (session && session.testId === id) { session = null; saveSession(); photos = []; }
   else { others = others.filter(x => x.testId !== id); saveOthers(); }
-  $('homeStatus').textContent = 'Test ' + id + ' is finished. Its photos are under Saved tests.';
+  $('homeStatus').textContent = 'Test ' + id + ' is finished. Its photos are under Finished tests.';
   go('');
 }
 
@@ -1539,6 +1667,14 @@ $('namerDelete').addEventListener('click', async () => {
 
 // ---------- review and saving
 function setStatus(text, bad) { const el = $('revStatus'); el.textContent = text || ''; el.classList.toggle('bad', !!bad); }
+// Review (R2): thumbnails grouped by sample and stage; tap one for its details. Export buttons stay at the bottom.
+const photoNo = p => p.freeNo ? 'X' + pad2(p.freeNo) : p.defectNo ? 'D' + pad2(p.defectNo) : pad2(p.stepNo);
+function photoWhat(p) {
+  const at = [p.sampleNo ? 'Sample ' + p.sampleNo : '', p.stageCode ? p.stageCode + ' ' + p.stageName : ''].filter(Boolean).join(', ');
+  return p.freeNo ? 'Named photo X' + pad2(p.freeNo) + ': ' + p.stepName
+    : (at ? at + ', ' : '') + (p.defectNo ? 'Defect D' + pad2(p.defectNo) + ': ' + p.stepName : p.stepNo + '. ' + p.stepName + (p.optional ? ' (optional)' : ''));
+}
+const photoSize = p => (p.width && p.height ? p.width + ' x ' + p.height + ' px, ' : '') + fmtMB(p.bytes) + ', ' + (MODE_LABEL[p.mode] || p.mode) + ', ' + localStamp(p.takenAt).slice(11, 16);
 async function renderReview() {
   freeUrls();
   const id = review.testId;
@@ -1552,53 +1688,97 @@ async function renderReview() {
   $('revMeta').textContent = list.length ? plural(list.length, 'photo', 'photos') + ', ' + fmtMB(total) + '. Guide: ' + gnames + '.' : 'No photos are saved for this test yet.';
 
   let missText = '';
+  review.missing = [];
   if (open && !openSess.free) {
     // Optional shots (*) are never counted as missing.
     const plan = planOf(openSess), miss = progressOf(plan, list).missing;
     if (miss.length) missText = missingText(plan, miss);
+    review.missing = miss;
   }
-  $('revMissing').textContent = missText; $('revMissing').hidden = !missText;
+  $('revMissing').textContent = missText; $('revMissBox').hidden = !missText;
 
   $('saveFolder').disabled = !list.length || !folderOK;
   $('saveZip').disabled = !list.length;
   const subs = list.some(p => p.sampleId) ? ', with a folder for each sample in it.' : '.';
-  $('folderNote').textContent = folderOK ? 'Save to a folder makes a folder named ' + id + ' inside the one you pick' + subs : 'This browser cannot save straight into a folder here. Download zip gives you one file named ' + id + '.zip' + subs;
+  $('folderNote').textContent = folderOK ? 'Save to a folder makes a folder named ' + id + ' inside the one you pick' + subs : 'This browser cannot save straight into a folder here. Zip gives you one file named ' + id + '.zip' + subs;
   $('keepShooting').hidden = !open; $('finishTest').hidden = !open;
   $('deleteTest').disabled = !list.length;
 
-  const ul = $('photoList'); ul.textContent = '';
+  // One group per sample and stage, in the order of the list (sample, then stage, then shot).
+  const box = $('photoList'); box.textContent = '';
+  let grp = null, key = null;
   for (const p of list) {
-    const li = document.createElement('li');
-    let pic;
-    if (p.thumb) { pic = document.createElement('img'); pic.src = urlFor(p.thumb); pic.alt = ''; }
-    else { pic = document.createElement('div'); pic.className = 'noimg'; pic.textContent = 'No preview'; }
-    const box = document.createElement('div');
-    const fn = document.createElement('p'); fn.className = 'fname'; fn.textContent = p.fileName;
-    const m1 = document.createElement('p'); m1.className = 'pmeta';
-    const at = [p.sampleNo ? 'Sample ' + p.sampleNo : '', p.stageCode ? p.stageCode + ' ' + p.stageName : ''].filter(Boolean).join(', ');
-    m1.textContent = p.freeNo ? 'Named photo X' + pad2(p.freeNo) + ': ' + p.stepName
-      : (at ? at + ', ' : '') + (p.defectNo ? 'Defect D' + pad2(p.defectNo) + ': ' + p.stepName : p.stepNo + '. ' + p.stepName + (p.optional ? ' (optional)' : ''));
-    const m2 = document.createElement('p'); m2.className = 'pmeta';
-    m2.textContent = (p.width && p.height ? p.width + ' x ' + p.height + ' px, ' : '') + fmtMB(p.bytes) + ', ' + (MODE_LABEL[p.mode] || p.mode) + ', ' + localStamp(p.takenAt).slice(11, 16);
-    const del = document.createElement('button'); del.type = 'button'; del.className = 'btn'; del.textContent = 'Delete';
-    del.addEventListener('click', async () => {
-      if (!await ask('Delete ' + p.fileName + ' from this app?', 'Delete photo')) return;
-      await DB.del(p.id);
-      await uncountIfLast(p);
-      setStatus(''); renderReview();
-    });
-    box.append(fn, m1, m2);
-    if (p.note) { const nt = document.createElement('p'); nt.className = 'note'; nt.textContent = 'Note: ' + p.note; box.appendChild(nt); }
-    if (p.freeNo || p.defectNo) {
-      const ed = document.createElement('button'); ed.type = 'button'; ed.className = 'btn'; ed.textContent = 'Name and note';
-      ed.style.marginRight = '.4rem';
-      ed.addEventListener('click', () => openNamer(p, false));
-      box.appendChild(ed);
+    const k = p.freeNo ? 'free' : (p.sampleNo || 0) + '|' + (p.stageNo || 0);
+    if (k !== key) {
+      key = k;
+      const sec = document.createElement('section'); sec.className = 'pgroup';
+      const head = document.createElement('div'); head.className = 'ghead';
+      const h = document.createElement('h2');
+      h.textContent = p.freeNo ? 'Named photos' : [p.sampleNo ? 'Sample ' + p.sampleNo : '', p.stageName || ''].filter(Boolean).join(', ') || 'Photos';
+      const c = document.createElement('span'); c.className = 'gcount';
+      head.append(h, c);
+      const ul = document.createElement('ul'); ul.className = 'thumbs';
+      sec.append(head, ul); box.appendChild(sec);
+      grp = { ul, c, n: 0, d: 0, code: p.stageCode || '' };
     }
-    box.appendChild(del);
-    li.append(pic, box); ul.appendChild(li);
+    grp.n++; if (p.defectNo) grp.d++;
+    grp.c.textContent = (grp.code ? grp.code + ' · ' : '') + plural(grp.n, 'photo', 'photos') + (grp.d ? ', ' + plural(grp.d, 'defect', 'defects') : '');
+    const li = document.createElement('li');
+    li.dataset.file = p.fileName;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'thumb';
+    const pic = document.createElement('span'); pic.className = 'pic';
+    if (p.thumb) { const im = document.createElement('img'); im.src = urlFor(p.thumb); im.alt = ''; pic.appendChild(im); }
+    else { const no = document.createElement('span'); no.className = 'noimg'; no.textContent = 'No preview'; pic.appendChild(no); }
+    if (p.defectNo) { const d = document.createElement('span'); d.className = 'dtag'; d.setAttribute('aria-hidden', 'true'); d.textContent = photoNo(p); pic.appendChild(d); }
+    if (p.note) { const n = document.createElement('span'); n.className = 'ntag'; n.setAttribute('aria-hidden', 'true'); n.textContent = 'Note'; pic.appendChild(n); }
+    const cap = document.createElement('span'); cap.className = 'cap'; cap.setAttribute('aria-hidden', 'true');
+    const no = document.createElement('span'); no.className = 'cno'; no.textContent = photoNo(p) + (p.shot > 1 ? '_' + p.shot : '');
+    cap.append(no, ' ' + p.stepName);
+    // The full file name and details are read out by a screen reader (and found by the automated checks).
+    const full = document.createElement('span'); full.className = 'vh';
+    const fn = document.createElement('span'); fn.className = 'fname'; fn.textContent = p.fileName;
+    full.append(fn, '. ' + photoWhat(p) + '.' + (p.note ? ' Note: ' + p.note : ''));
+    b.append(pic, cap, full);
+    b.addEventListener('click', () => openPhoto(p));
+    li.appendChild(b); grp.ul.appendChild(li);
   }
 }
+// One photo, bigger, with its details, Name and note (defects and named photos) and Delete.
+let psRec = null;
+function openPhoto(p) {
+  psRec = p;
+  const img = $('psImg');
+  if (p.blob || p.thumb) { img.src = urlFor(p.blob || p.thumb); img.hidden = false; } else img.hidden = true;
+  $('psFile').textContent = p.fileName;
+  $('psMeta').textContent = photoWhat(p);
+  $('psSize').textContent = photoSize(p);
+  $('psNote').textContent = p.note ? 'Note: ' + p.note : ''; $('psNote').hidden = !p.note;
+  $('psName').hidden = !(p.freeNo || p.defectNo);
+  $('photoSheet').hidden = false;
+  $('psClose').focus();
+}
+$('psClose').addEventListener('click', () => { $('photoSheet').hidden = true; psRec = null; });
+$('psName').addEventListener('click', () => { const p = psRec; $('photoSheet').hidden = true; psRec = null; if (p) openNamer(p, false); });
+$('psDelete').addEventListener('click', async () => {
+  const p = psRec; if (!p) return;
+  if (!await ask('Delete ' + p.fileName + ' from this app?', 'Delete photo')) return;
+  $('photoSheet').hidden = true; psRec = null;
+  await DB.del(p.id);
+  await uncountIfLast(p);
+  setStatus(''); renderReview();
+});
+$('revMoreBtn').addEventListener('click', () => { $('revMore').hidden = false; $('revMoreClose').focus(); });
+$('revMoreClose').addEventListener('click', () => { $('revMore').hidden = true; });
+// Take them: back to the camera at the first missing needed shot from where the test is, else the first one.
+$('takeMissing').addEventListener('click', () => {
+  const id = review.testId, miss = review.missing || [];
+  setStatus(''); bringUp(id);
+  if (session && session.testId === id && miss.length) {
+    session.stepIndex = miss.find(i => i >= session.stepIndex) ?? miss[0];
+    delete session.addTo; saveSession();
+  }
+  go('shoot');
+});
 function csvBlob(list) {
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
   const rows = [['test_id', 'sample_id', 'guide', 'stage_code', 'stage_name', 'shot_no', 'shot_name', 'extra_no', 'file_name', 'taken_local_time', 'camera', 'width_px', 'height_px', 'bytes', 'note', 'tool']];
@@ -1685,7 +1865,7 @@ $('saveFolder').addEventListener('click', async () => {
   try { root = await window.showDirectoryPicker({ mode: 'readwrite' }); }
   catch (err) {
     if (err && err.name === 'AbortError') return;
-    setStatus('The folder picker did not open (' + ((err && err.name) || 'error') + '). Use Download zip.', true); return;
+    setStatus('The folder picker did not open (' + ((err && err.name) || 'error') + '). Use Zip.', true); return;
   }
   $('saveFolder').disabled = true;
   try {
@@ -1714,14 +1894,15 @@ $('saveFolder').addEventListener('click', async () => {
     }
     setStatus('Saved ' + plural(list.length, 'photo', 'photos') + ' and a photo log to ' + root.name + '/' + id + '.');
   } catch (err) {
-    setStatus('Saving to the folder stopped (' + ((err && err.name) || 'error') + '). Your photos are still in this app. Pick another folder, or use Download zip.', true);
+    setStatus('Saving to the folder stopped (' + ((err && err.name) || 'error') + '). Your photos are still in this app. Pick another folder, or use Zip.', true);
   } finally { $('saveFolder').disabled = !folderOK; }
 });
 $('revBack').addEventListener('click', () => { setStatus(''); go(session && session.testId === review.testId ? 'shoot' : ''); });
-$('keepShooting').addEventListener('click', () => { setStatus(''); bringUp(review.testId); go('shoot'); });
-$('finishTest').addEventListener('click', () => { setStatus(''); finishTest(review.testId); });
+$('keepShooting').addEventListener('click', () => { $('revMore').hidden = true; setStatus(''); bringUp(review.testId); go('shoot'); });
+$('finishTest').addEventListener('click', () => { $('revMore').hidden = true; setStatus(''); finishTest(review.testId); });
 $('deleteTest').addEventListener('click', async () => {
   const id = review.testId, n = review.list.length;
+  $('revMore').hidden = true;
   if (!n) return;
   if (!await ask('Delete all ' + plural(n, 'photo', 'photos') + ' for ' + id + ' from this app? Files you already saved to a folder or zip are not touched.', 'Delete photos')) return;
   for (const p of review.list) await DB.del(p.id);
@@ -1788,7 +1969,7 @@ $('gDelete').addEventListener('click', async () => {
   gEditing = null; renderGuides(true);
   $('gStatus').textContent = 'Guide deleted.';
 });
-$('gBack').addEventListener('click', () => go(''));
+$('gBack').addEventListener('click', () => go(guidesFrom));
 // Defect names: saved as typed (order kept, repeats dropped). Use counts stay with the names that remain.
 $('dSave').addEventListener('click', () => {
   const names = cleanNames($('dNames').value.split(/\r?\n/));
