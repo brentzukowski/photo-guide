@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.0 (2026-12-12): new shooting screen and one-tap defect names
+
+Redesign step 1 of 3 (Brent's pivot to look, flow and usability, 12 Dec). No file name, number or stored data changed.
+
+- **Defect is now a big red button beside the shutter** (it was a small button in the second row). Most photos in a test are defects, so it sits in thumb reach: Defect, shutter, Skip in one row.
+- **One tap names a defect** (D30). A new defect photo opens a sheet that slides up from the bottom with the quick-pick names. Tapping a name saves it and goes back to the camera. "Other (type a name)" and "Add a note first" open the full form (name box, note, Save) as before. "Skip the name" keeps the photo as `..._D03_Defect.jpg`. Stored first, named second, as before (rule 10).
+- **Saved bar** above the buttons: the last photo saved, with its thumbnail and file name. It stays until the next photo (it used to flash for 1.6 seconds). For a defect it has **Edit** (change the name, add a note, delete) and **+ Photo** (another photo of the same defect, `_2`, `_3`).
+- **Another photo of a defect no longer opens a sheet**, because its name is already known. It shows in the saved bar; Edit adds a note.
+- **More menu** (D31): the Live view / Phone camera switch moved off the shooting screen into More, with a new **All tests** button to go back to the home screen. The small row is now Back a shot, Review, More.
+- **Tap the tag for the grid:** the whole white tag opens the progress grid. The progress bar and Grid label moved onto the tag.
+- **A short buzz** when a photo is stored, on phones that support it.
+- **Unchanged:** "No guide" mode still names each photo on the full form. The home, review, grid and guide screens are redesign steps 2 and 3.
+- 207 automated checks pass (18 new, with hand-worked names and one size taken from the styles). Changed old checks: the version (0.6.0 to 0.7.0); test steps now open More to switch camera, and tap a name once where they used to tap a name and then Save; the "Defect D02, photo 2 saved." sheet title is gone (no sheet opens), replaced by checks on the saved bar. Every expected file name, count and log value is as it was.
+
 ## 0.6.0 (2026-12-12): open tests list
 
 Build item 5. Several tests can stay open at once, since conditioning can keep a test open for days.

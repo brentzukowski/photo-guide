@@ -15,3 +15,6 @@
 | After a shot reached from the grid, go on to the next missing shot instead of the next in order | Build item 4, 12 Dec (D27) |
 | Progress grid on the review screen for finished tests | Build item 4, 12 Dec |
 | Defect count on the shooting tag ("3 defects on this sample") | Build item 3, 12 Dec |
+| One-tap names in "No guide" mode too (tap a quick-pick name to save) | Redesign R1, 12 Dec |
+| On the last shot, Skip and the small Review button both say Review: drop one | Redesign R1, 12 Dec |
+| Retake from the saved bar for a guided shot (asks first, then goes back to that shot) | Redesign R1, 12 Dec |

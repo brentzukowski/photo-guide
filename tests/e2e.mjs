@@ -70,6 +70,12 @@ async function finishAnyway(pg) {
   await pg.waitForSelector('#v-home:not([hidden])');
 }
 const reviewNames = () => page.locator('#photoList .fname').allInnerTexts();
+// From v0.7.0 the Live view / Phone camera choice is in the More menu, not on the shooting screen itself.
+async function setMode(pg, value) {
+  await pg.click('#moreBtn'); await pg.waitForSelector('#more:not([hidden])');
+  await pg.locator('input[name="smode"][value="' + value + '"]').check({ force: true });
+  await pg.waitForSelector('#more', { state: 'hidden' });
+}
 
 try {
   await page.goto(BASE);
@@ -77,9 +83,9 @@ try {
 
   // 1. one version number everywhere
   const swVersion = /const VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1];
-  check('version: page title shows 0.6.0', (await page.title()) === 'Photo Guide v0.6.0');
-  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.6.0' && swVersion === '0.6.0');
-  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.6.0');
+  check('version: page title shows 0.7.0', (await page.title()) === 'Photo Guide v0.7.0');
+  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.7.0' && swVersion === '0.7.0');
+  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.7.0');
 
   // 2. naming rules (expected names written by hand)
   const names = await page.evaluate(() => { const g = window.photoGuide; return [
@@ -126,8 +132,15 @@ try {
 
   // 7. phone-camera mode on shot 4: the photo file must come through untouched
   await page.click('#skipBtn'); await page.click('#skipBtn'); await waitShot(4, 13);
+  // v0.7.0: the camera choice is off the shooting screen, in More
+  check('shooting: the camera choice is not on the shooting screen itself', await page.locator('input[name="smode"][value="app"]').isHidden() && await page.locator('#moreBtn').isVisible());
+  await page.click('#moreBtn'); await page.waitForSelector('#more:not([hidden])');
+  check('More: offers the camera choice, with Live view marked', await page.locator('input[name="smode"][value="live"]').isChecked() && (await text('#smodeNote')) === 'Live view: the shot name stays on screen while you frame the photo.');
+  await shot('22-more-menu');
   await page.locator('input[name="smode"][value="app"]').check({ force: true });
+  await page.waitForSelector('#more', { state: 'hidden' });
   await page.waitForSelector('#shutterApp:not([hidden])');
+  check('More: picking Phone camera closes the menu and switches', await page.locator('#more').isHidden() && await page.locator('#shutter').isHidden() && (await text('#stepCount')) === 'Shot 4 of 13');
   await shot('04-shoot-phone-camera');
   await page.setInputFiles('#fileCam', samplePath);
   await waitShot(5, 13);
@@ -185,8 +198,8 @@ try {
   check('zip: passes the standard unzip integrity test', unzipOk);
   const csv = z.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: header row as designed', csv[0] === '"test_id","sample_id","guide","stage_code","stage_name","shot_no","shot_name","extra_no","file_name","taken_local_time","camera","width_px","height_px","bytes","note","tool"');
-  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.6.0, created by Brent"')));
-  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.6.0, created by Brent"'), csv[5]);
+  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.7.0, created by Brent"')));
+  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.7.0, created by Brent"'), csv[5]);
 
   // 10. save to a folder. The picker itself cannot be driven by a script, so it is pointed at a
   //     private browser folder; everything after the picker is the real code.
@@ -306,8 +319,8 @@ try {
   const csv2 = z2.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('named photos: the log carries the X number, the name and the note', csv2.length === 3 &&
     csv2[1].startsWith('"N-9","","Named photos (no guide)","","","X01","Corner crush, left","1","N-9_X01_Corner-crush-left.jpg",') &&
-    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.6.0, created by Brent"') &&
-    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.6.0, created by Brent"'), csv2[1]);
+    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.7.0, created by Brent"') &&
+    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.7.0, created by Brent"'), csv2[1]);
   await finishAnyway(page);
   await page.waitForSelector('#v-home:not([hidden])');
 
@@ -497,6 +510,9 @@ try {
   const file3 = name => p3.waitForFunction(n => document.getElementById('fileName').textContent === n, name);
   const sheetOpen = () => p3.waitForSelector('#namer:not([hidden])');
   const sheetSaved = async () => { await p3.click('#namerSave'); await p3.waitForSelector('#namer', { state: 'hidden' }); };
+  // v0.7.0: on the quick sheet (a new defect) one tap on a name saves it and closes the sheet.
+  const pickSaved = async name => { await p3.locator('#namerPicks .pick', { hasText: name }).click(); await p3.waitForSelector('#namer', { state: 'hidden' }); };
+  const lastFile3 = name => p3.waitForFunction(n => !document.getElementById('lastBar').hidden && document.getElementById('lastFile').textContent === n, name);
   const defStore = () => p3.evaluate(() => JSON.parse(localStorage.getItem('pg.defects.v1')));
   await p3.goto(BASE); await p3.waitForSelector('#v-home:not([hidden])');
 
@@ -529,6 +545,14 @@ try {
   await p3.setInputFiles('#fileDefect', samplePath); await sheetOpen();
   check('defect sheet: opens at once, the photo already stored as D01_Defect', (await t3('#namerTitle')) === 'Defect D01 saved. What is it?' && (await t3('#namerFile')) === 'File: TEST-01042-001_PRE_D01_Defect.jpg', await t3('#namerFile'));
   check('defect sheet: the 8 starter names (D21) in order, then Other', same(await picks3(), ['Crush', 'Deformation', 'Puncture', 'Tear', 'Scuff', 'Opening', 'Shift', 'Product damage', 'Other (type a name)']), JSON.stringify(await picks3()));
+  // v0.7.0: a new defect opens the quick sheet: names only, one tap saves. The full form is behind "Add a note first" or Other.
+  check('quick sheet: names, a hint, no name box, no note box, no Save button', (await t3('#namerQuickHint')) === 'Tap a name to save it and go back to the camera.' &&
+    await p3.locator('#namerName').isHidden() && await p3.locator('#namerNote').isHidden() && await p3.locator('#namerSave').isHidden() && await p3.locator('#namerMore').isHidden() &&
+    await p3.locator('#namerAddNote').isVisible() && await p3.locator('#namerSkip').isVisible() && await p3.locator('#namerDelete').isVisible());
+  await p3.screenshot({ path: path.join(OUT, '16a-defect-quick-sheet.png') });
+  await p3.click('#namerAddNote');
+  check('quick sheet: "Add a note first" opens the full form with nothing saved yet', await p3.locator('#namerNote').isVisible() && await p3.locator('#namerSave').isVisible() && await p3.locator('#namerQuickHint').isHidden() &&
+    (await t3('#namerFile')) === 'File: TEST-01042-001_PRE_D01_Defect.jpg');
   check('defect sheet: offers a spoken note through the keyboard microphone', (await t3('#namerVoice')) === 'To speak the note, tap the microphone on your phone keyboard.');
   await p3.locator('#namerPicks .pick', { hasText: 'Crush' }).click();
   check('defect sheet: a picked name shows in the file name and is marked', (await t3('#namerFile')) === 'File: TEST-01042-001_PRE_D01_Crush.jpg' &&
@@ -554,6 +578,7 @@ try {
   await p3.setInputFiles('#fileDefect', samplePath); await sheetOpen();
   check('defect sheet: numbering goes on to D04', (await t3('#namerTitle')) === 'Defect D04 saved. What is it?');
   check('defect sheet: used names move up; the typed one is remembered', same(await picks3(), ['Crush', 'Label torn off', 'Deformation', 'Puncture', 'Tear', 'Scuff', 'Opening', 'Shift', 'Product damage', 'Other (type a name)']), JSON.stringify(await picks3()));
+  await p3.locator('#namerPicks .pick.other').click();
   await p3.fill('#namerName', 'crush');
   check('defect sheet: a typed name matching a listed one uses its spelling', (await t3('#namerFile')) === 'File: TEST-01042-001_PRE_D04_Crush.jpg');
   await sheetSaved();
@@ -561,18 +586,23 @@ try {
   await p3.setInputFiles('#fileCam', samplePath); await file3('TEST-01042-002_PRE_01_Front.jpg');
   await p3.setInputFiles('#fileDefect', samplePath); await sheetOpen();
   check('defect: numbering starts again at D01 for the next sample', (await t3('#namerFile')) === 'File: TEST-01042-002_PRE_D01_Defect.jpg');
-  await p3.locator('#namerPicks .pick', { hasText: 'Tear' }).click(); await sheetSaved();
+  // v0.7.0 one tap: the name is saved and the camera is back. Hand-worked: sample 2, stage PRE, first defect, Tear.
+  await pickSaved('Tear');
+  check('one tap: tapping a name saves it and closes the sheet', await p3.locator('#namer').isHidden() && (await t3('#lastTitle')) === 'Saved: D01 Tear' && (await t3('#lastFile')) === 'TEST-01042-002_PRE_D01_Tear.jpg', await t3('#lastFile'));
+  check('one tap: the saved bar offers Edit and another photo', await p3.locator('#lastEdit').isVisible() && await p3.locator('#lastMore').isVisible());
+  check('one tap: the guide stays on its shot', (await t3('#fileName')) === 'TEST-01042-002_PRE_01_Front.jpg' && (await t3('#stepCount')) === 'Shot 1 of 1');
+  await p3.screenshot({ path: path.join(OUT, '23-saved-bar.png') });
 
   // live view: the Defect button takes the photo straight away
-  await p3.locator('input[name="smode"][value="live"]').check({ force: true });
+  await setMode(p3, 'live');
   await p3.waitForFunction(() => { const v = document.getElementById('video'); return v.videoWidth > 0 && !document.getElementById('defectBtn').disabled; });
   check('live view: the Defect button is shown', await p3.locator('#defectBtn').isVisible() && await p3.locator('#defectApp').isHidden());
   await p3.click('#defectBtn'); await sheetOpen();
   const liveDef = (await t3('#namerFile')).replace('File: ', '');
   check('live view: the defect is D02 of sample 2', /^TEST-01042-002_PRE_D02_Defect\.(jpg|png)$/.test(liveDef), liveDef);
   const lx = liveDef.split('.').pop();
-  await p3.locator('#namerPicks .pick', { hasText: 'Scuff' }).click(); await sheetSaved();
-  await p3.locator('input[name="smode"][value="app"]').check({ force: true });
+  await pickSaved('Scuff');
+  await setMode(p3, 'app');
 
   // 21. review, rename, zip and log
   await p3.click('#reviewBtn'); await p3.waitForSelector('#v-review:not([hidden])');
@@ -602,7 +632,7 @@ try {
   check('zip: defect photos are byte-for-byte the originals', appDefects.every(n => z5.hashes['TEST-01042/' + n.slice(0, 14) + '/' + n] === sampleHash));
   const csv5 = z5.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: the defect row has D01, its name and its note', csv5[2].startsWith('"TEST-01042","TEST-01042-001","Defect demo","PRE","Before","D01","Crush","1","TEST-01042-001_PRE_D01_Crush.jpg",') &&
-    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.6.0, created by Brent"') && csv5.length === 8, csv5[2]);
+    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.7.0, created by Brent"') && csv5.length === 8, csv5[2]);
 
   await p3.locator('#photoList li').nth(4).getByRole('button', { name: 'Delete' }).click();
   await p3.waitForSelector('#dlg:not([hidden])');
@@ -669,7 +699,7 @@ try {
   await p3.setInputFiles('#fileDefect', samplePath); await sheetOpen();
   check('old data: a damaged defect list falls back to the starter names', same(await picks3(), ['Crush', 'Deformation', 'Puncture', 'Tear', 'Scuff', 'Opening', 'Shift', 'Product damage', 'Other (type a name)']));
   check('old data: a defect in a one-sample test has no sample number', (await t3('#namerFile')) === 'File: OLD-3_PRE_D01_Defect.jpg');
-  await p3.locator('#namerPicks .pick', { hasText: 'Opening' }).click(); await sheetSaved();
+  await pickSaved('Opening');
   await p3.click('#reviewBtn'); await p3.waitForSelector('#v-review:not([hidden])');
   await p3.waitForFunction(() => document.querySelectorAll('#photoList li').length === 2);
   check('old data: the old photo is kept as it was, the defect after it', same(await names3(), ['OLD-3_PRE_01_Front.jpg', 'OLD-3_PRE_D01_Opening.jpg']) &&
@@ -678,24 +708,35 @@ try {
   // 25. more than one photo of the same defect (Brent, 12 Dec): D02_Tear, then _2 and _3
   await p3.click('#keepShooting'); await file3('OLD-3_PRE_02_Back.jpg');
   await p3.setInputFiles('#fileDefect', samplePath); await sheetOpen();
-  await p3.locator('#namerPicks .pick', { hasText: 'Tear' }).click();
-  await p3.click('#namerMore'); await p3.waitForSelector('#namer', { state: 'hidden' });
+  // v0.7.0: the name is one tap; another photo is asked for from the saved bar ("+ Photo"). Hand-worked: D01 is Opening, so this is D02.
+  await pickSaved('Tear');
+  check('saved bar: shows the defect just named', (await t3('#lastTitle')) === 'Saved: D02 Tear' && (await t3('#lastFile')) === 'OLD-3_PRE_D02_Tear.jpg', await t3('#lastFile'));
+  await p3.click('#lastMore');
   check('another photo: the tag says the next photo joins D02', (await t3('#addText')) === 'Next photo: defect D02 Tear, photo 2.' && (await t3('#fileName')) === 'OLD-3_PRE_D02_Tear_2.jpg' &&
     (await t3('#stepName')) === 'D02 Tear' && (await t3('#stepCount')) === 'Another photo of a defect', await t3('#addText'));
+  check('another photo: "+ Photo" is not offered again while one is being added', await p3.locator('#lastMore').isHidden());
   await p3.screenshot({ path: path.join(OUT, '19-another-defect-photo.png') });
-  await p3.setInputFiles('#fileCam', samplePath); await sheetOpen();
-  check('another photo: the round button adds it to D02 with the same name', (await t3('#namerTitle')) === 'Defect D02, photo 2 saved.' && (await t3('#namerFile')) === 'File: OLD-3_PRE_D02_Tear_2.jpg' && (await p3.inputValue('#namerName')) === 'Tear');
+  await p3.setInputFiles('#fileCam', samplePath); await lastFile3('OLD-3_PRE_D02_Tear_2.jpg');
+  // v0.7.0: the name is already known, so no sheet opens for photo 2; it shows in the saved bar.
+  check('another photo: the round button adds it to D02 with the same name, no sheet', await p3.locator('#namer').isHidden() && (await t3('#lastTitle')) === 'Saved: D02 Tear, photo 2' && (await t3('#lastFile')) === 'OLD-3_PRE_D02_Tear_2.jpg', await t3('#lastTitle'));
+  await p3.click('#lastEdit'); await sheetOpen();
+  check('saved bar: Edit opens the full form for that photo', (await t3('#namerTitle')) === 'Name and note for defect D02' && (await p3.inputValue('#namerName')) === 'Tear' && (await t3('#namerFile')) === 'File: OLD-3_PRE_D02_Tear_2.jpg');
   await p3.fill('#namerNote', 'Close-up');
   await p3.click('#namerMore'); await p3.waitForSelector('#namer', { state: 'hidden' });
-  await p3.setInputFiles('#fileDefect', samplePath); await sheetOpen();
-  check('another photo: the Defect button adds photo 3 to D02 too', (await t3('#namerFile')) === 'File: OLD-3_PRE_D02_Tear_3.jpg');
+  await p3.setInputFiles('#fileDefect', samplePath); await lastFile3('OLD-3_PRE_D02_Tear_3.jpg');
+  check('another photo: the Defect button adds photo 3 to D02 too', await p3.locator('#namer').isHidden() && (await t3('#lastFile')) === 'OLD-3_PRE_D02_Tear_3.jpg');
+  await p3.click('#lastEdit'); await sheetOpen();
   await p3.locator('#namerPicks .pick', { hasText: 'Puncture' }).click();
   check('another photo: renaming shows the new name with its _3', (await t3('#namerFile')) === 'File: OLD-3_PRE_D02_Puncture_3.jpg');
   await sheetSaved();
   await file3('OLD-3_PRE_02_Back.jpg');
   check('another photo: then the guide is back on its shot', await p3.locator('#addBar').isHidden() && (await t3('#stepName')) === 'Back');
+  check('saved bar: follows the new name', (await t3('#lastTitle')) === 'Saved: D02 Puncture, photo 3' && (await t3('#lastFile')) === 'OLD-3_PRE_D02_Puncture_3.jpg', await t3('#lastTitle'));
   await p3.setInputFiles('#fileDefect', samplePath); await sheetOpen();
-  await p3.click('#namerMore'); await p3.waitForSelector('#namer', { state: 'hidden' });
+  // v0.7.0: Skip the name keeps the photo under the name it was stored with (D03_Defect).
+  await p3.click('#namerSkip'); await p3.waitForSelector('#namer', { state: 'hidden' });
+  check('quick sheet: Skip the name keeps the photo as D03_Defect', (await t3('#lastTitle')) === 'Saved: D03 Defect' && (await t3('#lastFile')) === 'OLD-3_PRE_D03_Defect.jpg', await t3('#lastFile'));
+  await p3.click('#lastMore'); await p3.waitForSelector('#addBar:not([hidden])');
   await p3.click('#addCancel'); await file3('OLD-3_PRE_02_Back.jpg');
   check('another photo: Cancel goes back to the guided shot', await p3.locator('#addBar').isHidden());
   await p3.click('#reviewBtn'); await p3.waitForSelector('#v-review:not([hidden])');
@@ -756,12 +797,27 @@ try {
   await p4.fill('#testId', 'GRID-1'); await p4.fill('#samples', '2');
   await p4.click('#startBtn'); await file4('GRID-1-001_PRE_01_Front.jpg');
   check('shooting: the Grid button sits on the progress bar', await p4.locator('#gridBtn').isVisible() && (await p4.locator('#gridBtn .gridlbl').innerText()) === 'Grid');
+  // v0.7.0 layout: Defect (the second most used button) sits beside the shutter. 64 px is the height set in the styles.
+  const box4 = sel => p4.locator(sel).boundingBox();
+  const dB = await box4('.controls .defect:visible'), sB = await box4('.controls .shutter:visible'), kB = await box4('#skipBtn');
+  check('shooting: Defect, shutter and Skip share one row, Defect on the left and at least 64 px tall', dB.x + dB.width <= sB.x && sB.x + sB.width <= kB.x &&
+    dB.height >= 64 && dB.y < sB.y + sB.height && dB.y + dB.height > sB.y && kB.y < sB.y + sB.height && kB.y + kB.height > sB.y, JSON.stringify([dB, sB, kB]));
+  check('shooting: no saved bar before the first photo', await p4.locator('#lastBar').isHidden());
+  await p4.click('#stepName'); await p4.waitForSelector('#v-grid:not([hidden])');
+  check('shooting: tapping the tag opens the grid', await p4.locator('#v-grid').isVisible());
+  await p4.click('#gridBack'); await file4('GRID-1-001_PRE_01_Front.jpg');
+  await p4.click('#moreBtn'); await p4.waitForSelector('#more:not([hidden])');
+  await p4.click('#moreHome'); await p4.waitForSelector('#v-home:not([hidden])');
+  check('More: All tests goes to the home screen and the test stays open', await p4.locator('#more').isHidden() && (await t4('#openList .tid')) === 'GRID-1');
+  await p4.click('#openList .keep'); await file4('GRID-1-001_PRE_01_Front.jpg');
   await p4.setInputFiles('#fileCam', samplePath); await file4('GRID-1-001_PRE_02_Back.jpg');
+  check('saved bar: a guided shot shows its name and file, with no Edit or + Photo', (await t4('#lastTitle')) === 'Saved: Front' && (await t4('#lastFile')) === 'GRID-1-001_PRE_01_Front.jpg' &&
+    await p4.locator('#lastEdit').isHidden() && await p4.locator('#lastMore').isHidden(), await t4('#lastTitle'));
   await p4.click('#skipBtn'); await file4('GRID-1-002_PRE_01_Front.jpg');
   await p4.setInputFiles('#fileCam', samplePath); await file4('GRID-1-002_PRE_02_Back.jpg');
   await p4.setInputFiles('#fileDefect', samplePath); await p4.waitForSelector('#namer:not([hidden])');
   await p4.locator('#namerPicks .pick', { hasText: 'Crush' }).click();
-  await p4.click('#namerSave'); await p4.waitForSelector('#namer', { state: 'hidden' });
+  await p4.waitForSelector('#namer', { state: 'hidden' });   // v0.7.0: one tap saves
   await openGrid();
   // Done: shots 0 and 2. Needed: 0, 1, 2, 3, 4, 6 = 6. Missing: 1, 3, 4, 6 = 4. One defect photo, in sample 2 PRE.
   check('grid: the summary counts needed shots and defect photos', (await t4('#gridSum')) === '2 of 6 needed shots done, 4 missing. 1 defect photo.', await t4('#gridSum'));
@@ -915,7 +971,7 @@ try {
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   server.closeAllConnections(); server.close(); await new Promise(r => setTimeout(r, 200));
   let offlineOk = false;
-  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.6.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
+  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.7.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
   check('offline: the app and saved tests open with the web server switched off', offlineOk);
 
   check('no script errors during the whole run', problems.length === 0, problems.join(' || '));

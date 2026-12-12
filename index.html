@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17503f">
-<title>Photo Guide v0.6.0</title>
+<title>Photo Guide v0.7.0</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
@@ -14,7 +14,7 @@
 :root{
   --mat:#17503f; --mat-deep:#0e3a2d; --grid:rgba(255,255,255,.07);
   --tag:#fbfcfa; --ink:#15201c; --ink-soft:#4c5a55;
-  --blade:#f2c230; --alarm:#b93a1f;
+  --blade:#f2c230; --alarm:#b93a1f; --reject:#c93a22;
   --on-mat:#eef5f1; --on-mat-soft:#b9d0c6;
   --fg:var(--on-mat); --fg-soft:var(--on-mat-soft); --edge:rgba(238,245,241,.45);
   --display:"Bahnschrift","Roboto Condensed","sans-serif-condensed","Arial Narrow",system-ui,sans-serif;
@@ -81,7 +81,6 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 .seg label:has(input:checked){background:var(--fg);color:var(--tag)}
 .seg label:has(input:disabled){opacity:.4;cursor:default}
 .seg label:has(input:focus-visible){outline:3px solid var(--blade);outline-offset:-3px}
-.shoot .seg label:has(input:checked){background:var(--on-mat);color:var(--ink)}
 
 .open{list-style:none;margin:0 0 1.25rem;padding:0;display:grid;gap:.6rem}
 .open li{border:1.5px solid var(--blade);border-radius:10px;padding:.8rem 1rem}
@@ -111,46 +110,68 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 .photos .btn{min-height:40px;padding:.3rem .7rem;margin-top:.4rem;font-size:.875rem}
 footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
 
-/* shooting screen */
+/* shooting screen: tag on top (tap it for the grid), then the picture, then Defect, shutter, Skip in thumb reach */
 .shoot{position:fixed;inset:0;max-width:none;display:flex;flex-direction:column;background:#0b0d0c;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-.slate{margin:.5rem .5rem 0;padding-top:.7rem;padding-bottom:.8rem}
-.slate-top{display:flex;justify-content:space-between;gap:1rem;font-size:.95rem;color:var(--ink-soft)}
+.slate{margin:.5rem .5rem 0;padding:.65rem .9rem .6rem 2.4rem;cursor:pointer}
+.slate.nogrid{cursor:default}
+.slate::before{left:.75rem}
+.slate-top{display:flex;justify-content:space-between;gap:1rem;font-size:.9rem;font-weight:600;color:var(--ink-soft)}
 .slate-top .sid{font-family:var(--mono);overflow-wrap:anywhere;text-align:right}
-.slate .stg{font-weight:700;font-size:.95rem;margin-top:.2rem;overflow-wrap:anywhere}
-.step{font:700 1.9rem/1.08 var(--display);font-stretch:condensed;margin:.15rem 0 .3rem;overflow-wrap:anywhere}
-.slate .fname{font-size:.82rem;color:var(--ink-soft)}
-.stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden}
-.stage video{width:100%;height:100%;object-fit:contain;background:#0b0d0c}
+.slate .stg{font-weight:700;font-size:.9rem;margin-top:.15rem;overflow-wrap:anywhere}
+.step{font:700 2.1rem/1.05 var(--display);font-stretch:condensed;margin:.1rem 0 .15rem;overflow-wrap:anywhere}
+.slate .fname{font-size:.78rem;color:var(--ink-soft)}
+.gridbtn{display:flex;align-items:center;gap:.6rem;width:100%;background:transparent;border:0;padding:.3rem 0;margin:0;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bar{display:flex;gap:3px;flex:1;min-width:0}
+.bar i{flex:1;height:7px;border-radius:2px;background:#d5dbd4}
+.bar i.done{background:var(--mat)}
+.bar i.now{background:var(--blade);box-shadow:0 0 0 1.5px var(--ink)}
+.gridlbl{font:600 .8rem var(--body);border:1.5px solid var(--edge);border-radius:999px;padding:.3rem .75rem;white-space:nowrap}
+.stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;margin-top:.5rem;background:#141917}
+.stage video{width:100%;height:100%;object-fit:contain;background:#141917}
 .pane{padding:1.5rem;text-align:center;color:var(--on-mat-soft);max-width:26rem}
 .pane img{max-width:100%;max-height:38vh;border-radius:8px;display:block;margin:0 auto .8rem}
 .cam-msg{position:absolute;inset:auto 1rem 1rem;background:rgba(11,13,12,.85);border:1.5px solid var(--blade);border-radius:10px;padding:.8rem 1rem;color:var(--on-mat)}
-.flash{position:absolute;left:.75rem;bottom:.75rem;display:flex;align-items:center;gap:.6rem;background:rgba(11,13,12,.88);border-radius:10px;padding:.4rem .7rem .4rem .4rem;max-width:calc(100% - 1.5rem)}
-.flash img{width:56px;height:56px;object-fit:cover;border-radius:6px}
-.flash span{font:600 .8rem var(--mono);color:var(--on-mat);overflow-wrap:anywhere}
-.taken{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.4rem .9rem;font-size:.875rem;color:var(--on-mat-soft)}
-.taken .btn{min-height:40px;padding:.3rem .8rem;font-size:.875rem}
-.gridbtn{display:flex;align-items:center;gap:.6rem;width:100%;background:transparent;border:0;padding:.45rem .9rem 0;margin:0;color:var(--on-mat);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.bar{display:flex;gap:3px;flex:1;min-width:0}
-.gridlbl{font:600 .8rem var(--body);border:1.5px solid var(--edge);border-radius:999px;padding:.3rem .7rem;white-space:nowrap}
-.bar i{flex:1;height:6px;border-radius:3px;background:rgba(238,245,241,.2)}
-.bar i.done{background:var(--on-mat)}
-.bar i.now{background:var(--blade)}
-.controls{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.75rem;padding:.7rem .9rem .3rem}
-.controls .btn{justify-self:stretch}
-.shutter{width:78px;height:78px;border-radius:50%;border:5px solid var(--blade);background:var(--tag);cursor:pointer;display:block;padding:0;margin:0;-webkit-tap-highlight-color:transparent}
+.last{display:flex;align-items:center;gap:.6rem;margin:.45rem .5rem 0;padding:.35rem;background:rgba(238,245,241,.09);border-radius:12px}
+.last img{width:48px;height:48px;object-fit:cover;border-radius:8px;flex:none;background:#141917}
+.last p{flex:1;min-width:0;font-size:.875rem;line-height:1.25;color:var(--on-mat)}
+.last strong{display:block;overflow-wrap:anywhere}
+.last .fname{display:block;font-size:.72rem;color:var(--on-mat-soft)}
+.last .btn{min-height:44px;padding:.3rem .75rem;font-size:.875rem;white-space:nowrap;flex:none}
+.taken{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.4rem .9rem 0;font-size:.875rem;color:var(--on-mat-soft)}
+.taken .btn{min-height:44px;padding:.3rem .8rem;font-size:.875rem}
+.controls{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.9rem;padding:.8rem .9rem .35rem}
+.controls .btn{justify-self:stretch;min-height:64px;font-size:1.1rem;font-weight:700}
+.controls .defect{grid-column:1}
+.controls .shutter{grid-column:2}
+.controls #skipBtn{grid-column:3}
+.shutter{width:84px;height:84px;border-radius:50%;border:5px solid var(--blade);background:var(--tag);box-shadow:inset 0 0 0 3px #0b0d0c;cursor:pointer;display:block;padding:0;margin:0;-webkit-tap-highlight-color:transparent}
 .shutter:active{transform:scale(.94)}
 .shutter:disabled,.shutter.off{opacity:.4;pointer-events:none}
-.subctl{display:grid;grid-template-columns:1fr auto auto;gap:.5rem;align-items:center;padding:.4rem .9rem .7rem}
-.subctl .seg label{min-height:44px;padding:.5rem;font-size:.9rem}
-.subctl .btn{min-height:44px;font-size:.9rem}
-.btn.defect{border-color:var(--blade);color:var(--blade);display:flex;align-items:center;justify-content:center}
+/* Defect is a red reject tag: the second most used button, so it sits beside the shutter */
+.btn.defect{background:var(--reject);border:0;border-radius:0;color:#fff;display:flex;align-items:center;justify-content:center;gap:.45rem;
+  clip-path:polygon(14px 0,100% 0,100% 100%,14px 100%,0 calc(100% - 14px),0 14px)}
+.btn.defect::before{content:"+";font:700 1.5rem/1 var(--body)}
+.btn.defect:focus-visible{outline:3px solid #fff;outline-offset:-6px}
 .btn.defect.off{opacity:.4;pointer-events:none}
+.subctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;padding:.35rem .9rem .8rem}
+.subctl .btn{min-height:46px;font-size:.95rem;font-weight:500;border:0;background:rgba(238,245,241,.11);padding:.4rem .5rem}
 .shoot-msg{margin:0 .9rem;color:#ffd9cf;font-weight:600;font-size:.9rem;min-height:0}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 .dlg{position:fixed;inset:0;background:rgba(6,20,15,.72);display:grid;place-items:center;padding:1.25rem;z-index:10}
 .dlg-box{background:var(--tag);color:var(--ink);--fg:var(--ink);--fg-soft:var(--ink-soft);--edge:rgba(21,32,28,.35);border-radius:12px;padding:1.25rem;max-width:26rem;width:100%}
 #dlg{z-index:20}
+.dlg.sheet{place-items:end center;padding:0}
+.sheet .dlg-box{max-width:34rem;max-height:100%;overflow:auto;border-radius:20px 20px 0 0;padding:.6rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom))}
+.sheet .dlg-box::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:#c4ccc5;margin:0 auto .8rem}
+.sheet-title{font:700 1.6rem/1.1 var(--display);font-stretch:condensed}
+.namer.sheet{padding-top:0}
+.namer.sheet .head p{font:700 1.6rem/1.1 var(--display);font-stretch:condensed}
+.namer.sheet .picks{margin-top:.7rem}
+.namer.sheet #namerFile{font-size:.8rem;margin-top:.7rem}
+.namer.sheet .pick{min-height:56px;font-size:1.05rem}
+.namer.sheet .actions>.btn{min-height:48px}
+.namer.sheet #namerDelete{border-color:transparent;flex:0 1 auto;margin-left:auto;text-decoration:underline;text-underline-offset:3px}
 .namer{place-items:start center;overflow:auto;padding-top:calc(1rem + env(safe-area-inset-top))}
 .namer .head{display:flex;gap:.8rem;align-items:center}
 .namer .head img{width:64px;height:64px;object-fit:cover;border-radius:6px;background:#0b0d0c}
@@ -232,10 +253,11 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
 </section>
 
 <section id="v-shoot" class="view shoot" hidden>
-  <div class="tag slate">
+  <div class="tag slate" id="slate">
     <div class="slate-top"><span id="stepCount"></span><span class="sid" id="slateId"></span></div>
     <p class="stg" id="stageLine" hidden></p>
     <p class="step" id="stepName"></p>
+    <button type="button" class="gridbtn" id="gridBtn" aria-label="Progress grid: see every sample and stage, jump to any shot"><span class="bar" id="bar" aria-hidden="true"></span><span class="gridlbl" aria-hidden="true">Grid</span></button>
     <p class="fname" id="fileName"></p>
   </div>
   <div class="stage">
@@ -245,9 +267,14 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
       <p id="appText"></p>
     </div>
     <div class="cam-msg" id="camMsg" role="alert" hidden></div>
-    <div class="flash" id="flash" hidden><img id="flashImg" alt=""><span id="flashName"></span></div>
   </div>
   <p class="shoot-msg" id="shootMsg" role="alert"></p>
+  <div class="last" id="lastBar" role="status" hidden>
+    <img id="lastImg" alt="">
+    <p><strong id="lastTitle"></strong><span class="fname" id="lastFile"></span></p>
+    <button type="button" class="btn" id="lastEdit" aria-label="Change the name or add a note">Edit</button>
+    <button type="button" class="btn" id="lastMore" aria-label="Another photo of this defect">+ Photo</button>
+  </div>
   <div class="taken" id="takenBar" hidden>
     <span id="takenText"></span>
     <button type="button" class="btn" id="retakeBtn">Retake</button>
@@ -256,21 +283,17 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
     <span id="addText"></span>
     <button type="button" class="btn" id="addCancel">Cancel</button>
   </div>
-  <button type="button" class="gridbtn" id="gridBtn" aria-label="Progress grid: see every sample and stage, jump to any shot"><span class="bar" id="bar" aria-hidden="true"></span><span class="gridlbl" aria-hidden="true">Grid</span></button>
   <div class="controls">
-    <button type="button" class="btn" id="prevBtn">Back</button>
+    <button type="button" class="btn defect" id="defectBtn">Defect</button>
+    <label class="btn defect" id="defectApp" for="fileDefect" role="button" tabindex="0" hidden>Defect</label>
     <button type="button" class="shutter" id="shutter" aria-label="Take photo"></button>
     <label class="shutter" id="shutterApp" for="fileCam" role="button" tabindex="0" aria-label="Open the phone camera" hidden></label>
     <button type="button" class="btn" id="skipBtn">Skip</button>
   </div>
   <div class="subctl">
-    <div class="seg">
-      <label><input type="radio" name="smode" value="live">Live view</label>
-      <label><input type="radio" name="smode" value="app">Phone camera</label>
-    </div>
-    <button type="button" class="btn defect" id="defectBtn">Defect</button>
-    <label class="btn defect" id="defectApp" for="fileDefect" role="button" tabindex="0" hidden>Defect</label>
+    <button type="button" class="btn" id="prevBtn">Back a shot</button>
     <button type="button" class="btn" id="reviewBtn">Review</button>
+    <button type="button" class="btn" id="moreBtn">More</button>
   </div>
   <input class="vh" type="file" id="fileCam" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
   <input class="vh" type="file" id="fileDefect" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
@@ -350,19 +373,46 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
 <div class="dlg namer" id="namer" role="dialog" aria-modal="true" aria-labelledby="namerTitle" hidden>
   <form class="dlg-box" id="namerForm" novalidate>
     <div class="head"><img id="namerImg" alt=""><p id="namerTitle"></p></div>
+    <p class="hint" id="namerQuickHint" hidden>Tap a name to save it and go back to the camera.</p>
     <div class="picks" id="namerPicks" role="group" aria-label="Defect names" hidden></div>
-    <label for="namerName" id="namerNameLabel">Photo name</label>
-    <input type="text" id="namerName" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+    <div id="namerNameBox">
+      <label for="namerName" id="namerNameLabel">Photo name</label>
+      <input type="text" id="namerName" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+    </div>
     <p class="hint fname" id="namerFile"></p>
-    <label for="namerNote">Note (optional)</label>
-    <p class="hint" id="namerVoice">To speak the note, tap the microphone on your phone keyboard.</p>
-    <textarea id="namerNote" maxlength="500"></textarea>
+    <div id="namerNoteBox">
+      <label for="namerNote">Note (optional)</label>
+      <p class="hint" id="namerVoice">To speak the note, tap the microphone on your phone keyboard.</p>
+      <textarea id="namerNote" maxlength="500"></textarea>
+    </div>
+    <div class="actions" id="namerQuickRow" hidden>
+      <button type="button" class="btn" id="namerAddNote">Add a note first</button>
+      <button type="button" class="btn" id="namerSkip">Skip the name</button>
+    </div>
     <div class="actions">
       <button type="button" class="btn danger" id="namerDelete">Delete photo</button>
       <button type="submit" class="btn primary" id="namerSave">Save</button>
     </div>
     <button type="button" class="btn wide" id="namerMore" hidden>Save, then another photo of this defect</button>
   </form>
+</div>
+
+<div class="dlg sheet" id="more" role="dialog" aria-modal="true" aria-labelledby="moreTitle" hidden>
+  <div class="dlg-box">
+    <p class="sheet-title" id="moreTitle">More</p>
+    <fieldset>
+      <legend>Camera</legend>
+      <div class="seg">
+        <label><input type="radio" name="smode" value="live">Live view</label>
+        <label><input type="radio" name="smode" value="app">Phone camera</label>
+      </div>
+    </fieldset>
+    <p class="hint" id="smodeNote"></p>
+    <div class="actions">
+      <button type="button" class="btn" id="moreHome">All tests</button>
+      <button type="button" class="btn primary" id="moreClose">Back to the camera</button>
+    </div>
+  </div>
 </div>
 
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgMsg" hidden>
@@ -379,7 +429,7 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
 (() => {
 'use strict';
 
-const VERSION = '0.6.0';
+const VERSION = '0.7.0';
 // Only used when a live-view video frame is saved because the browser gave no full photo.
 const JPEG_QUALITY = 0.92;
 const MAX_STEPS = 99;      // shots in a guide with no stages, or in one stage (2-digit shot number)
@@ -740,7 +790,7 @@ $('dlgOk').addEventListener('click', () => dlgDone && dlgDone(true));
 $('dlgCancel').addEventListener('click', () => dlgDone && dlgDone(false));
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if (dlgDone) dlgDone(false); else if (namerRec) closeNamer();
+  if (dlgDone) dlgDone(false); else if (namerRec) closeNamer(); else if (!$('more').hidden) $('more').hidden = true;
 });
 
 // ---------- routing: one screen at a time, phone back button works
@@ -754,11 +804,11 @@ async function route() {
   if ((name === 'shoot' || name === 'grid') && !session) name = '';
   if (name === 'grid' && session.free) name = 'shoot';
   if (name === 'review' && !review.testId) { if (session) review.testId = session.testId; else name = ''; }
-  if (name !== 'shoot') { stopCam(); releaseWake(); }
+  if (name !== 'shoot') { stopCam(); releaseWake(); $('more').hidden = true; }
   for (const k in VIEWS) $(VIEWS[k]).hidden = (k !== name);
   window.scrollTo(0, 0);
   if (name === '') await renderHome();
-  else if (name === 'shoot') { $('flash').hidden = true; if (!photos.length || photos[0].testId !== session.testId) photos = await DB.byTest(session.testId); renderShoot(); wake(); }
+  else if (name === 'shoot') { showLast(null); if (!photos.length || photos[0].testId !== session.testId) photos = await DB.byTest(session.testId); renderShoot(); wake(); }
   else if (name === 'review') await renderReview();
   else if (name === 'guides') renderGuides();
   else if (name === 'grid') { photos = await DB.byTest(session.testId); gridSel = null; renderGrid(); }
@@ -999,8 +1049,8 @@ async function startCam() {
     if (my !== camToken) return;
     const name = (err && err.name) || 'error';
     camMsg(name === 'NotAllowedError' || name === 'SecurityError'
-      ? 'The camera is blocked for this page. Allow it in the browser site settings, or switch to Phone camera below.'
-      : 'Live view did not start (' + name + '). Switch to Phone camera below.');
+      ? 'The camera is blocked for this page. Allow it in the browser site settings, or switch to Phone camera under More.'
+      : 'Live view did not start (' + name + '). Switch to Phone camera under More.');
   }
 }
 const timeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
@@ -1109,15 +1159,30 @@ async function savePhoto(blob, how, srcName, asDefect) {
   photos.push(rec);
   return rec;
 }
-let flashTimer = null;
-function flash(rec) {
-  clearTimeout(flashTimer);
-  $('flashName').textContent = 'Saved ' + rec.fileName;
-  const img = $('flashImg');
-  if (rec.thumb) { img.src = urlFor(rec.thumb); img.hidden = false; } else img.hidden = true;
-  $('flash').hidden = false;
-  flashTimer = setTimeout(() => { $('flash').hidden = true; }, 1600);
+// The last photo saved on this visit to the shooting screen stays in a bar above the buttons (it used to flash for
+// 1.6 seconds). A defect or named photo can be edited from it, and a defect can get another photo.
+let lastId = null;
+function showLast(rec) {
+  lastId = rec ? rec.id : null;
+  renderLast();
 }
+function renderLast() {
+  const rec = lastId == null ? null : photos.find(p => p.id === lastId) || null;
+  if (!rec) lastId = null;
+  $('lastBar').hidden = !rec;
+  if (!rec) { delete $('lastImg').dataset.id; return; }
+  const d = !!rec.defectNo;
+  $('lastTitle').textContent = 'Saved: ' + (d ? 'D' + pad2(rec.defectNo) + ' ' + rec.stepName + (rec.shot > 1 ? ', photo ' + rec.shot : '')
+    : rec.freeNo ? rec.stepName : rec.stepName + (rec.shot > 1 ? ', photo ' + rec.shot : ''));
+  $('lastFile').textContent = rec.fileName;
+  const img = $('lastImg');
+  if (rec.thumb) { if (img.dataset.id !== String(rec.id)) { img.src = urlFor(rec.thumb); img.dataset.id = String(rec.id); } img.hidden = false; } else img.hidden = true;
+  $('lastEdit').hidden = !(d || rec.freeNo);
+  // Another photo of this defect: only for a defect of the open test, and not while one is already being added to.
+  $('lastMore').hidden = !(d && session && !session.free && session.testId === rec.testId && session.addTo !== rec.id);
+}
+// A short buzz when a photo is stored, where the phone supports it. Nothing is sent anywhere.
+function buzz() { try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) { /* no vibration on this device */ } }
 function setBusy(b) {
   busy = b;
   $('shutter').disabled = b || (mode === 'live' && !stream);
@@ -1126,9 +1191,12 @@ function setBusy(b) {
   $('defectApp').classList.toggle('off', b);
 }
 function afterSave(rec) {
+  buzz();
+  // Another photo of a defect already has its name, so no sheet: it shows in the bar, with Edit for a note.
+  if (rec.defectNo && rec.shot > 1) { showLast(rec); renderShoot(true); return; }
   if (rec.defectNo) { renderShoot(true); openNamer(rec, true); return; }   // a defect never moves the guide on
   if (session.free) { renderShoot(true); openNamer(rec, true); return; }
-  flash(rec);
+  showLast(rec);
   if (session.stepIndex < planOf(session).steps.length - 1) { session.stepIndex++; saveSession(); renderShoot(true); }
   else { review.testId = session.testId; go('review'); }
 }
@@ -1177,9 +1245,12 @@ function renderShoot(keepCam) {
   });
 
   $('gridBtn').hidden = free;
+  $('slate').classList.toggle('nogrid', free);
   $('prevBtn').disabled = free || session.stepIndex === 0;
   $('skipBtn').textContent = free || session.stepIndex === plan.steps.length - 1 ? 'Review' : 'Skip';
   setModeRadios('smode');
+  $('smodeNote').textContent = modeNote();
+  renderLast();
 
   const live = mode === 'live';
   $('video').hidden = !live;
@@ -1249,9 +1320,20 @@ $('retakeBtn').addEventListener('click', async () => {
   renderShoot(true);
 });
 $('reviewBtn').addEventListener('click', () => { review.testId = session.testId; go('review'); });
+// More: what is used now and then (camera choice, back to the list of tests), kept off the shooting screen.
+$('moreBtn').addEventListener('click', () => { if (!session) return; setModeRadios('smode'); $('smodeNote').textContent = modeNote(); $('more').hidden = false; $('moreClose').focus(); });
+$('moreClose').addEventListener('click', () => { $('more').hidden = true; });
+$('more').addEventListener('click', e => { if (e.target === $('more')) $('more').hidden = true; });
+$('moreHome').addEventListener('click', () => { $('more').hidden = true; go(''); });
 for (const r of document.querySelectorAll('input[name="smode"]')) {
-  r.addEventListener('change', () => { if (r.checked) { mode = r.value; store.set(K.mode, mode); renderShoot(false); } });
+  r.addEventListener('change', () => { if (r.checked) { mode = r.value; store.set(K.mode, mode); $('more').hidden = true; renderShoot(false); } });
 }
+$('lastEdit').addEventListener('click', () => { const rec = photos.find(p => p.id === lastId); if (rec && !busy) openNamer(rec, false); });
+$('lastMore').addEventListener('click', () => {
+  const rec = photos.find(p => p.id === lastId);
+  if (!rec || !rec.defectNo || !session || session.free || busy) return;
+  session.addTo = rec.id; saveSession(); renderShoot(true);
+});
 document.addEventListener('visibilitychange', () => {
   if ($('v-shoot').hidden || !session) return;
   if (document.hidden) stopCam();
@@ -1319,11 +1401,14 @@ function renderGrid() {
   $('nextMissing').textContent = nm === undefined ? 'No needed shots missing' : 'Next missing shot: ' + (stepWhere(plan.steps[nm]) ? stepWhere(plan.steps[nm]) + ' ' : '') + plan.steps[nm].no + ' ' + plan.steps[nm].name;
   $('nextMissing').onclick = nm === undefined ? null : () => jumpTo(nm);
 }
-$('gridBtn').addEventListener('click', () => { if (!session || session.free) return; gridFromShoot = true; go('grid'); });
+function openGrid() { if (!session || session.free) return; gridFromShoot = true; go('grid'); }
+$('gridBtn').addEventListener('click', e => { e.stopPropagation(); openGrid(); });
+// The whole tag opens the grid, so the target is as big as the tag.
+$('slate').addEventListener('click', openGrid);
 $('gridBack').addEventListener('click', () => leaveGrid());
 
 // ---------- naming sheet: photos taken with no guide, and defect photos (quick-pick names, D21)
-let namerRec = null, namerFresh = false;
+let namerRec = null, namerFresh = false, namerQuick = false;
 const extOf = n => n.split('.').pop();
 // The file name a photo would get with the given name. Only the name part changes; number, sample and stage stay.
 function namedFile(rec, name, ext) {
@@ -1342,19 +1427,30 @@ function fillPicks() {
   for (const n of orderPicks(defects.names, defects.uses)) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'pick'; b.textContent = n; b.dataset.name = n;
-    b.addEventListener('click', () => { $('namerName').value = n; namerFileText(); });
+    b.addEventListener('click', () => { $('namerName').value = n; namerFileText(); if (namerQuick) saveNamer(false); });
     box.appendChild(b);
   }
   const o = document.createElement('button');
   o.type = 'button'; o.className = 'pick other'; o.textContent = 'Other (type a name)';
-  o.addEventListener('click', () => { $('namerName').value = ''; namerFileText(); $('namerName').focus(); });
+  o.addEventListener('click', () => { setQuick(false); $('namerName').value = ''; namerFileText(); $('namerName').focus(); });
   box.appendChild(o);
+}
+// Quick sheet (a new defect photo): slides up from the bottom, and one tap on a name saves it. Other, or Add a note
+// first, opens the full form with the name box, the note and Save. Every other use of the sheet is the full form.
+function setQuick(q) {
+  namerQuick = q;
+  $('namer').classList.toggle('sheet', q);
+  for (const id of ['namerQuickHint', 'namerQuickRow']) $(id).hidden = !q;
+  for (const id of ['namerNameBox', 'namerNoteBox', 'namerSave']) $(id).hidden = q;
+  const rec = namerRec, d = !!(rec && rec.defectNo);
+  // Another photo of this defect: only in the full form while shooting, for a defect of the open test.
+  $('namerMore').hidden = q || !(d && !$('v-shoot').hidden && session && session.testId === rec.testId);
 }
 function openNamer(rec, fresh) {
   namerRec = rec; namerFresh = fresh;
   const d = !!rec.defectNo;
   const tag = 'D' + pad2(rec.defectNo);
-  $('namerTitle').textContent = d ? (fresh ? (rec.shot > 1 ? 'Defect ' + tag + ', photo ' + rec.shot + ' saved.' : 'Defect ' + tag + ' saved. What is it?') : 'Name and note for defect ' + tag)
+  $('namerTitle').textContent = d ? (fresh ? 'Defect ' + tag + ' saved. What is it?' : 'Name and note for defect ' + tag)
     : (fresh ? 'Photo saved. Give it a name.' : 'Name and note for this photo');
   const img = $('namerImg');
   if (rec.thumb) { img.src = urlFor(rec.thumb); img.hidden = false; } else img.hidden = true;
@@ -1362,8 +1458,7 @@ function openNamer(rec, fresh) {
   fillPicks(); $('namerPicks').hidden = false;
   $('namerNameLabel').textContent = 'Name (pick one above or type your own)';
   $('namerName').maxLength = d ? 40 : 60;
-  // Another photo of this defect: only while shooting, for a defect of the open test.
-  $('namerMore').hidden = !(d && !$('v-shoot').hidden && session && session.testId === rec.testId);
+  setQuick(fresh && d && rec.stepName === DEFECT_DEFAULT && !(rec.shot > 1));
   $('namerName').value = rec.stepName === (d ? DEFECT_DEFAULT : 'Photo') ? '' : rec.stepName;
   $('namerNote').value = rec.note || '';
   namerFileText();
@@ -1394,7 +1489,13 @@ async function uncountIfLast(rec) {
   if (!(await DB.byTest(rec.testId)).some(p => sameDefect(p, rec))) useDefectName(DEFECT_DEFAULT, rec.stepName);
 }
 $('namerName').addEventListener('input', namerFileText);
+let namerBusy = false;
 async function saveNamer(more) {
+  if (namerBusy) return;   // a second tap while the first is being stored
+  namerBusy = true;
+  try { await saveNamerNow(more); } finally { namerBusy = false; }
+}
+async function saveNamerNow(more) {
   const rec = namerRec; if (!rec) return;
   const d = !!rec.defectNo;
   const before = { stepName: rec.stepName, note: rec.note, fileName: rec.fileName };
@@ -1420,10 +1521,13 @@ async function saveNamer(more) {
   if (more && session) { session.addTo = rec.id; saveSession(); }
   const fresh = namerFresh;
   await closeNamer();
-  if (fresh && !more && !$('v-shoot').hidden) flash(rec);
+  if (fresh && !more && !$('v-shoot').hidden) showLast(rec);
 }
 $('namerForm').addEventListener('submit', e => { e.preventDefault(); saveNamer(false); });
 $('namerMore').addEventListener('click', () => saveNamer(true));
+$('namerAddNote').addEventListener('click', () => { setQuick(false); $('namerNote').focus(); });
+// Skip the name: the photo keeps the name it was stored under (D03_Defect) and can be named later from Edit or Review.
+$('namerSkip').addEventListener('click', () => saveNamer(false));
 $('namerDelete').addEventListener('click', async () => {
   const rec = namerRec; if (!rec) return;
   if (!await ask('Delete ' + rec.fileName + ' from this app?', 'Delete photo')) return;
