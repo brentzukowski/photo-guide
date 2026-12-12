@@ -49,11 +49,11 @@ the current sample and stage, numbered D01, D02...
 | Case | Example |
 |------|---------|
 | One sample, no stages (today) | `T-1042_03_Front.jpg` (unchanged) |
-| Samples and stages | `TEST-01042_S2_DRP_03_Front.jpg` |
-| Defect | `TEST-01042_S2_DRP_D04_Crushed-corner.jpg` |
+| Samples and stages | `TEST-01042-002_DRP_03_Front.jpg` |
+| Defect | `TEST-01042-002_DRP_D04_Crushed-corner.jpg` |
 | Free mode | `T-1042_X01_Corner-crush.jpg` (unchanged) |
 
-**Folders on export:** `TEST-01042/` with a subfolder per sample when there is more than one, plus the photo log CSV.
+**Folders on export:** `TEST-01042/` with a subfolder per sample (`TEST-01042-002/`) when there is more than one, plus the photo log CSV.
 
 **Progress grid:** samples × stages, showing done and missing shots. Tap any cell to jump there. A warning
 before finishing with required shots missing (never a block).
@@ -72,7 +72,7 @@ See `next-steps.md`. Structure comes first because names, folders, defects and t
 
 1. ~~D19 naming~~: decided 11 Dec, short codes with test ID kept. Still open: what if a stage line has no code
    (suggest: first 3 letters, shown before the test starts)? Brent's test IDs look like `TEST-#####`.
-2. Should samples be numbered only (S1, S2) or allow a typed sample ID?
+2. ~~Sample numbering~~: decided 11 Dec (D20), suffix on the test ID, 3 digits: `TEST-01042-002`.
 3. Quick-pick defect names: starter list from Brent's own words, or the generic list above?
 4. Repeat blocks (for example one stage per drop, 17 drops): needed in the first full version, or can stages be
    typed out?
