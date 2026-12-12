@@ -25,15 +25,15 @@ named exactly as today.
 **A guide is a short skeleton.** It lists the stages and the few shots always taken. Defect photos come on top,
 as many as needed, so the guide never has to predict the damage.
 
-**Guide editor stays plain text.** One shot per line as now. A line starting with `#` starts a stage. An
+**Guide editor stays plain text.** One shot per line as now. A line starting with `#` starts a stage: a short code, then the full name. An
 optional `*` marks a shot optional. Example:
 
 ```
-# Before
+# PRE Before
 Front
 Back
 Top
-# After drops
+# DRP After drops
 Front
 Back
 Top
@@ -44,16 +44,16 @@ Top
 (crushed corner, puncture, tear, product shift...) or type one, plus an optional typed or spoken note. Filed under
 the current sample and stage, numbered D01, D02...
 
-**Proposed names** (D19, Brent to OK):
+**Names** (D19, Brent OKed 11 Dec: test ID kept in every name, short stage codes, aim under about 40 characters):
 
 | Case | Example |
 |------|---------|
 | One sample, no stages (today) | `T-1042_03_Front.jpg` (unchanged) |
-| Samples and stages | `T-1042_S2_After-drops_03_Front.jpg` |
-| Defect | `T-1042_S2_After-drops_D04_Crushed-corner.jpg` |
+| Samples and stages | `TEST-01042_S2_DRP_03_Front.jpg` |
+| Defect | `TEST-01042_S2_DRP_D04_Crushed-corner.jpg` |
 | Free mode | `T-1042_X01_Corner-crush.jpg` (unchanged) |
 
-**Folders on export:** `T-1042/` with a subfolder per sample when there is more than one, plus the photo log CSV.
+**Folders on export:** `TEST-01042/` with a subfolder per sample when there is more than one, plus the photo log CSV.
 
 **Progress grid:** samples × stages, showing done and missing shots. Tap any cell to jump there. A warning
 before finishing with required shots missing (never a block).
@@ -70,8 +70,8 @@ See `next-steps.md`. Structure comes first because names, folders, defects and t
 
 ## Open questions
 
-1. D19 naming: OK as proposed? Should stage names be shortened in file names (for example `Drops` not
-   `After-drops`)?
+1. ~~D19 naming~~: decided 11 Dec, short codes with test ID kept. Still open: what if a stage line has no code
+   (suggest: first 3 letters, shown before the test starts)? Brent's test IDs look like `TEST-#####`.
 2. Should samples be numbered only (S1, S2) or allow a typed sample ID?
 3. Quick-pick defect names: starter list from Brent's own words, or the generic list above?
 4. Repeat blocks (for example one stage per drop, 17 drops): needed in the first full version, or can stages be
