@@ -64,10 +64,10 @@ test open for days.
 **Shooting screen budget:** shutter, Defect, and a small menu (grid, skip, review). Nothing else without
 Brent's OK (rule 11).
 
-**Defect quick-pick starter list** (D21, editable in the app, in this order):
-Crushed corner, Crushed edge, Panel buckle, Bulge, Dent, Puncture, Tear, Scuff, Split seam, Flap open,
-Tape failure, Strap or wrap failure, Moisture damage, Label damage, Load shift, Product shift, Product damage,
-Leak. "Other" lets him type any name.
+**Defect quick-pick starter list** (D21, revised 11 Dec: broad categories, the photo shows the detail):
+Crush, Deformation (bulge, buckle, dent), Puncture, Tear, Scuff, Opening (seam, tape, flap), Shift (product or load),
+Product damage, then Other to type a name. Typed names are remembered and offered next time; the most used
+names move to the top. Where the damage is (corner, edge, face) goes in the optional note, or a location tag later.
 
 ## Build order
 
