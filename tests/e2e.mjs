@@ -61,6 +61,14 @@ const text = sel => page.locator(sel).innerText();
 const shot = name => page.screenshot({ path: path.join(OUT, name + '.png') });
 async function waitShot(n, total) { await page.waitForFunction(t => document.getElementById('stepCount').textContent === t, 'Shot ' + n + ' of ' + total); }
 async function liveReady() { await page.waitForFunction(() => { const v = document.getElementById('video'); return v.videoWidth > 0 && !document.getElementById('shutter').disabled; }); }
+// From v0.5.0 Finish test warns first when needed shots have no photo (a warning, never a block).
+// The older flows below finish with shots missing on purpose, so they answer the warning with OK.
+async function finishAnyway(pg) {
+  await pg.click('#finishTest');
+  await pg.waitForSelector('#v-home:not([hidden]), #dlg:not([hidden])');
+  if (await pg.locator('#dlg').isVisible()) await pg.click('#dlgOk');
+  await pg.waitForSelector('#v-home:not([hidden])');
+}
 const reviewNames = () => page.locator('#photoList .fname').allInnerTexts();
 
 try {
@@ -69,9 +77,9 @@ try {
 
   // 1. one version number everywhere
   const swVersion = /const VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1];
-  check('version: page title shows 0.4.0', (await page.title()) === 'Photo Guide v0.4.0');
-  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.4.0' && swVersion === '0.4.0');
-  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.4.0');
+  check('version: page title shows 0.5.0', (await page.title()) === 'Photo Guide v0.5.0');
+  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.5.0' && swVersion === '0.5.0');
+  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.5.0');
 
   // 2. naming rules (expected names written by hand)
   const names = await page.evaluate(() => { const g = window.photoGuide; return [
@@ -177,8 +185,8 @@ try {
   check('zip: passes the standard unzip integrity test', unzipOk);
   const csv = z.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: header row as designed', csv[0] === '"test_id","sample_id","guide","stage_code","stage_name","shot_no","shot_name","extra_no","file_name","taken_local_time","camera","width_px","height_px","bytes","note","tool"');
-  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.4.0, created by Brent"')));
-  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.4.0, created by Brent"'), csv[5]);
+  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.5.0, created by Brent"')));
+  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.5.0, created by Brent"'), csv[5]);
 
   // 10. save to a folder. The picker itself cannot be driven by a script, so it is pointed at a
   //     private browser folder; everything after the picker is the real code.
@@ -210,7 +218,7 @@ try {
   check('delete: only that photo is gone', same(await reviewNames(), expectedFiles.filter((_, i) => i !== 1)));
 
   // 12. finish, then the test is listed on the home screen
-  await page.click('#finishTest');
+  await finishAnyway(page);
   await page.waitForSelector('#v-home:not([hidden])');
   await page.waitForFunction(() => document.querySelectorAll('#testList li').length === 1);
   check('home: finished test is listed with its photo count', (await text('#testList .tid')) === 'T-1042' && (await text('#testList .tmeta')).startsWith('4 photos, '));
@@ -244,7 +252,7 @@ try {
   await page.setInputFiles('#fileCam', samplePath);
   await page.waitForSelector('#v-review:not([hidden])');
   check('guides: after the last shot the review opens for the right test', (await text('#revTitle')) === 'D-7' && same(await reviewNames(), ['D-7_02_img-srcx-onerrorwindow-xss1.jpg', 'D-7_03_Face-3-after-drop.jpg']));
-  await page.click('#finishTest');
+  await finishAnyway(page);
   await page.waitForSelector('#v-home:not([hidden])');
 
   // 13b. photos with no guide: take it, then name it and add a note
@@ -298,9 +306,9 @@ try {
   const csv2 = z2.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('named photos: the log carries the X number, the name and the note', csv2.length === 3 &&
     csv2[1].startsWith('"N-9","","Named photos (no guide)","","","X01","Corner crush, left","1","N-9_X01_Corner-crush-left.jpg",') &&
-    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.4.0, created by Brent"') &&
-    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.4.0, created by Brent"'), csv2[1]);
-  await page.click('#finishTest');
+    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.5.0, created by Brent"') &&
+    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.5.0, created by Brent"'), csv2[1]);
+  await finishAnyway(page);
   await page.waitForSelector('#v-home:not([hidden])');
 
   // ======== v0.3.0: samples and stages. Fresh browser storage, so the checks above are not disturbed.
@@ -436,7 +444,7 @@ try {
   await p2.waitForSelector('#dlg:not([hidden])');
   check('folder: asks before replacing, counting files in the sample folders', (await t2('#dlgMsg')) === '7 files with the same name are already in the TEST-01042 folder. Replace them?');
   await p2.click('#dlgCancel');
-  await p2.click('#finishTest'); await p2.waitForSelector('#v-home:not([hidden])');
+  await finishAnyway(p2); await p2.waitForSelector('#v-home:not([hidden])');
   await p2.selectOption('#guideSel', { label: 'No guide: name each photo' });
   check('samples: not used for photos with no guide', await p2.locator('#samples').isDisabled());
 
@@ -469,7 +477,7 @@ try {
     z4.hashes['OLD-1/OLD-1_01_Label.jpg'] === sampleHash, JSON.stringify(z4.names));
   const csv4 = z4.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('old data: its log row has empty sample and stage columns', csv4[1].startsWith('"OLD-1","","Old guide","","","1","# Label","1","OLD-1_01_Label.jpg",'), csv4[1]);
-  await p2.click('#finishTest'); await p2.waitForSelector('#v-home:not([hidden])');
+  await finishAnyway(p2); await p2.waitForSelector('#v-home:not([hidden])');
   await p2.click('#editGuides'); await p2.waitForSelector('#v-guides:not([hidden])');
   check('old data: the editor warns before an old guide is read the new way', (await t2('#gOld')).startsWith('This guide was saved before stages existed') &&
     (await t2('#gCount')) === '1 stage, 2 shots (1 optional). Stage codes: LAB Label (code made from the name). The first file would be named TESTID_LAB_01_Front.jpg.', await t2('#gCount'));
@@ -592,7 +600,7 @@ try {
   check('zip: defect photos are byte-for-byte the originals', appDefects.every(n => z5.hashes['TEST-01042/' + n.slice(0, 14) + '/' + n] === sampleHash));
   const csv5 = z5.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: the defect row has D01, its name and its note', csv5[2].startsWith('"TEST-01042","TEST-01042-001","Defect demo","PRE","Before","D01","Crush","1","TEST-01042-001_PRE_D01_Crush.jpg",') &&
-    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.4.0, created by Brent"') && csv5.length === 8, csv5[2]);
+    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.5.0, created by Brent"') && csv5.length === 8, csv5[2]);
 
   await p3.locator('#photoList li').nth(4).getByRole('button', { name: 'Delete' }).click();
   await p3.waitForSelector('#dlg:not([hidden])');
@@ -601,7 +609,7 @@ try {
   check('delete: a deleted defect no longer counts as a use (Crush 2 to 1)', (await defStore()).uses.crush === 1);
 
   // 22. edit the list on the guides screen
-  await p3.click('#finishTest'); await p3.waitForSelector('#v-home:not([hidden])');
+  await finishAnyway(p3); await p3.waitForSelector('#v-home:not([hidden])');
   await p3.click('#editGuides'); await p3.waitForSelector('#v-guides:not([hidden])');
   check('editor: the defect list shows every name, one per line', (await p3.inputValue('#dNames')) === 'Crush\nDeformation\nPuncture\nTear\nScuff\nOpening\nShift\nProduct damage\nLabel torn off');
   await p3.fill('#dNames', 'Crush\nDeformation\nPuncture\nTear\n\nScuff\nOpening\nProduct damage\nLabel torn off\n  Water damage  \ntear');
@@ -621,6 +629,7 @@ try {
   await p3.fill('#testId', 'N-2'); await p3.click('#startBtn');
   await p3.waitForFunction(() => document.getElementById('stepCount').textContent === 'Photo 1, no guide');
   check('no guide: no Defect button (each photo is named anyway)', await p3.locator('#defectApp').isHidden() && await p3.locator('#defectBtn').isHidden());
+  check('no guide: no Grid button (there is no shot list)', await p3.locator('#gridBtn').isHidden());
   await p3.setInputFiles('#fileCam', samplePath); await sheetOpen();
   check('no guide: the naming sheet offers the quick-pick names too, most used first', same(await picks3(), ['Crush', 'Puncture', 'Tear', 'Scuff', 'Label torn off', 'Deformation', 'Opening', 'Product damage', 'Water damage', 'Other (type a name)']), JSON.stringify(await picks3()));
   check('no guide: no "another photo of this defect" button', await p3.locator('#namerMore').isHidden());
@@ -634,7 +643,7 @@ try {
     names: ['Crush', 'Deformation', 'Puncture', 'Tear', 'Scuff', 'Opening', 'Product damage', 'Label torn off', 'Water damage'],
     uses: { crush: 1, puncture: 1, tear: 1, scuff: 2, 'label torn off': 1 } }), JSON.stringify(await defStore()));
   await p3.click('#reviewBtn'); await p3.waitForSelector('#v-review:not([hidden])');
-  await p3.click('#finishTest'); await p3.waitForSelector('#v-home:not([hidden])');
+  await finishAnyway(p3); await p3.waitForSelector('#v-home:not([hidden])');
 
   // 24. data saved by v0.3.0 (an open test with stages and one photo, no defect list stored) still opens and takes defects
   await p3.evaluate(async b => {
@@ -650,6 +659,10 @@ try {
   await p3.reload(); await p3.waitForSelector('#v-home:not([hidden])');
   check('old data: the v0.3.0 test is offered at the same shot', (await t3('#resumeText')) === 'Test OLD-3 is open at stage PRE, shot 2 of 2.', await t3('#resumeText'));
   await p3.click('#resumeBtn'); await file3('OLD-3_PRE_02_Back.jpg');
+  await p3.click('#gridBtn'); await p3.waitForSelector('#v-grid:not([hidden])');
+  check('old data: the v0.3.0 test opens in the grid (1 of 2 done)', (await t3('#gridSum')) === '1 of 2 needed shots done, 1 missing.' &&
+    same(await p3.locator('#gridTable thead th').allInnerTexts(), ['', 'PRE']) && (await p3.locator('#gridTable .cell').getAttribute('aria-label')) === 'PRE: 1 of 2 shots done, you are here', await t3('#gridSum'));
+  await p3.click('#gridBack'); await file3('OLD-3_PRE_02_Back.jpg');
   await p3.setInputFiles('#fileDefect', samplePath); await sheetOpen();
   check('old data: a damaged defect list falls back to the starter names', same(await picks3(), ['Crush', 'Deformation', 'Puncture', 'Tear', 'Scuff', 'Opening', 'Shift', 'Product damage', 'Other (type a name)']));
   check('old data: a defect in a one-sample test has no sample number', (await t3('#namerFile')) === 'File: OLD-3_PRE_D01_Defect.jpg');
@@ -697,13 +710,126 @@ try {
   check('delete: one photo of a defect with others left keeps its use (Puncture still 1)', (await defStore()).uses.puncture === 1);
   await ctx3.close();
 
+  // ======== v0.5.0: progress grid. Fresh browser storage again.
+  const ctx4 = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, acceptDownloads: true, permissions: ['camera'] });
+  const p4 = await ctx4.newPage();
+  p4.on('pageerror', e => problems.push('pageerror (4): ' + e.message));
+  p4.on('console', m => { if (m.type() === 'error') problems.push('console (4): ' + m.text()); });
+  const t4 = sel => p4.locator(sel).innerText();
+  const file4 = name => p4.waitForFunction(n => document.getElementById('fileName').textContent === n, name);
+  const openGrid = async () => { await p4.click('#gridBtn'); await p4.waitForSelector('#v-grid:not([hidden])'); };
+  const label4 = (row, col) => p4.locator('#gridTable tbody tr').nth(row).locator('.cell').nth(col).getAttribute('aria-label');
+  const class4 = (row, col) => p4.locator('#gridTable tbody tr').nth(row).locator('.cell').nth(col).getAttribute('class');
+  await p4.goto(BASE); await p4.waitForSelector('#v-home:not([hidden])');
+
+  // 26. grid counting rules, worked out by hand. Guide: PRE Front, Back; DRP Front, * Bottom; 2 samples.
+  //     Each cell: [sample, stage, needed done, needed, all done, all, defect photos]. Bottom is optional, so DRP needs 1 of 2.
+  const gs = await p4.evaluate(() => {
+    const g = window.photoGuide;
+    const sess = { guide: { steps: ['# PRE Before', 'Front', 'Back', '# DRP After drops', 'Front', '* Bottom'], format: 2 }, samples: 2 };
+    const list = [
+      { sampleNo: 1, stageCode: 'PRE', stepNo: 1, stepName: 'Front', shot: 1 },
+      { sampleNo: 1, stageCode: 'PRE', stepNo: 1, stepName: 'Front', shot: 2 },       // an extra photo: the shot still counts once
+      { sampleNo: 2, stageCode: 'DRP', stepNo: 2, stepName: 'Bottom', shot: 1 },      // optional: done, but not a needed shot
+      { sampleNo: 2, stageCode: 'DRP', stepNo: 501, stepName: 'Crush', shot: 1, defectNo: 1 },
+      { sampleNo: 2, stageCode: 'DRP', stepNo: 501, stepName: 'Crush', shot: 2, defectNo: 1 },
+      { sampleNo: 1, stageCode: 'PRE', stepNo: 2, stepName: 'Side', shot: 1 }          // a shot name not in this guide: not counted
+    ];
+    // a v0.2.0 test: one sample, no stages, no sample or stage stored on the photo
+    const old = g.gridSummary({ guide: { steps: ['Label', 'Front', 'Top'] } }, [{ stepNo: 1, stepName: 'Label', shot: 1 }]);
+    return [g.gridSummary(sess, list), old];
+  });
+  check('grid maths: needed and done per sample and stage, extras once, optional not needed, defects counted', same(gs[0], { cells: [
+    [1, 'PRE', 1, 2, 1, 2, 0], [2, 'PRE', 0, 2, 0, 2, 0], [1, 'DRP', 0, 1, 0, 2, 0], [2, 'DRP', 0, 1, 1, 2, 2]], missing: 5 }), JSON.stringify(gs[0]));
+  check('grid maths: a v0.2.0 test is one cell, 1 of 3 done, 2 missing', same(gs[1], { cells: [[null, '', 1, 3, 1, 3, 0]], missing: 2 }), JSON.stringify(gs[1]));
+
+  // 27. the grid on screen. Shots in order (D23): 0 PRE-1 Front, 1 PRE-1 Back, 2 PRE-2 Front, 3 PRE-2 Back,
+  //     4 DRP-1 Front, 5 DRP-1 Bottom*, 6 DRP-2 Front, 7 DRP-2 Bottom*.
+  await p4.evaluate(() => {
+    localStorage.setItem('pg.guides.v1', JSON.stringify([{ id: 'g-grid', name: 'Grid demo', steps: ['# PRE Before', 'Front', 'Back', '# DRP After drops', 'Front', '* Bottom'], format: 2 }]));
+    localStorage.setItem('pg.mode.v1', JSON.stringify('app'));
+  });
+  await p4.reload(); await p4.waitForSelector('#v-home:not([hidden])');
+  await p4.fill('#testId', 'GRID-1'); await p4.fill('#samples', '2');
+  await p4.click('#startBtn'); await file4('GRID-1-001_PRE_01_Front.jpg');
+  check('shooting: the Grid button sits on the progress bar', await p4.locator('#gridBtn').isVisible() && (await p4.locator('#gridBtn .gridlbl').innerText()) === 'Grid');
+  await p4.setInputFiles('#fileCam', samplePath); await file4('GRID-1-001_PRE_02_Back.jpg');
+  await p4.click('#skipBtn'); await file4('GRID-1-002_PRE_01_Front.jpg');
+  await p4.setInputFiles('#fileCam', samplePath); await file4('GRID-1-002_PRE_02_Back.jpg');
+  await p4.setInputFiles('#fileDefect', samplePath); await p4.waitForSelector('#namer:not([hidden])');
+  await p4.locator('#namerPicks .pick', { hasText: 'Crush' }).click();
+  await p4.click('#namerSave'); await p4.waitForSelector('#namer', { state: 'hidden' });
+  await openGrid();
+  // Done: shots 0 and 2. Needed: 0, 1, 2, 3, 4, 6 = 6. Missing: 1, 3, 4, 6 = 4. One defect photo, in sample 2 PRE.
+  check('grid: the summary counts needed shots and defect photos', (await t4('#gridSum')) === '2 of 6 needed shots done, 4 missing. 1 defect photo.', await t4('#gridSum'));
+  check('grid: samples down, stage codes across', same(await p4.locator('#gridTable thead th').allInnerTexts(), ['Sample', 'PRE', 'DRP']) &&
+    same(await p4.locator('#gridTable tbody th').allInnerTexts(), ['1', '2']));
+  check('grid: each box says what is done there', same([await label4(0, 0), await label4(0, 1), await label4(1, 0), await label4(1, 1)], [
+    'Sample 1, PRE: 1 of 2 shots done', 'Sample 1, DRP: 0 of 1 shots done', 'Sample 2, PRE: 1 of 2 shots done, 1 defect photo, you are here', 'Sample 2, DRP: 0 of 1 shots done']),
+    JSON.stringify([await label4(0, 0), await label4(0, 1), await label4(1, 0), await label4(1, 1)]));
+  check('grid: part done, not started and where you are are marked', (await class4(0, 0)) === 'cell part' && (await class4(0, 1)) === 'cell none' && (await class4(1, 0)) === 'cell part now' &&
+    (await p4.locator('#gridTable .cell[aria-pressed="true"]').count()) === 1 && (await p4.locator('#gridTable tbody tr').nth(1).locator('.cell').nth(0).getAttribute('aria-pressed')) === 'true');
+  check('grid: the open box lists its shots, done and missing', (await t4('#cellTitle')) === 'Sample 2, PRE Before' &&
+    same(await p4.locator('#cellShots .tid').allInnerTexts(), ['01 Front', '02 Back']) && same(await p4.locator('#cellShots .tmeta').allInnerTexts(), ['Done', 'Missing']) &&
+    (await p4.locator('#cellShots li').nth(1).getAttribute('class')) === 'now');
+  check('grid: next missing is the first one after where you are (shot 4: sample 1, DRP 1 Front)', (await t4('#nextMissing')) === 'Next missing shot: Sample 1, DRP 1 Front');
+  await p4.screenshot({ path: path.join(OUT, '20-progress-grid.png') });
+
+  // jump out of order: sample 1, PRE, shot 2 Back
+  await p4.locator('#gridTable tbody tr').nth(0).locator('.cell').nth(0).click();
+  check('grid: tapping a box opens its shots', (await t4('#cellTitle')) === 'Sample 1, PRE Before' && same(await p4.locator('#cellShots .tmeta').allInnerTexts(), ['Done', 'Missing']));
+  await p4.locator('#cellShots button', { hasText: '02 Back' }).click(); await file4('GRID-1-001_PRE_02_Back.jpg');
+  check('jump: the shooting screen is on the chosen shot', (await t4('#stepCount')) === 'Shot 2 of 2' && (await t4('#stageLine')) === 'Sample 1 of 2 · PRE Before' && (await t4('#stepName')) === 'Back');
+  await p4.setInputFiles('#fileCam', samplePath); await file4('GRID-1-002_PRE_01_Front_2.jpg');
+  await openGrid();
+  // Done: 0, 1, 2. Missing: 3, 4, 6. Now at shot 2, so next missing is 3 (sample 2, PRE 2 Back).
+  check('grid: counts move on after the jumped shot (3 of 6 done)', (await t4('#gridSum')) === '3 of 6 needed shots done, 3 missing. 1 defect photo.' &&
+    (await t4('#nextMissing')) === 'Next missing shot: Sample 2, PRE 2 Back', await t4('#gridSum'));
+  await p4.click('#gridBack'); await file4('GRID-1-002_PRE_01_Front_2.jpg');
+  check('grid: Back returns to the same shot', (await t4('#stepName')) === 'Front' && (await t4('#stageLine')) === 'Sample 2 of 2 · PRE Before');
+  await openGrid(); await p4.goBack(); await file4('GRID-1-002_PRE_01_Front_2.jpg');
+  check('grid: the phone back button returns to the shooting screen', await p4.locator('#v-shoot').isVisible());
+  await openGrid(); await p4.click('#nextMissing'); await file4('GRID-1-002_PRE_02_Back.jpg');
+  check('grid: Next missing shot goes there', (await t4('#stageLine')) === 'Sample 2 of 2 · PRE Before' && (await t4('#stepName')) === 'Back');
+
+  // 28. a warning before finishing with needed shots missing (never a block)
+  await p4.click('#reviewBtn'); await p4.waitForSelector('#v-review:not([hidden])');
+  await p4.click('#finishTest'); await p4.waitForSelector('#dlg:not([hidden])');
+  check('finish: warns and names the missing shots', (await t4('#dlgMsg')) === '3 shots have no photo yet: Sample 2, PRE 2 Back; Sample 1, DRP 1 Front; Sample 2, DRP 1 Front. Finish the test anyway? Its photos stay saved.' &&
+    (await t4('#dlgOk')) === 'Finish anyway', await t4('#dlgMsg'));
+  await p4.click('#dlgCancel');
+  check('finish: Cancel keeps the test open', await p4.locator('#v-review').isVisible() && await p4.locator('#keepShooting').isVisible() &&
+    (await p4.evaluate(() => JSON.parse(localStorage.getItem('pg.session.v1')).testId)) === 'GRID-1');
+  await p4.click('#revBack'); await p4.waitForSelector('#v-shoot:not([hidden])');
+  await p4.evaluate(() => { location.hash = ''; }); await p4.waitForSelector('#v-home:not([hidden])');
+  await p4.fill('#testId', 'GRID-2'); await p4.click('#startBtn'); await p4.waitForSelector('#dlg:not([hidden])');
+  check('finish: starting another test also says shots are missing', (await t4('#dlgMsg')) === 'Test GRID-1 is still open, and 3 shots have no photo yet. Finish it and start GRID-2? Its photos stay saved.', await t4('#dlgMsg'));
+  await p4.click('#dlgCancel');
+  await p4.click('#resumeBtn'); await file4('GRID-1-002_PRE_02_Back.jpg');
+  // take the last 3 needed shots: 3, then 4, skip 5 (optional), then 6
+  await p4.setInputFiles('#fileCam', samplePath); await file4('GRID-1-001_DRP_01_Front.jpg');
+  await p4.setInputFiles('#fileCam', samplePath); await file4('GRID-1-001_DRP_02_Bottom.jpg');
+  await p4.click('#skipBtn'); await file4('GRID-1-002_DRP_01_Front.jpg');
+  await p4.setInputFiles('#fileCam', samplePath); await file4('GRID-1-002_DRP_02_Bottom.jpg');
+  await openGrid();
+  check('grid: all needed shots done, optional ones not needed', (await t4('#gridSum')) === '6 of 6 needed shots done. Nothing missing. 1 defect photo.' &&
+    (await t4('#nextMissing')) === 'No needed shots missing' && await p4.locator('#nextMissing').isDisabled() &&
+    (await p4.locator('#gridTable .cell.full').count()) === 4, await t4('#gridSum'));
+  await p4.locator('#gridTable tbody tr').nth(0).locator('.cell').nth(1).click();
+  check('grid: an optional shot with no photo says Optional', same(await p4.locator('#cellShots .tmeta').allInnerTexts(), ['Done', 'Optional']));
+  await p4.click('#gridBack'); await file4('GRID-1-002_DRP_02_Bottom.jpg');
+  await p4.click('#reviewBtn'); await p4.waitForSelector('#v-review:not([hidden])');
+  await p4.click('#finishTest'); await p4.waitForSelector('#v-home:not([hidden])');
+  check('finish: nothing missing, so no warning', await p4.locator('#dlg').isHidden() && (await t4('#homeStatus')) === 'Test GRID-1 is finished. Its photos are under Saved tests.');
+  await ctx4.close();
+
   // 14. works with no signal after the first visit
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload(); await page.waitForSelector('#v-home:not([hidden])');
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   server.closeAllConnections(); server.close(); await new Promise(r => setTimeout(r, 200));
   let offlineOk = false;
-  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.4.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
+  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.5.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
   check('offline: the app and saved tests open with the web server switched off', offlineOk);
 
   check('no script errors during the whole run', problems.length === 0, problems.join(' || '));

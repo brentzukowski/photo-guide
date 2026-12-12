@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17503f">
-<title>Photo Guide v0.4.0</title>
+<title>Photo Guide v0.5.0</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
@@ -118,7 +118,9 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
 .flash span{font:600 .8rem var(--mono);color:var(--on-mat);overflow-wrap:anywhere}
 .taken{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.4rem .9rem;font-size:.875rem;color:var(--on-mat-soft)}
 .taken .btn{min-height:40px;padding:.3rem .8rem;font-size:.875rem}
-.bar{display:flex;gap:3px;padding:.5rem .9rem 0}
+.gridbtn{display:flex;align-items:center;gap:.6rem;width:100%;background:transparent;border:0;padding:.45rem .9rem 0;margin:0;color:var(--on-mat);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bar{display:flex;gap:3px;flex:1;min-width:0}
+.gridlbl{font:600 .8rem var(--body);border:1.5px solid var(--edge);border-radius:999px;padding:.3rem .7rem;white-space:nowrap}
 .bar i{flex:1;height:6px;border-radius:3px;background:rgba(238,245,241,.2)}
 .bar i.done{background:var(--on-mat)}
 .bar i.now{background:var(--blade)}
@@ -150,6 +152,19 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
 .pick[aria-pressed="true"]{background:var(--ink);color:var(--tag);border-color:var(--ink)}
 .pick.other{border-style:dashed;grid-column:1/-1}
 #dNames{min-height:12rem}
+.gwrap{overflow:auto;max-height:58vh;margin-top:1rem;border-radius:10px;background:rgba(0,0,0,.18);padding:.2rem}
+.grid{border-collapse:separate;border-spacing:4px}
+.grid th{font:600 .85rem var(--mono);color:var(--fg-soft);padding:.25rem .4rem;position:sticky;top:0;background:var(--mat-deep);z-index:1;white-space:nowrap}
+.grid tbody th{left:0;text-align:right;z-index:1}
+.grid thead th:first-child{left:0;z-index:2}
+.cell{position:relative;width:100%;min-width:3.6rem;min-height:48px;border-radius:8px;border:1.5px solid var(--edge);background:transparent;color:var(--fg);font:600 .95rem/1.1 var(--mono);padding:.25rem .35rem;cursor:pointer;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+.cell small{display:block;font-size:.7rem;font-weight:400}
+.cell.part{background:rgba(238,245,241,.2);border-color:var(--on-mat)}
+.cell.full{background:var(--on-mat);color:var(--ink);border-color:var(--on-mat)}
+.cell[aria-pressed="true"]{border:3px solid var(--blade)}
+.cell.now::before{content:"";position:absolute;top:4px;left:4px;width:9px;height:9px;border-radius:50%;background:var(--blade)}
+.shots .tmeta.miss{color:var(--blade);font-weight:600}
+.shots .now .tid::after{content:"  \2190 now";font:400 .8rem var(--body);color:var(--fg-soft)}
 .photos .note{font-size:.84rem;margin-top:.15rem;overflow-wrap:anywhere}
 .dlg-box p{font-size:1.05rem;overflow-wrap:anywhere}
 </style>
@@ -233,7 +248,7 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
     <span id="addText"></span>
     <button type="button" class="btn" id="addCancel">Cancel</button>
   </div>
-  <div class="bar" id="bar" aria-hidden="true"></div>
+  <button type="button" class="gridbtn" id="gridBtn" aria-label="Progress grid: see every sample and stage, jump to any shot"><span class="bar" id="bar" aria-hidden="true"></span><span class="gridlbl" aria-hidden="true">Grid</span></button>
   <div class="controls">
     <button type="button" class="btn" id="prevBtn">Back</button>
     <button type="button" class="shutter" id="shutter" aria-label="Take photo"></button>
@@ -271,6 +286,22 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
     <button type="button" class="btn" id="keepShooting">Keep shooting</button>
     <button type="button" class="btn" id="finishTest">Finish test</button>
     <button type="button" class="btn danger" id="deleteTest">Delete these photos</button>
+  </div>
+</section>
+
+<section id="v-grid" class="view" hidden>
+  <header class="mast sub">
+    <button type="button" class="btn plain" id="gridBack">Back</button>
+    <h1 id="gridTitle"></h1>
+  </header>
+  <p id="gridSum"></p>
+  <div class="gwrap"><table class="grid" id="gridTable"></table></div>
+  <p class="hint">Each box shows shots done out of shots needed for that sample and stage. Filled: all done. Yellow dot: where you are now. Optional shots (*) are not counted. D: defect photos.</p>
+  <h2 id="cellTitle"></h2>
+  <ul class="tests shots" id="cellShots"></ul>
+  <p class="hint">Tap a shot to go straight to it.</p>
+  <div class="actions">
+    <button type="button" class="btn primary" id="nextMissing">Next missing shot</button>
   </div>
 </section>
 
@@ -340,7 +371,7 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
 (() => {
 'use strict';
 
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 // Only used when a live-view video frame is saved because the browser gave no full photo.
 const JPEG_QUALITY = 0.92;
 const MAX_STEPS = 99;      // shots in a guide with no stages, or in one stage (2-digit shot number)
@@ -566,6 +597,37 @@ function planOf(sess) {
 // A photo belongs to a step when sample, stage code, shot number and shot name all match.
 // Photos from before v0.3.0 have no sample or stage, which matches a one-sample test with no stages.
 const sameStep = (p, s) => !p.freeNo && !p.defectNo && (p.sampleNo || null) === s.sample && (p.stageCode || '') === s.stage.code && p.stepNo === s.no && p.stepName === s.name;
+// Progress of an open test (the progress grid). Same matching as sameStep, through a lookup so a test with
+// hundreds of samples stays quick. One cell per sample and stage: required shots done out of required shots
+// (optional * shots are not counted), all shots done, and defect photos filed there. missing: required steps with no photo.
+const stepKey = (sample, code, no, name) => (sample || 0) + '|' + (code || '') + '|' + no + '|' + name;
+function progressOf(plan, list) {
+  const shots = new Map(), defs = new Map();
+  for (const p of list) {
+    if (p.freeNo) continue;
+    if (p.defectNo) { const k = (p.sampleNo || 0) + '|' + (p.stageCode || ''); defs.set(k, (defs.get(k) || 0) + 1); continue; }
+    const k = stepKey(p.sampleNo, p.stageCode, p.stepNo, p.stepName); shots.set(k, (shots.get(k) || 0) + 1);
+  }
+  const cells = new Map(), missing = [];
+  let req = 0, reqDone = 0;
+  plan.steps.forEach((s, i) => {
+    const ck = (s.sample || 0) + '|' + s.stageNo;
+    let c = cells.get(ck);
+    if (!c) { c = { key: ck, sample: s.sample, stageNo: s.stageNo, stage: s.stage, idx: [], req: 0, reqDone: 0, all: 0, allDone: 0, defects: defs.get((s.sample || 0) + '|' + s.stage.code) || 0 }; cells.set(ck, c); }
+    const n = shots.get(stepKey(s.sample, s.stage.code, s.no, s.name)) || 0;
+    c.idx.push(i); c.all++; if (n) c.allDone++;
+    if (!s.optional) { c.req++; req++; if (n) { c.reqDone++; reqDone++; } else missing.push(i); }
+  });
+  const photosOf = i => { const s = plan.steps[i]; return shots.get(stepKey(s.sample, s.stage.code, s.no, s.name)) || 0; };
+  return { cells, missing, req, reqDone, photosOf, defects: [...defs.values()].reduce((a, b) => a + b, 0) };
+}
+const cellKey = s => (s.sample || 0) + '|' + s.stageNo;
+// "Sample 2, DRP 1 Front"
+const stepWhere = x => [x.sample ? 'Sample ' + x.sample : '', x.stage.code].filter(Boolean).join(', ');
+function missingText(plan, miss) {
+  return plural(miss.length, 'shot has', 'shots have') + ' no photo yet: ' + miss.slice(0, 6).map(i => { const x = plan.steps[i]; return (stepWhere(x) ? stepWhere(x) + ' ' : '') + x.no + ' ' + x.name; }).join('; ') +
+    (miss.length > 6 ? '; and ' + (miss.length - 6) + ' more' : '') + '.';
+}
 
 // ---------- formatting
 const fmtMB = b => b < 1e6 ? Math.round(b / 1e3) + ' kB' : (b / 1e6).toFixed(1) + ' MB';   // 1 MB = 1,000,000 bytes, 1 kB = 1,000 bytes
@@ -645,14 +707,15 @@ document.addEventListener('keydown', e => {
 });
 
 // ---------- routing: one screen at a time, phone back button works
-const VIEWS = { '': 'v-home', shoot: 'v-shoot', review: 'v-review', guides: 'v-guides' };
+const VIEWS = { '': 'v-home', shoot: 'v-shoot', review: 'v-review', guides: 'v-guides', grid: 'v-grid' };
 function go(name) {
   if (location.hash.replace(/^#/, '') === name) route(); else location.hash = name;
 }
 async function route() {
   let name = location.hash.replace(/^#/, '');
   if (!(name in VIEWS)) name = '';
-  if (name === 'shoot' && !session) name = '';
+  if ((name === 'shoot' || name === 'grid') && !session) name = '';
+  if (name === 'grid' && session.free) name = 'shoot';
   if (name === 'review' && !review.testId) { if (session) review.testId = session.testId; else name = ''; }
   if (name !== 'shoot') { stopCam(); releaseWake(); }
   for (const k in VIEWS) $(VIEWS[k]).hidden = (k !== name);
@@ -661,6 +724,7 @@ async function route() {
   else if (name === 'shoot') { $('flash').hidden = true; if (!photos.length || photos[0].testId !== session.testId) photos = await DB.byTest(session.testId); renderShoot(); wake(); }
   else if (name === 'review') await renderReview();
   else if (name === 'guides') renderGuides();
+  else if (name === 'grid') { photos = await DB.byTest(session.testId); gridSel = null; renderGrid(); }
 }
 window.addEventListener('hashchange', route);
 
@@ -786,7 +850,9 @@ $('startForm').addEventListener('submit', async e => {
   const n = free ? 1 : readSamples();
   if (!n) { $('idNote').textContent = SAMPLES_MSG; $('samples').focus(); return; }
   if (session && session.testId !== id) {
-    const ok = await ask('Test ' + session.testId + ' is still open. Finish it and start ' + id + '? Its photos stay saved.', 'Finish and start');
+    const miss = session.free ? [] : progressOf(planOf(session), await DB.byTest(session.testId)).missing;
+    const ok = await ask('Test ' + session.testId + ' is still open' + (miss.length ? ', and ' + plural(miss.length, 'shot has', 'shots have') + ' no photo yet' : '') +
+      '. Finish it and start ' + id + '? Its photos stay saved.', 'Finish and start');
     if (!ok) return;
   }
   const same = session && session.testId === id && (free ? session.free === true
@@ -804,9 +870,15 @@ $('startForm').addEventListener('submit', async e => {
   $('homeStatus').textContent = '';
   go('shoot');
 });
-function finishTest() {
+// Finishing with required shots missing is allowed, after a warning (never a block).
+async function finishTest() {
   if (!session) return;
   const id = session.testId;
+  if (!session.free) {
+    const plan = planOf(session), miss = progressOf(plan, await DB.byTest(id)).missing;
+    if (miss.length && !await ask(missingText(plan, miss) + ' Finish the test anyway? Its photos stay saved.', 'Finish anyway')) return;
+    if (!session || session.testId !== id) return;
+  }
   session = null; saveSession(); photos = [];
   $('homeStatus').textContent = 'Test ' + id + ' is finished. Its photos are under Saved tests.';
   go('');
@@ -1022,6 +1094,7 @@ function renderShoot(keepCam) {
     bar.appendChild(el);
   });
 
+  $('gridBtn').hidden = free;
   $('prevBtn').disabled = free || session.stepIndex === 0;
   $('skipBtn').textContent = free || session.stepIndex === plan.steps.length - 1 ? 'Review' : 'Skip';
   setModeRadios('smode');
@@ -1102,6 +1175,72 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) stopCam();
   else { if (mode === 'live') startCam(); wake(); }
 });
+
+// ---------- progress grid: samples down, stages across. Tap a box to see its shots, tap a shot to go to it.
+let gridSel = null, gridFromShoot = false;
+function leaveGrid() { if (gridFromShoot) { gridFromShoot = false; history.back(); } else go('shoot'); }
+function jumpTo(i) {
+  session.stepIndex = i; delete session.addTo;   // going to a shot ends "another photo of a defect"
+  saveSession(); leaveGrid();
+}
+function renderGrid() {
+  const plan = planOf(session), pr = progressOf(plan, photos);
+  const here = cellKey(stepNow());
+  if (!gridSel || !pr.cells.has(gridSel)) gridSel = here;
+  $('gridTitle').textContent = session.testId;
+  const left = pr.req - pr.reqDone;
+  $('gridSum').textContent = pr.reqDone + ' of ' + plural(pr.req, 'needed shot', 'needed shots') + ' done' + (left ? ', ' + left + ' missing.' : '. Nothing missing.') +
+    (pr.defects ? ' ' + plural(pr.defects, 'defect photo', 'defect photos') + '.' : '');
+
+  const tbl = $('gridTable'); tbl.textContent = '';
+  const head = tbl.createTHead().insertRow();
+  const corner = document.createElement('th'); corner.textContent = plan.samples > 1 ? 'Sample' : ''; head.appendChild(corner);
+  for (const st of plan.pg.stages) { const th = document.createElement('th'); th.scope = 'col'; th.textContent = st.code || 'Shots'; if (st.name) th.title = st.name; head.appendChild(th); }
+  const body = tbl.createTBody();
+  const rows = plan.samples > 1 ? Array.from({ length: plan.samples }, (_, i) => i + 1) : [null];
+  for (const sm of rows) {
+    const tr = body.insertRow();
+    const th = document.createElement('th'); th.scope = 'row'; th.textContent = sm ? String(sm) : ''; tr.appendChild(th);
+    plan.pg.stages.forEach((st, si) => {
+      const c = pr.cells.get((sm || 0) + '|' + (si + 1));
+      const td = tr.insertCell();
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'cell';
+      const need = c.req || c.all, got = c.req ? c.reqDone : c.allDone;
+      b.classList.add(got === need ? 'full' : got ? 'part' : 'none');
+      if (c.key === here) b.classList.add('now');
+      b.setAttribute('aria-pressed', String(c.key === gridSel));
+      b.dataset.cell = c.key;
+      b.textContent = got + '/' + need;
+      if (c.defects) { const d = document.createElement('small'); d.textContent = c.defects + ' D'; b.appendChild(d); }
+      b.setAttribute('aria-label', [sm ? 'Sample ' + sm : '', st.code].filter(Boolean).join(', ') + ': ' + got + ' of ' + need + ' shots done' +
+        (c.defects ? ', ' + plural(c.defects, 'defect photo', 'defect photos') : '') + (c.key === here ? ', you are here' : ''));
+      b.addEventListener('click', () => { gridSel = c.key; renderGrid(); });
+      td.appendChild(b);
+    });
+  }
+
+  const c = pr.cells.get(gridSel);
+  $('cellTitle').textContent = [c.sample ? 'Sample ' + c.sample : '', c.stage.code ? c.stage.code + ' ' + c.stage.name : ''].filter(Boolean).join(', ') || 'Shots';
+  const ul = $('cellShots'); ul.textContent = '';
+  for (const i of c.idx) {
+    const s = plan.steps[i], n = pr.photosOf(i);
+    const li = document.createElement('li'); if (i === session.stepIndex) li.className = 'now';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn';
+    const a = document.createElement('span'); a.className = 'tid'; a.textContent = pad2(s.no) + ' ' + s.name;
+    const m = document.createElement('span'); m.className = 'tmeta' + (!n && !s.optional ? ' miss' : '');
+    m.textContent = n ? (n === 1 ? 'Done' : 'Done, ' + n + ' photos') : s.optional ? 'Optional' : 'Missing';
+    b.append(a, m);
+    b.addEventListener('click', () => jumpTo(i));
+    li.appendChild(b); ul.appendChild(li);
+  }
+  // Next missing: the first required shot with no photo after the current one, then from the start.
+  const nm = pr.missing.find(i => i > session.stepIndex) ?? pr.missing[0];
+  $('nextMissing').disabled = nm === undefined;
+  $('nextMissing').textContent = nm === undefined ? 'No needed shots missing' : 'Next missing shot: ' + (stepWhere(plan.steps[nm]) ? stepWhere(plan.steps[nm]) + ' ' : '') + plan.steps[nm].no + ' ' + plan.steps[nm].name;
+  $('nextMissing').onclick = nm === undefined ? null : () => jumpTo(nm);
+}
+$('gridBtn').addEventListener('click', () => { if (!session || session.free) return; gridFromShoot = true; go('grid'); });
+$('gridBack').addEventListener('click', () => leaveGrid());
 
 // ---------- naming sheet: photos taken with no guide, and defect photos (quick-pick names, D21)
 let namerRec = null, namerFresh = false;
@@ -1231,12 +1370,8 @@ async function renderReview() {
   let missText = '';
   if (open && !session.free) {
     // Optional shots (*) are never counted as missing.
-    const miss = planOf(session).steps.filter(x => !x.optional && !list.some(p => sameStep(p, x)));
-    const where = x => [x.sample ? 'Sample ' + x.sample : '', x.stage.code].filter(Boolean).join(', ');
-    if (miss.length) {
-      missText = plural(miss.length, 'shot has', 'shots have') + ' no photo yet: ' + miss.slice(0, 6).map(x => (where(x) ? where(x) + ' ' : '') + x.no + ' ' + x.name).join('; ') +
-        (miss.length > 6 ? '; and ' + (miss.length - 6) + ' more' : '') + '.';
-    }
+    const plan = planOf(session), miss = progressOf(plan, list).missing;
+    if (miss.length) missText = missingText(plan, miss);
   }
   $('revMissing').textContent = missText; $('revMissing').hidden = !missText;
 
@@ -1486,7 +1621,9 @@ $('dReset').addEventListener('click', () => {
 });
 
 // ---------- start
-window.photoGuide = { VERSION, cleanId, cleanStep, baseName, shotBase, sampleId, defectBase, orderPicks, cleanNames, autoCode, parseGuide, crc32, buildZip };   // read-only handle for the automated tests
+// gridSummary: per sample and stage, [sample, stage code, required done, required, all done, all, defect photos], then the missing count.
+const gridSummary = (sess, list) => { const pr = progressOf(planOf(sess), list); return { cells: [...pr.cells.values()].map(c => [c.sample, c.stage.code, c.reqDone, c.req, c.allDone, c.all, c.defects]), missing: pr.missing.length }; };
+window.photoGuide = { VERSION, cleanId, cleanStep, baseName, shotBase, sampleId, defectBase, orderPicks, cleanNames, autoCode, parseGuide, gridSummary, crc32, buildZip };   // read-only handle for the automated tests
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }

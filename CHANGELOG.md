@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0 (2026-12-12): progress grid
+
+Build item 4. See what is done and missing across every sample and stage, and jump to any shot.
+
+- **Grid button** on the shooting screen: the progress bar row is now a button with a small "Grid" label. No new big button (rule 11). Not shown in "No guide" mode.
+- **Progress grid screen:** samples down, stage codes across. Each box shows shots done out of shots needed for that sample and stage (`1/2`), filled when all are done, with a yellow dot where you are and "1 D" when it has defect photos. Optional `*` shots are not counted as needed. A line on top sums it up: "2 of 6 needed shots done, 4 missing. 1 defect photo." Wide or long grids scroll, with the headings kept in view.
+- **Jump to any shot:** tap a box to list its shots (Done, Missing or Optional), then tap a shot to go straight to it. **Next missing shot** goes to the first needed shot with no photo after where you are, then from the start. After a jumped shot, the guide carries on in its normal order.
+- **Warning before finishing** with needed shots missing, from the review screen, the home screen, or when starting another test. It names up to 6 missing shots; "Finish anyway" or Cancel. Never a block.
+- **Old data still opens** (rule 12): no stored data changed. Tests from v0.2.0 (one box) and v0.3.0 open in the grid.
+- **Fixed:** START-HERE and next-steps still said v0.4.0 was waiting for OK; it was merged 12 Dec.
+- 172 automated checks pass (23 new, with hand-worked counts). Old flows that finish a test with shots missing now answer the new warning with OK; old expected values changed only for the version (0.4.0 to 0.5.0).
+
 ## 0.4.0 (2026-12-12): Defect photo button
 
 Build item 3. Defect photos can be taken at any time during a guided test, as many as needed (D17, D21).
