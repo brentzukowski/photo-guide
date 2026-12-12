@@ -103,9 +103,9 @@ try {
 
   // 1. one version number everywhere
   const swVersion = /const VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1];
-  check('version: page title shows 0.13.0', (await page.title()) === 'Photo Guide v0.13.0');
-  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.13.0' && swVersion === '0.13.0');
-  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.13.0');
+  check('version: page title shows 0.14.0', (await page.title()) === 'Photo Guide v0.14.0');
+  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.14.0' && swVersion === '0.14.0');
+  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.14.0');
 
   // 2. naming rules (expected names written by hand)
   const names = await page.evaluate(() => { const g = window.photoGuide; return [
@@ -233,8 +233,8 @@ try {
   check('zip: passes the standard unzip integrity test', unzipOk);
   const csv = z.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: header row as designed', csv[0] === '"test_id","sample_id","guide","stage_code","stage_name","shot_no","shot_name","extra_no","file_name","taken_local_time","camera","width_px","height_px","bytes","note","tool"');
-  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.13.0, created by Brent"')));
-  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.13.0, created by Brent"'), csv[5]);
+  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.14.0, created by Brent"')));
+  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.14.0, created by Brent"'), csv[5]);
 
   // 10. save to a folder. The picker itself cannot be driven by a script, so it is pointed at a
   //     private browser folder; everything after the picker is the real code.
@@ -364,8 +364,8 @@ try {
   const csv2 = z2.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('named photos: the log carries the X number, the name and the note', csv2.length === 3 &&
     csv2[1].startsWith('"N-9","","Named photos (no guide)","","","X01","Corner crush, left","1","N-9_X01_Corner-crush-left.jpg",') &&
-    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.13.0, created by Brent"') &&
-    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.13.0, created by Brent"'), csv2[1]);
+    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.14.0, created by Brent"') &&
+    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.14.0, created by Brent"'), csv2[1]);
   await finishAnyway(page);
   await page.waitForSelector('#v-home:not([hidden])');
 
@@ -712,7 +712,7 @@ try {
   check('zip: defect photos are byte-for-byte the originals', appDefects.every(n => z5.hashes['TEST-01042/' + n.slice(0, 14) + '/' + n] === sampleHash));
   const csv5 = z5.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: the defect row has D01, its name and its note', csv5[2].startsWith('"TEST-01042","TEST-01042-001","Defect demo","PRE","Before","D01","Crush","1","TEST-01042-001_PRE_D01_Crush.jpg",') &&
-    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.13.0, created by Brent"') && csv5.length === 8, csv5[2]);
+    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.14.0, created by Brent"') && csv5.length === 8, csv5[2]);
 
   await openPhoto(p3, 4); await p3.click('#psDelete');
   await p3.waitForSelector('#dlg:not([hidden])');
@@ -1073,7 +1073,7 @@ try {
   const fileOf = async (pg, click) => { const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click(click)]); const f = path.join(OUT, dl.suggestedFilename()); await dl.saveAs(f); return { name: dl.suggestedFilename(), text: fs.readFileSync(f, 'utf8') }; };
   const all = await fileOf(p6, '#gShareAll');
   // Written by hand: heading, then each guide's marker and its lines; the old guide (no format) is marked OLD.
-  const allText = 'Photo Guide guides file. Made with Photo Guide v0.13.0 on 2026-12-12 09:30. Created by Brent.\r\n' +
+  const allText = 'Photo Guide guides file. Made with Photo Guide v0.14.0 on 2026-12-12 09:30. Created by Brent.\r\n' +
     'To use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n' +
     '=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n\r\n' +
     '=== GUIDE, OLD: Old guide\r\n# Label\r\nFront\r\n* Top\r\n';
@@ -1083,7 +1083,7 @@ try {
   await p6.locator('#guideList .gitem', { hasText: 'Drop test' }).click(); await p6.waitForSelector('#v-guides:not([hidden])');
   const one = await fileOf(p6, '#gShare');
   check('share: one guide from the editor, named after the guide', one.name === 'guide_Drop-test.txt' &&
-    one.text === 'Photo Guide guides file. Made with Photo Guide v0.13.0 on 2026-12-12 09:30. Created by Brent.\r\nTo use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n', JSON.stringify(one));
+    one.text === 'Photo Guide guides file. Made with Photo Guide v0.14.0 on 2026-12-12 09:30. Created by Brent.\r\nTo use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n', JSON.stringify(one));
   await p6.fill('#gSteps', '# PRE Before\nFront');
   let dlNow = false; p6.once('download', () => { dlNow = true; });
   await p6.click('#gShare'); await p6.waitForTimeout(300);
@@ -1253,7 +1253,7 @@ try {
   check('photo log: =SUM(A1) and +Guide F get an apostrophe; test ID, numbers and file name unchanged',
     z8.bad === null && same(z8.names, ['F-1/F-1_01_SUMA1.jpg', 'F-1/F-1_photo-log.csv']) &&
     csv8[1].startsWith('"F-1","","\'+Guide F","","","1","\'=SUM(A1)","1","F-1_01_SUMA1.jpg",') &&
-    csv8[1].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.13.0, created by Brent"'), csv8[1]);
+    csv8[1].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.14.0, created by Brent"'), csv8[1]);
 
   // A10. a photo renamed after a folder save: saving again says the old file was left in the folder
   await p8.evaluate(() => { window.showDirectoryPicker = async () => navigator.storage.getDirectory(); });
@@ -1629,6 +1629,62 @@ try {
   check('ghost: same databases as v0.12.0 (photo-guide v1, backup folder v1)', same(dbs11, ['photo-guide v1', 'photo-guide-backup v1']), JSON.stringify(dbs11));
   const keys11 = await p11.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('pg.')).sort());
   check('ghost: no settings key added while it is shown (pg.ghost.v1 only exists while hidden)', !keys11.includes('pg.ghost.v1') && keys11.every(k => knownKeys.includes(k)), JSON.stringify(keys11));
+
+  // 33. before/after image (W3): on the review screen, an "after" photo's sheet offers one picture with the before
+  // photo on the left and the after photo on the right, each with a caption strip. Same before photo as the ghost (D41).
+  // Expected sizes worked by hand from the rule in D42: both photos scaled to the smaller height H (at most 2000 px),
+  // margins and gap = round(2% of H), caption strip = round(8% of H). The before photo is 640 x 480 (made above);
+  // the after photo's size is read from its own bytes by sharp, not from the app.
+  const dbCount11 = () => p11.evaluate(async () => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open('photo-guide'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const all = await new Promise((res, rej) => { const q = db.transaction('photos').objectStore('photos').getAll(); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+    db.close(); return all.map(x => x.fileName + ' ' + x.bytes).sort();
+  });
+  const before12 = await dbCount11();
+  const lsBefore12 = await p11.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)])));
+  await p11.click('#reviewBtn'); await p11.waitForSelector('#v-review:not([hidden])');
+  const sheetFor = async file => { await p11.locator('#photoList li[data-file="' + file + '"] button.thumb').click(); await p11.waitForSelector('#photoSheet:not([hidden])'); return !(await p11.locator('#psPair').isHidden()); };
+  const closePs = async () => { await p11.click('#psClose'); await p11.waitForSelector('#photoSheet', { state: 'hidden' }); };
+  const pairOn = {};
+  for (const f of ['GH-1-001_PRE_01_Front.jpg', 'GH-1-001_PRE_D01_Front.jpg', 'GH-1-002_PRE_02_Back.jpg']) { pairOn[f] = await sheetFor(f); await closePs(); }
+  check('pair: no Before and after button on a first-stage photo or a defect', Object.values(pairOn).every(v => v === false), JSON.stringify(pairOn));
+  const after12 = 'GH-1-001_DRP_01_Front.' + ext11;
+  check('pair: the DRP Front photo offers Before and after image', await sheetFor(after12));
+  await p11.click('#psPair'); await p11.waitForSelector('#pairSheet:not([hidden])');
+  await p11.waitForFunction(() => !document.getElementById('pairSave').disabled || /could not/.test(document.getElementById('pairStatus').textContent));
+  const ui12 = await p11.evaluate(() => ({ file: document.getElementById('pairFile').textContent, what: document.getElementById('pairWhat').textContent, st: document.getElementById('pairStatus').textContent, ps: document.getElementById('photoSheet').hidden }));
+  check('pair: new image named after the after photo plus _vs_PRE, a JPEG', ui12.file === 'GH-1-001_DRP_01_Front_vs_PRE.jpg', ui12.file);
+  check('pair: says which photo is left and right (the first PRE Front, not the extra or the defect)', ui12.what === 'Left: GH-1-001_PRE_01_Front.jpg. Right: ' + after12 + '. A new picture made from the two; they are not changed.', ui12.what);
+  await p11.screenshot({ path: path.join(OUT, '42-before-after-image.png') });
+  const [d12] = await Promise.all([p11.waitForEvent('download'), p11.click('#pairSave')]);
+  const pairPath = path.join(OUT, d12.suggestedFilename());
+  await d12.saveAs(pairPath);
+  check('pair: Save to Downloads gives GH-1-001_DRP_01_Front_vs_PRE.jpg', d12.suggestedFilename() === 'GH-1-001_DRP_01_Front_vs_PRE.jpg', d12.suggestedFilename());
+  const am = await sharp(Buffer.from(saved11.bytes)).metadata(), pm = await sharp(pairPath).metadata();
+  const H12 = Math.min(480, am.height, 2000), wa12 = Math.round(640 * H12 / 480), wb12 = Math.round(am.width * H12 / am.height);
+  const pad12 = Math.round(H12 * 0.02), cap12 = Math.round(H12 * 0.08);
+  const W12 = pad12 * 3 + wa12 + wb12, Ht12 = pad12 * 2 + H12 + cap12;
+  console.log('INFO  pair: after photo ' + am.width + ' x ' + am.height + ', image ' + pm.width + ' x ' + pm.height + ' ' + pm.format);
+  check('pair: JPEG of the hand-worked size (' + W12 + ' x ' + Ht12 + ')', pm.format === 'jpeg' && pm.width === W12 && pm.height === Ht12, pm.format + ' ' + pm.width + ' x ' + pm.height);
+  const raw12 = await sharp(pairPath).removeAlpha().raw().toBuffer();
+  const px12 = (x, y) => { const i = (Math.round(y) * pm.width + Math.round(x)) * 3; return [raw12[i], raw12[i + 1], raw12[i + 2]]; };
+  const near12 = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 40);
+  const midY12 = pad12 + H12 / 2;
+  check('pair: before photo (magenta) on the left', near12(px12(pad12 + wa12 / 2, midY12), [255, 0, 255]), JSON.stringify(px12(pad12 + wa12 / 2, midY12)));
+  const right12 = px12(pad12 * 2 + wa12 + wb12 / 2, midY12);
+  check('pair: after photo (the green camera picture) on the right', right12[1] > 60 && right12[0] < 40 && right12[2] < 40, JSON.stringify(right12));
+  check('pair: white margin and gap', near12(px12(pad12 / 2, midY12), [255, 255, 255]) && near12(px12(pad12 * 1.5 + wa12, midY12), [255, 255, 255]));
+  // Caption strip: white, with dark caption text in it under each photo.
+  const dark12 = (x0, x1) => { let n = 0; for (let y = pad12 + H12 + 1; y < pad12 + H12 + cap12; y++) for (let x = x0; x < x1; x++) { const p = px12(x, y); if (p[0] < 100 && p[1] < 100 && p[2] < 100) n++; } return n; };
+  check('pair: a caption under each photo', dark12(pad12, pad12 + wa12) > 20 && dark12(pad12 * 2 + wa12, pad12 * 2 + wa12 + wb12) > 20, dark12(pad12, pad12 + wa12) + ' ' + dark12(pad12 * 2 + wa12, pad12 * 2 + wa12 + wb12));
+  const pairAlt = await p11.getAttribute('#pairImg', 'alt');
+  check('pair: captions read stage and shot name', pairAlt === 'Before and after: PRE Before: Front, then DRP After drops: Front', pairAlt);
+  await p11.click('#pairClose'); await p11.waitForSelector('#photoSheet:not([hidden])');
+  check('pair: Close goes back to the after photo', (await t11('#psFile')) === after12);
+  await closePs();
+  // Nothing stored changed: same photos with the same names and sizes, same settings.
+  check('pair: no photo added, renamed or changed in the app', same(await dbCount11(), before12), JSON.stringify(await dbCount11()));
+  check('pair: no setting written', (await p11.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)])))) === lsBefore12);
   await ctx11.close();
 
   // 14. works with no signal after the first visit
@@ -1646,7 +1702,7 @@ try {
   slowMs = 0;
   server.closeAllConnections(); server.close(); await new Promise(r => setTimeout(r, 200));
   let offlineOk = false;
-  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.13.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
+  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.14.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
   check('offline: the app and saved tests open with the web server switched off', offlineOk);
 
   check('no script errors during the whole run', problems.length === 0, problems.join(' || '));

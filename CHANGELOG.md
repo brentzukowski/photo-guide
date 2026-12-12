@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.14.0 (2026-12-12): before and after image for reports
+
+Weekend feature W3. No file name, shot or defect number, stored key or saved photo changed, and the photo database is unchanged; everything saved by older versions opens as before.
+
+- **Before and after image (D42).** In Review, tap an "after" photo (stage 2 or later, for example DRP Front), then **Before and after image**. It makes one new picture: the before photo on the left, the after photo on the right, each with a caption strip under it giving the stage and shot name ("PRE Before: Front", "DRP After drops: Front"). **Save to Downloads** or **Share** (pick Drive, Docs or email); then paste it into the report as one picture.
+  - The before photo is the same one the ghost overlay uses (D41): same test and sample, same shot name, earliest earlier stage, first photo (not an extra `_2`), never a defect.
+  - Name: the after photo's name plus `_vs_` and the before stage code, so it sorts next to the after photo: `TEST-01042-002_DRP_03_Front_vs_PRE.jpg`.
+  - Size: both photos scaled to the same height, the smaller of the two and at most 2000 px (never enlarged). White margins and gap 2% of that height, caption strip 8%, caption text 4.5%. JPEG, quality 92%.
+  - The two photos are only read, never changed. The new image is not kept in the app, not in the photo log, and not in Save to a folder, Zip, Send to Drive or the backup folder: make it again any time.
+  - No button on first-stage photos, defects, named photos, or when there is no matching before photo.
+- Automated checks: 322 before, 336 now (14 new; the expected image size is worked by hand from the rule above and the photos' own sizes read by sharp). Changed old checks: the version (0.13.0 to 0.14.0) in the title, page, offline worker, home screen, photo log maker line and guides file heading. Every other expected file name, count and log value is as it was.
+
 ## 0.13.0 (2026-12-12): ghost overlay for after photos
 
 Weekend feature W2. No file name, shot or defect number, or saved photo changed, and the photo database is unchanged. One new stored key, `pg.ghost.v1`, which exists only while the ghost is hidden; everything saved by older versions opens as before.

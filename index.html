@@ -7,7 +7,7 @@
 <!-- The browser itself blocks any call to another site: this page may only load its own files, and show photos
      made on the phone (blob:). Inline script and style are this one file's own code (audit S4). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Photo Guide v0.13.0</title>
+<title>Photo Guide v0.14.0</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
@@ -147,6 +147,8 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 .sheet .btn.danger{color:var(--alarm);border-color:rgba(185,58,31,.5)}
 #photoSheet img{width:100%;max-height:45vh;object-fit:contain;background:#0b0d0c;border-radius:10px;display:block;margin-bottom:.7rem}
 #psFile{font-weight:600;font-size:.95rem}
+#pairImg{width:100%;max-height:45vh;object-fit:contain;background:#fff;border-radius:10px;display:block;margin:.6rem 0 .7rem}
+#pairFile{font-weight:600;font-size:.95rem;overflow-wrap:anywhere}
 .psnote{margin-top:.4rem;overflow-wrap:anywhere}
 .notice{border:1.5px solid var(--blade);border-radius:10px;padding:.9rem 1rem;margin-bottom:1.25rem}
 .notice .actions{margin-top:.75rem}
@@ -667,9 +669,25 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
     <p class="hint" id="psSize"></p>
     <p class="psnote" id="psNote" hidden></p>
     <div class="actions">
+      <button type="button" class="btn" id="psPair" hidden>Before and after image</button>
       <button type="button" class="btn" id="psName" hidden>Name and note</button>
       <button type="button" class="btn danger" id="psDelete">Delete</button>
       <button type="button" class="btn primary" id="psClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg sheet" id="pairSheet" role="dialog" aria-modal="true" aria-labelledby="pairTitle" hidden>
+  <div class="dlg-box">
+    <p class="sheet-title" id="pairTitle">Before and after</p>
+    <img id="pairImg" alt="" hidden>
+    <p class="fname" id="pairFile"></p>
+    <p class="hint" id="pairWhat"></p>
+    <p class="hint" role="status" id="pairStatus"></p>
+    <div class="actions">
+      <button type="button" class="btn" id="pairShare" hidden>Share</button>
+      <button type="button" class="btn" id="pairSave" disabled>Save to Downloads</button>
+      <button type="button" class="btn primary" id="pairClose">Close</button>
     </div>
   </div>
 </div>
@@ -688,7 +706,7 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 (() => {
 'use strict';
 
-const VERSION = '0.13.0';
+const VERSION = '0.14.0';
 // Only used when a live-view video frame is saved because the browser gave no full photo.
 const JPEG_QUALITY = 0.92;
 const MAX_STEPS = 99;      // shots in a guide with no stages, or in one stage (2-digit shot number)
@@ -1092,7 +1110,7 @@ document.addEventListener('keydown', e => {
 
 // ---------- routing: one screen at a time, phone back button works
 const VIEWS = { '': 'v-home', new: 'v-new', shoot: 'v-shoot', review: 'v-review', setup: 'v-setup', guides: 'v-guides', grid: 'v-grid', import: 'v-import' };
-const SHEETS = ['revMore', 'photoSheet'];
+const SHEETS = ['revMore', 'photoSheet', 'pairSheet'];
 function go(name) {
   if (location.hash.replace(/^#/, '') === name) route(); else location.hash = name;
 }
@@ -1624,19 +1642,25 @@ function renderShoot(keepCam) {
 // ---------- ghost overlay (W2): on an "after" shot, the matching "before" photo shows faintly over the live view,
 // so the same angle can be lined up. It is a picture on the screen only. The shutter takes the camera's own image
 // (grabLive), so the saved photo never contains it, and no photo, name or number changes.
-// The before photo: same test and sample, same shot name (capitals ignored), from the earliest earlier stage that
-// has one; within that stage the same shot number first, then the first photo (not an extra).
+// The before photo (D41): see beforeOf. Shown for the shot the camera is on.
 function ghostOf(sess = session, list = photos) {
   if (!sess || sess.free || addTarget(sess, list)) return null;
   const s = stepNow(sess);
-  if (!s || !s.stage.code || !(s.stageNo > 1)) return null;
-  const name = s.name.trim().toLowerCase();
-  const rank = p => [p.stageNo, p.stepNo === s.no ? 0 : 1, p.stepNo, p.shot || 1];
+  if (!s || !s.stage.code) return null;
+  return beforeOf({ testId: sess.testId, sample: s.sample, stageNo: s.stageNo, no: s.no, name: s.name }, list);
+}
+// The "before" photo of a shot, used by the ghost overlay (W2) and the before/after image (W3), D41: same test and
+// sample, same shot name (capitals ignored), from the earliest earlier stage that has one; within that stage the same
+// shot number first, then the first photo (not an extra). Never a defect or a named photo. None in the first stage.
+function beforeOf(t, list) {
+  if (!(t.stageNo > 1)) return null;
+  const name = String(t.name || '').trim().toLowerCase();
+  const rank = p => [p.stageNo, p.stepNo === t.no ? 0 : 1, p.stepNo, p.shot || 1];
   const before = (a, b) => { const x = rank(a), y = rank(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] < y[i]; return false; };
   let best = null;
   for (const p of list) {
-    if (p.freeNo || p.defectNo || !p.stageCode || !(p.stageNo < s.stageNo)) continue;
-    if ((p.sampleNo || null) !== s.sample || p.testId !== sess.testId) continue;
+    if (p.freeNo || p.defectNo || !p.stageCode || !(p.stageNo < t.stageNo)) continue;
+    if ((p.sampleNo || null) !== (t.sample || null) || p.testId !== t.testId) continue;
     if (String(p.stepName || '').trim().toLowerCase() !== name || !p.blob) continue;
     if (!best || before(p, best)) best = p;
   }
@@ -2051,6 +2075,7 @@ function openPhoto(p) {
   $('psSize').textContent = photoSize(p);
   $('psNote').textContent = p.note ? 'Note: ' + p.note : ''; $('psNote').hidden = !p.note;
   $('psName').hidden = !(p.freeNo || p.defectNo);
+  $('psPair').hidden = !pairBefore(p, review.list || []);
   $('photoSheet').hidden = false;
   $('psClose').focus();
 }
@@ -2064,6 +2089,92 @@ $('psDelete').addEventListener('click', async () => {
   BK.sync(p.testId);
   await uncountIfLast(p);
   setStatus(''); renderReview();
+});
+// ---------- before/after image (W3, D42): the before photo on the left, this "after" photo on the right, each with a
+// caption strip under it (stage and shot name), as one new JPEG for pasting into a report. The two photos are only
+// read: nothing stored, named or numbered changes, and the new image is not kept in the app (make it again any time).
+const pairBefore = (p, list) => p.freeNo || p.defectNo ? null
+  : beforeOf({ testId: p.testId, sample: p.sampleNo || null, stageNo: p.stageNo, no: p.stepNo, name: p.stepName }, list);
+// Name: the after photo's name with _vs_ and the before photo's stage code, so it sorts next to the after photo.
+const pairName = (before, after) => stripExt(after.fileName) + '_vs_' + before.stageCode + '.jpg';
+const pairCaption = p => [p.stageCode, p.stageName].filter(Boolean).join(' ') + ': ' + p.stepName;
+// Both photos are scaled to one height, the smaller of the two, at most PAIR_MAX_H px (never enlarged).
+// Margins and the gap = 2% of that height; caption strip = 8%; caption text = 4.5%.
+const PAIR_MAX_H = 2000;
+function pairLayout(wa, ha, wb, hb) {
+  const H = Math.min(ha, hb, PAIR_MAX_H);
+  const a = Math.round(wa * H / ha), b = Math.round(wb * H / hb);
+  const pad = Math.round(H * 0.02), cap = Math.round(H * 0.08), font = Math.round(H * 0.045);
+  return { H, a, b, pad, cap, font, W: pad * 3 + a + b, Htot: pad * 2 + H + cap };
+}
+async function pairImage(before, after) {
+  const [x, y] = await Promise.all([createImageBitmap(before.blob), createImageBitmap(after.blob)]);
+  try {
+    const L = pairLayout(x.width, x.height, y.width, y.height);
+    const c = document.createElement('canvas'); c.width = L.W; c.height = L.Htot;
+    const g = c.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, L.W, L.Htot);
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(x, L.pad, L.pad, L.a, L.H);
+    g.drawImage(y, L.pad * 2 + L.a, L.pad, L.b, L.H);
+    g.fillStyle = '#111111'; g.font = '600 ' + L.font + 'px sans-serif'; g.textBaseline = 'middle';
+    const fit = (t, w) => { if (g.measureText(t).width <= w) return t; while (t.length > 1 && g.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; };
+    const ty = L.pad + L.H + L.cap / 2;
+    g.fillText(fit(pairCaption(before), L.a), L.pad, ty);
+    g.fillText(fit(pairCaption(after), L.b), L.pad * 2 + L.a, ty);
+    const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.92));
+    c.width = c.height = 0;
+    if (!blob) throw new Error('no image');
+    return blob;
+  } finally { x.close(); y.close(); }
+}
+let pair = null;   // { name, blob, back: the photo whose sheet opened it }
+$('psPair').addEventListener('click', async () => {
+  const after = psRec, before = after && pairBefore(after, review.list || []);
+  if (!before) return;
+  $('photoSheet').hidden = true;
+  pair = { name: pairName(before, after), blob: null, back: after };
+  const mine = pair;
+  showPic($('pairImg'), null);
+  $('pairFile').textContent = pair.name;
+  $('pairWhat').textContent = 'Left: ' + before.fileName + '. Right: ' + after.fileName + '. A new picture made from the two; they are not changed.';
+  $('pairStatus').textContent = 'Making the image.';
+  $('pairSave').disabled = true; $('pairShare').hidden = true;
+  $('pairSheet').hidden = false; $('pairClose').focus();
+  try {
+    const blob = await pairImage(before, after);
+    if (pair !== mine) return;
+    pair.blob = blob;
+    showPic($('pairImg'), blob);
+    $('pairImg').alt = 'Before and after: ' + pairCaption(before) + ', then ' + pairCaption(after);
+    $('pairSave').disabled = false;
+    let can = false;
+    try { can = shareOK() && navigator.canShare({ files: [new File([blob], pair.name, { type: 'image/jpeg' })] }); } catch (e) { can = false; }
+    $('pairShare').hidden = !can;
+    $('pairStatus').textContent = 'Not kept in this app: save or share it now, or make it again any time.';
+  } catch (err) {
+    if (pair !== mine) return;
+    $('pairStatus').textContent = 'The image could not be made (' + ((err && err.name) || 'error') + '). One of the photos may be in a format this browser cannot open. Your photos are not changed.';
+  }
+});
+$('pairSave').addEventListener('click', () => {
+  if (!pair || !pair.blob) return;
+  download(pair.blob, pair.name);
+  $('pairStatus').textContent = pair.name + ' is on its way to your Downloads.';
+});
+$('pairShare').addEventListener('click', async () => {
+  if (!pair || !pair.blob) return;
+  try {
+    await navigator.share({ files: [new File([pair.blob], pair.name, { type: 'image/jpeg' })], title: pair.name });
+    $('pairStatus').textContent = pair.name + ' handed to the share menu.';
+  } catch (err) {
+    $('pairStatus').textContent = err && err.name === 'AbortError' ? 'Not shared.' : 'The share menu stopped (' + ((err && err.name) || 'error') + '). Use Save to Downloads.';
+  }
+});
+$('pairClose').addEventListener('click', () => {
+  const back = pair && pair.back;
+  $('pairSheet').hidden = true; pair = null; showPic($('pairImg'), null);
+  if (back) openPhoto(back);
 });
 $('revMoreBtn').addEventListener('click', () => { $('revMore').hidden = false; $('revMoreClose').focus(); });
 $('revMoreClose').addEventListener('click', () => { $('revMore').hidden = true; });

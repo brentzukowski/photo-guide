@@ -71,6 +71,10 @@ earliest earlier stage shows at 40% over the live view, to line up the after pho
 "Before (PRE): shown" button on the camera view hides it (to confirm with Brent, rule 11). On screen only; the saved
 photo is the camera's picture alone.
 
+**Before and after image** (D42, v0.14.0): from an after photo's sheet in Review, one new JPEG with the D41 before
+photo on the left and the after photo on the right, a caption strip (stage and shot name) under each, named
+`<after photo name>_vs_<before stage code>.jpg`. Saved or shared on demand; not stored in the app or in exports.
+
 **Defect quick-pick starter list** (D21, revised 11 Dec: broad categories, the photo shows the detail):
 Crush, Deformation (bulge, buckle, dent), Puncture, Tear, Scuff, Opening (seam, tape, flap), Shift (product or load),
 Product damage, then Other to type a name. Typed names are remembered and offered next time; the most used
