@@ -4,7 +4,6 @@
 |------|--------------------|
 | Scan the test ID from a barcode or QR label | Brent, 3 Dec |
 | Example photo per shot (taken by Brent) to show what "good" looks like | Setup chat, 11 Dec |
-| Ghost overlay: faded "before" photo over the live camera to line up the "after" shot | Setup chat, 11 Dec |
 | File name builder: choose which parts appear and in what order | Setup chat, 11 Dec |
 | Repeat blocks in guides (one stage per drop, set the count at test start) | Setup chat, 11 Dec |
 | Report-ready PDF photo sheet per test, with captions and notes | 3 Dec |
@@ -18,3 +17,5 @@
 | One-tap names in "No guide" mode too (tap a quick-pick name to save) | Redesign R1, 12 Dec |
 | On the last shot, Skip and the small Review button both say Review: drop one | Redesign R1, 12 Dec |
 | Retake from the saved bar for a guided shot (asks first, then goes back to that shot) | Redesign R1, 12 Dec |
+| Send to Drive with a Google sign-in: one tap for a whole test, keeps sample folders (needs a Google Cloud project) | W1, 12 Dec |
+| Bring a test back into the app from its backup folder (after a cleared browser) | W1, 12 Dec |

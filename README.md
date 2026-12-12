@@ -20,12 +20,14 @@ walks you through each shot. Every photo is named and grouped by the test ID.
 - Automatic file names. An extra photo of the same shot gets `_2`, `_3`.
 - Review screen: thumbnails grouped by sample and stage, defects marked with a red D number; tap one for its file name, details, note, Name and note, and Delete. Missing shots are listed with a **Take them** button. Save to a folder and Zip stay at the bottom; Keep shooting, Finish and Delete these photos are under More.
 - Save to a folder (makes a folder named after the test ID) or download one zip per test ID.
+- Backup folder (Setup): pick a folder once and every photo is copied there as soon as it is taken, in the same folders as Save to a folder, with the photo log. A cleared browser cannot lose a test. Deleting one photo (always after a question) removes its copy too; deleting a whole test from the app leaves the copies.
+- Send to Drive (Review): opens the phone's share menu with the test's photos and photo log, in parts of up to 10 files (Chrome's limit), so you can save them to a Google Drive folder.
 - A photo log (`TESTID_photo-log.csv`) is saved with the photos. Notes go in the log, never onto the photo. Text that Excel would read as a formula (starting with `=`, `+`, `-` or `@`) gets an apostrophe in front, so it shows as typed.
 - Works with no signal after the first visit, and can be added to the home screen.
 
 ## Privacy
 
-- Photos stay on the phone, in the browser's own storage, until you save them to a folder or zip.
+- Photos stay on the phone, in the browser's own storage and in the backup folder if you pick one, until you save them to a folder or zip or send them through the share menu. The app itself uploads nothing: Send to Drive hands the files to the phone's share menu, and Drive uploads them only after you pick it there.
 - The app makes no network calls except loading its own files. Nothing is uploaded. The page also tells the browser
   to block any call to another site (a content security policy), so this does not rest on the code alone.
 - Photos are never changed. Phone camera photos are stored byte for byte, so they keep whatever
@@ -38,7 +40,8 @@ The tests run in a desktop browser with a fake camera. These need the real phone
 (link in `docs/next-steps.md`):
 
 - Photo quality of Live view on a real phone camera.
-- Saving into a folder on Android. The tests only use a browser-private folder.
+- Saving into a folder on Android, including the backup folder and whether the phone keeps its permission. The tests only use a browser-private folder.
+- Send to Drive through the real share menu. The tests use a stand-in that records what it is given.
 - Phone camera mode on a real phone, and home-screen install.
 - Typing photo names with the phone keyboard.
 

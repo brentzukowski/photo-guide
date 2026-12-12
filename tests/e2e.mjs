@@ -103,9 +103,9 @@ try {
 
   // 1. one version number everywhere
   const swVersion = /const VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1];
-  check('version: page title shows 0.11.0', (await page.title()) === 'Photo Guide v0.11.0');
-  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.11.0' && swVersion === '0.11.0');
-  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.11.0');
+  check('version: page title shows 0.12.0', (await page.title()) === 'Photo Guide v0.12.0');
+  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.12.0' && swVersion === '0.12.0');
+  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.12.0');
 
   // 2. naming rules (expected names written by hand)
   const names = await page.evaluate(() => { const g = window.photoGuide; return [
@@ -233,8 +233,8 @@ try {
   check('zip: passes the standard unzip integrity test', unzipOk);
   const csv = z.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: header row as designed', csv[0] === '"test_id","sample_id","guide","stage_code","stage_name","shot_no","shot_name","extra_no","file_name","taken_local_time","camera","width_px","height_px","bytes","note","tool"');
-  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.11.0, created by Brent"')));
-  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.11.0, created by Brent"'), csv[5]);
+  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.12.0, created by Brent"')));
+  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.12.0, created by Brent"'), csv[5]);
 
   // 10. save to a folder. The picker itself cannot be driven by a script, so it is pointed at a
   //     private browser folder; everything after the picker is the real code.
@@ -364,8 +364,8 @@ try {
   const csv2 = z2.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('named photos: the log carries the X number, the name and the note', csv2.length === 3 &&
     csv2[1].startsWith('"N-9","","Named photos (no guide)","","","X01","Corner crush, left","1","N-9_X01_Corner-crush-left.jpg",') &&
-    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.11.0, created by Brent"') &&
-    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.11.0, created by Brent"'), csv2[1]);
+    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.12.0, created by Brent"') &&
+    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.12.0, created by Brent"'), csv2[1]);
   await finishAnyway(page);
   await page.waitForSelector('#v-home:not([hidden])');
 
@@ -712,7 +712,7 @@ try {
   check('zip: defect photos are byte-for-byte the originals', appDefects.every(n => z5.hashes['TEST-01042/' + n.slice(0, 14) + '/' + n] === sampleHash));
   const csv5 = z5.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: the defect row has D01, its name and its note', csv5[2].startsWith('"TEST-01042","TEST-01042-001","Defect demo","PRE","Before","D01","Crush","1","TEST-01042-001_PRE_D01_Crush.jpg",') &&
-    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.11.0, created by Brent"') && csv5.length === 8, csv5[2]);
+    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.12.0, created by Brent"') && csv5.length === 8, csv5[2]);
 
   await openPhoto(p3, 4); await p3.click('#psDelete');
   await p3.waitForSelector('#dlg:not([hidden])');
@@ -1073,7 +1073,7 @@ try {
   const fileOf = async (pg, click) => { const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click(click)]); const f = path.join(OUT, dl.suggestedFilename()); await dl.saveAs(f); return { name: dl.suggestedFilename(), text: fs.readFileSync(f, 'utf8') }; };
   const all = await fileOf(p6, '#gShareAll');
   // Written by hand: heading, then each guide's marker and its lines; the old guide (no format) is marked OLD.
-  const allText = 'Photo Guide guides file. Made with Photo Guide v0.11.0 on 2026-12-12 09:30. Created by Brent.\r\n' +
+  const allText = 'Photo Guide guides file. Made with Photo Guide v0.12.0 on 2026-12-12 09:30. Created by Brent.\r\n' +
     'To use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n' +
     '=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n\r\n' +
     '=== GUIDE, OLD: Old guide\r\n# Label\r\nFront\r\n* Top\r\n';
@@ -1083,7 +1083,7 @@ try {
   await p6.locator('#guideList .gitem', { hasText: 'Drop test' }).click(); await p6.waitForSelector('#v-guides:not([hidden])');
   const one = await fileOf(p6, '#gShare');
   check('share: one guide from the editor, named after the guide', one.name === 'guide_Drop-test.txt' &&
-    one.text === 'Photo Guide guides file. Made with Photo Guide v0.11.0 on 2026-12-12 09:30. Created by Brent.\r\nTo use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n', JSON.stringify(one));
+    one.text === 'Photo Guide guides file. Made with Photo Guide v0.12.0 on 2026-12-12 09:30. Created by Brent.\r\nTo use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n', JSON.stringify(one));
   await p6.fill('#gSteps', '# PRE Before\nFront');
   let dlNow = false; p6.once('download', () => { dlNow = true; });
   await p6.click('#gShare'); await p6.waitForTimeout(300);
@@ -1253,7 +1253,7 @@ try {
   check('photo log: =SUM(A1) and +Guide F get an apostrophe; test ID, numbers and file name unchanged',
     z8.bad === null && same(z8.names, ['F-1/F-1_01_SUMA1.jpg', 'F-1/F-1_photo-log.csv']) &&
     csv8[1].startsWith('"F-1","","\'+Guide F","","","1","\'=SUM(A1)","1","F-1_01_SUMA1.jpg",') &&
-    csv8[1].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.11.0, created by Brent"'), csv8[1]);
+    csv8[1].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.12.0, created by Brent"'), csv8[1]);
 
   // A10. a photo renamed after a folder save: saving again says the old file was left in the folder
   await p8.evaluate(() => { window.showDirectoryPicker = async () => navigator.storage.getDirectory(); });
@@ -1321,6 +1321,172 @@ try {
   check('2,000 photos: a 100-photo test opens in review in under 5 seconds', revMs < 5000, revMs + ' ms');
   await ctx9.close();
 
+  // ======== v0.12.0: backup folder (D39) and Send to Drive (D40). Fresh browser storage. Expected values written by hand.
+  // The "picked folder" is a browser-private folder named PG-Backup; the share menu is a stand-in that records what it gets.
+  const ctx10 = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, permissions: ['camera'] });
+  await ctx10.addInitScript(() => {
+    window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('PG-Backup', { create: true });
+    window.__shared = []; window.__abortNext = false;
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: d => !!(d && d.files && d.files.length) });
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async d => {
+      if (window.__abortNext) { window.__abortNext = false; throw new DOMException('closed', 'AbortError'); }
+      window.__shared.push(d.files.map(f => f.name + ' ' + f.type));
+    } });
+    // Stand-in for the phone dropping the folder permission: set localStorage pg-test-perm to 'prompt'.
+    const q = FileSystemHandle.prototype.queryPermission;
+    FileSystemHandle.prototype.queryPermission = function (o) { return localStorage.getItem('pg-test-perm') || (q ? q.call(this, o) : 'granted'); };
+    FileSystemHandle.prototype.requestPermission = async function () { localStorage.removeItem('pg-test-perm'); return 'granted'; };
+  });
+  const p10 = await ctx10.newPage();
+  p10.on('pageerror', e => problems.push('pageerror (10): ' + e.message));
+  p10.on('console', m => { if (m.type() === 'error') problems.push('console (10): ' + m.text()); });
+  const t10 = sel => p10.locator(sel).innerText();
+  const home10 = async () => { await p10.evaluate(() => { location.hash = ''; }); await p10.waitForSelector('#v-home:not([hidden])'); };
+  const file10 = name => p10.waitForFunction(n => document.getElementById('fileName').textContent === n, name);
+  const pick10 = async name => { await p10.waitForSelector('#namer:not([hidden])'); await p10.locator('#namerPicks .pick', { hasText: name }).click(); await p10.waitForSelector('#namer', { state: 'hidden' }); };
+  // Every file in PG-Backup as "path size", sorted.
+  const folder10 = () => p10.evaluate(async () => {
+    const out = [];
+    async function walk(d, pre) { for await (const [n, h] of d.entries()) { if (h.kind === 'directory') await walk(h, pre + n + '/'); else out.push(pre + n + ' ' + (await h.getFile()).size); } }
+    try { await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle('PG-Backup'), ''); } catch (e) { return null; }
+    return out.sort();
+  });
+  const readBk = pathStr => p10.evaluate(async ps => {
+    let d = await (await navigator.storage.getDirectory()).getDirectoryHandle('PG-Backup'); const parts = ps.split('/');
+    for (const n of parts.slice(0, -1)) d = await d.getDirectoryHandle(n);
+    const f = await (await d.getFileHandle(parts[parts.length - 1])).getFile();
+    return { text: await f.text(), bytes: Array.from(new Uint8Array(await f.arrayBuffer())) };
+  }, pathStr);
+  const idle10 = () => p10.evaluate(async () => { await new Promise(r => setTimeout(r, 50)); });
+  const waitFolder = async (pred, label) => { for (let i = 0; i < 100; i++) { const f = await folder10(); if (f && pred(f)) return f; await p10.waitForTimeout(100); } check('backup: waited for ' + label, false, JSON.stringify(await folder10())); return await folder10(); };
+  const reload10 = async () => { await p10.evaluate(() => { location.hash = ''; }); await p10.reload(); await p10.waitForSelector('#v-home:not([hidden])'); };
+  const SZ = fs.statSync(samplePath).size;
+  const gB10 = { id: 'gB', name: 'Guide B', steps: ['# PRE Before', 'Front', 'Back'], format: 2 };
+  const gA10 = { id: 'gA', name: 'Guide A', steps: ['Front', 'Back', 'Top'] };
+  await p10.goto(BASE); await p10.waitForSelector('#v-home:not([hidden])');
+  await p10.evaluate(l => { localStorage.setItem('pg.guides.v1', JSON.stringify(l)); localStorage.setItem('pg.mode.v1', JSON.stringify('app')); }, [gA10, gB10]);
+  await reload10();
+  check('backup: home shows a one-line tip while there is no backup folder', (await t10('#bkHint')) === 'Tip: pick a backup folder in Setup, and every photo is also copied to the phone as you take it.' && await p10.locator('#bkNotice').isHidden());
+
+  // A photo taken before any folder is picked: stored in the app only.
+  await openNew(p10); await p10.fill('#testId', 'BK-1'); await p10.selectOption('#guideSel', 'gB'); await p10.click('#startBtn'); await file10('BK-1_PRE_01_Front.jpg');
+  await p10.setInputFiles('#fileCam', samplePath); await file10('BK-1_PRE_02_Back.jpg');
+  check('backup: with no folder the saved bar says nothing about backup', (await p10.locator('#lastBk').textContent()) === '');
+  await home10(); await p10.click('#setupBtn'); await p10.waitForSelector('#v-setup:not([hidden])');
+  check('backup: Setup says Off before a folder is picked', (await t10('#bkState')) === 'Off. Photos are kept in this app only until you save them.' && (await t10('#bkPick')) === 'Pick a backup folder' && await p10.locator('#bkStop').isHidden());
+  await p10.click('#bkPick'); await p10.waitForFunction(() => document.getElementById('bkStatus').textContent.startsWith('Backup folder set'));
+  check('backup: picking a folder says so and copies the photo already in the app', (await t10('#bkStatus')) === 'Backup folder set: PG-Backup. Photos already in this app were copied there too.' && (await t10('#bkState')) === 'On: every photo is copied to PG-Backup.');
+  let f10 = await waitFolder(f => f.length === 2, 'first copy');
+  check('backup: the folder has the test folder with the photo and the photo log', f10[0] === 'BK-1/BK-1_PRE_01_Front.jpg ' + SZ && f10[1].startsWith('BK-1/BK-1_photo-log.csv '), JSON.stringify(f10));
+  check('backup: the copy is byte for byte the photo taken', sha(Buffer.from((await readBk('BK-1/BK-1_PRE_01_Front.jpg')).bytes)) === sampleHash);
+
+  // Photos taken with the folder on are copied as they are stored.
+  await home10(); await p10.locator('#openList .keep').first().click(); await file10('BK-1_PRE_02_Back.jpg');
+  await p10.setInputFiles('#fileCam', samplePath); await p10.waitForSelector('#v-review:not([hidden])');
+  await p10.click('#revBack'); await p10.waitForSelector('#v-shoot:not([hidden])');
+  await p10.setInputFiles('#fileDefect', samplePath); await p10.waitForSelector('#namer:not([hidden])');
+  f10 = await waitFolder(f => f.includes('BK-1/BK-1_PRE_D01_Defect.jpg ' + SZ), 'defect copy before naming');
+  check('backup: a defect is copied at once, before it has a name', f10.includes('BK-1/BK-1_PRE_D01_Defect.jpg ' + SZ) && f10.includes('BK-1/BK-1_PRE_02_Back.jpg ' + SZ), JSON.stringify(f10));
+  await pick10('Tear');
+  f10 = await waitFolder(f => f.includes('BK-1/BK-1_PRE_D01_Tear.jpg ' + SZ), 'renamed defect copy');
+  check('backup: naming the defect leaves one copy, under the new name', same(f10.filter(x => x.includes('.jpg')), ['BK-1/BK-1_PRE_01_Front.jpg ' + SZ, 'BK-1/BK-1_PRE_02_Back.jpg ' + SZ, 'BK-1/BK-1_PRE_D01_Tear.jpg ' + SZ]), JSON.stringify(f10));
+  await p10.waitForFunction(() => document.getElementById('lastBk').textContent === 'Copied to PG-Backup');
+  check('backup: the saved bar says the photo was copied', (await p10.locator('#lastBk').textContent()) === 'Copied to PG-Backup');
+  const log10 = (await readBk('BK-1/BK-1_photo-log.csv')).text.replace(/^﻿/, '').trim().split('\r\n');
+  check('backup: the photo log in the folder lists the 3 photos as they are named now', log10.length === 4 && log10[3].includes('"BK-1_PRE_D01_Tear.jpg"') && log10[3].startsWith('"BK-1","","Guide B","PRE","Before","D01","Tear","1",'), JSON.stringify(log10));
+
+  // Deleting one photo asks first and says its copy goes too.
+  await p10.click('#reviewBtn'); await p10.waitForSelector('#v-review:not([hidden])');
+  await p10.waitForFunction(() => document.getElementById('revBk').textContent.startsWith('Backup folder: 3 of'));
+  check('backup: review says how many photos are copied', (await t10('#revBk')) === 'Backup folder: 3 of 3 photos copied to PG-Backup/BK-1.');
+  await openPhoto(p10, 2); await p10.click('#psDelete'); await p10.waitForSelector('#dlg:not([hidden])');
+  check('backup: deleting a photo says its copy goes too', (await t10('#dlgMsg')) === 'Delete BK-1_PRE_D01_Tear.jpg from this app? Its copy in the backup folder goes too.', await t10('#dlgMsg'));
+  await p10.click('#dlgOk');
+  f10 = await waitFolder(f => !f.some(x => x.includes('D01')), 'deleted copy');
+  check('backup: the deleted photo\'s copy is gone, the others stay', same(f10.filter(x => x.includes('.jpg')), ['BK-1/BK-1_PRE_01_Front.jpg ' + SZ, 'BK-1/BK-1_PRE_02_Back.jpg ' + SZ]), JSON.stringify(f10));
+
+  // A different file with the same name is never overwritten.
+  await p10.evaluate(async () => {
+    const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('PG-Backup')).getDirectoryHandle('BK-2', { create: true });
+    const w = await (await d.getFileHandle('BK-2_01_Front.jpg', { create: true })).createWritable(); await w.write('hand-made file'); await w.close();
+  });
+  await home10(); await openNew(p10); await p10.fill('#testId', 'BK-2'); await p10.selectOption('#guideSel', 'gA'); await p10.click('#startBtn'); await file10('BK-2_01_Front.jpg');
+  await p10.setInputFiles('#fileCam', samplePath); await file10('BK-2_02_Back.jpg');
+  await p10.waitForFunction(() => document.getElementById('lastBk').textContent.startsWith('Not copied'));
+  check('backup: a name clash is not overwritten and the saved bar says so', (await p10.locator('#lastBk').textContent()) === 'Not copied: a different file has this name in PG-Backup' && (await readBk('BK-2/BK-2_01_Front.jpg')).text === 'hand-made file');
+  await p10.click('#reviewBtn'); await p10.waitForSelector('#v-review:not([hidden])');
+  check('backup: review explains the clash', (await t10('#revBk')) === 'Backup folder: 0 of 1 photo copied to PG-Backup/BK-2. 1 photo was not copied, because a different file with the same name is already there. Save to a folder asks before replacing it.', await t10('#revBk'));
+
+  // After a reload the folder is remembered; the photo database is the same as before (rule 12).
+  await reload10();
+  const dbs10 = await p10.evaluate(async () => (await indexedDB.databases()).map(d => d.name + ' v' + d.version).sort());
+  check('backup: photo database unchanged (photo-guide v1); the folder lives in its own small database', same(dbs10, ['photo-guide v1', 'photo-guide-backup v1']), JSON.stringify(dbs10));
+  const keys10 = await p10.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('pg.')).sort());
+  const knownKeys = ['pg.guides.v1', 'pg.session.v1', 'pg.open.v1', 'pg.mode.v1', 'pg.lastGuide.v1', 'pg.defects.v1', 'pg.guides.aside.v1'];   // the keys of v0.11.0
+  check('backup: no new settings keys (only the ones v0.11.0 already had)', keys10.length > 0 && keys10.every(k => knownKeys.includes(k)), JSON.stringify(keys10));
+  await p10.click('#setupBtn'); await p10.waitForSelector('#v-setup:not([hidden])');
+  await p10.waitForFunction(() => document.getElementById('bkState').textContent.startsWith('On'));
+  check('backup: after a reload Setup still says On', (await t10('#bkState')) === 'On: every photo is copied to PG-Backup.');
+
+  // The phone drops the folder permission: photos are still stored, home says paused, one tap turns it back on.
+  await p10.evaluate(() => localStorage.setItem('pg-test-perm', 'prompt'));
+  await reload10();
+  await p10.waitForSelector('#bkNotice:not([hidden])');
+  check('backup: paused notice on home', (await t10('#bkNoticeText')) === 'Backup to PG-Backup is paused: the phone needs your OK again. New photos are still stored in this app.');
+  await p10.locator('#openList .keep').first().click(); await file10('BK-2_02_Back.jpg');
+  await p10.setInputFiles('#fileCam', samplePath); await file10('BK-2_03_Top.jpg');
+  check('backup: while paused the photo is stored and the bar says not copied yet', (await p10.locator('#lastBk').textContent()) === 'Backup paused: not copied yet');
+  await home10(); await p10.click('#bkResume');
+  f10 = await waitFolder(f => f.includes('BK-2/BK-2_02_Back.jpg ' + SZ), 'copy after turning back on');
+  check('backup: Turn back on copies what was missed', f10.includes('BK-2/BK-2_02_Back.jpg ' + SZ) && await p10.locator('#bkNotice').isHidden(), JSON.stringify(f10));
+
+  // Deleting a whole test from the app leaves its copies in the folder.
+  await p10.locator('#openList .keep').first().click(); await p10.waitForSelector('#v-shoot:not([hidden])');
+  await p10.click('#reviewBtn'); await p10.waitForSelector('#v-review:not([hidden])');
+  await revMore(p10); await p10.click('#deleteTest'); await p10.waitForSelector('#dlg:not([hidden])'); await p10.click('#dlgOk'); await p10.waitForSelector('#v-home:not([hidden])');
+  await idle10(); f10 = await folder10();
+  check('backup: deleting the whole test from the app leaves its copies', f10.includes('BK-2/BK-2_02_Back.jpg ' + SZ) && f10.includes('BK-2/BK-2_01_Front.jpg 14'), JSON.stringify(f10));
+
+  // Stop asks first and leaves the copies.
+  await p10.click('#setupBtn'); await p10.waitForSelector('#v-setup:not([hidden])');
+  await p10.click('#bkStop'); await p10.waitForSelector('#dlg:not([hidden])');
+  check('backup: Stop asks first', (await t10('#dlgMsg')) === 'Stop copying photos to PG-Backup? The copies already there stay.');
+  await p10.click('#dlgOk'); await p10.waitForFunction(() => document.getElementById('bkState').textContent.startsWith('Off'));
+  check('backup: after Stop the copies are still there', same(await folder10(), f10));
+
+  // Send to Drive: 14 synthetic photos + the photo log = 15 files = 2 parts (10, then 5). Log first.
+  await p10.evaluate(async () => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open('photo-guide'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    await new Promise((res, rej) => {
+      const t = db.transaction('photos', 'readwrite'), s = t.objectStore('photos');
+      for (let i = 1; i <= 14; i++) {
+        const blob = new Blob([new Uint8Array(1000 + i)], { type: 'image/jpeg' });   // stand-in bytes, not a real photo
+        s.add({ testId: 'DR-1', guideName: 'Synthetic', stepNo: i, stepName: 'Shot ' + i, shot: 1, fileName: 'DR-1_' + String(i).padStart(2, '0') + '_Shot-' + i + '.jpg',
+          blob, thumb: blob, takenAt: 1765500000000 + i * 1000, mode: 'camera-app', width: 1600, height: 1200, bytes: blob.size });
+      }
+      t.oncomplete = res; t.onerror = () => rej(t.error);
+    });
+    db.close();
+  });
+  await reload10();
+  await p10.locator('#testList li button', { hasText: 'DR-1' }).click(); await p10.waitForSelector('#v-review:not([hidden])');
+  check('drive: button and note say 2 parts', (await t10('#sendDrive')) === 'Send to Drive' && (await t10('#driveNote')) === 'Send to Drive opens the share menu: pick Drive, then a folder named DR-1. The phone sends up to 10 files at a time, so this test goes in 2 parts, one tap each; pick the same folder each time. File names already carry the test ID and sample, so one Drive folder keeps them in order.', await t10('#driveNote'));
+  await p10.evaluate(() => { window.__abortNext = true; });
+  await p10.click('#sendDrive');
+  check('drive: closing the share menu sends nothing and says so', (await t10('#revStatus')) === 'Part 1 was not sent. Tap to try it again.' && (await p10.evaluate(() => window.__shared.length)) === 0);
+  await p10.click('#sendDrive'); await p10.waitForFunction(() => window.__shared.length === 1);
+  const sh1 = await p10.evaluate(() => window.__shared[0]);
+  const want1 = ['DR-1_photo-log.csv text/csv'].concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => 'DR-1_0' + i + '_Shot-' + i + '.jpg image/jpeg'));
+  check('drive: part 1 is the photo log then photos 1 to 9', same(sh1, want1), JSON.stringify(sh1));
+  check('drive: after part 1 the button says Send part 2 of 2', (await t10('#sendDrive')) === 'Send part 2 of 2' && (await t10('#revStatus')) === 'Part 1 of 2 handed to the share menu. Tap Send part 2 of 2 for the rest.', await t10('#revStatus'));
+  await p10.click('#sendDrive'); await p10.waitForFunction(() => window.__shared.length === 2);
+  const sh2 = await p10.evaluate(() => window.__shared[1]);
+  check('drive: part 2 is photos 10 to 14', same(sh2, [10, 11, 12, 13, 14].map(i => 'DR-1_' + i + '_Shot-' + i + '.jpg image/jpeg')), JSON.stringify(sh2));
+  check('drive: done message and the button starts over', (await t10('#revStatus')) === 'All 2 parts handed to the share menu: 14 photos and the photo log.' && (await t10('#sendDrive')) === 'Send to Drive', await t10('#revStatus'));
+  await shot('40-review-send-to-drive');
+  await p10.click('#setupBtn').catch(() => {});
+  await ctx10.close();
+
   // 14. works with no signal after the first visit
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload(); await page.waitForSelector('#v-home:not([hidden])');
@@ -1336,7 +1502,7 @@ try {
   slowMs = 0;
   server.closeAllConnections(); server.close(); await new Promise(r => setTimeout(r, 200));
   let offlineOk = false;
-  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.11.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
+  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.12.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
   check('offline: the app and saved tests open with the web server switched off', offlineOk);
 
   check('no script errors during the whole run', problems.length === 0, problems.join(' || '));
