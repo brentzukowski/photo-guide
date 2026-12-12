@@ -7,7 +7,7 @@
 <!-- The browser itself blocks any call to another site: this page may only load its own files, and show photos
      made on the phone (blob:). Inline script and style are this one file's own code (audit S4). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Photo Guide v0.11.0</title>
+<title>Photo Guide v0.12.0</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
@@ -150,6 +150,12 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 .psnote{margin-top:.4rem;overflow-wrap:anywhere}
 .notice{border:1.5px solid var(--blade);border-radius:10px;padding:.9rem 1rem;margin-bottom:1.25rem}
 .notice .actions{margin-top:.75rem}
+.notice.bk{display:flex;align-items:center;gap:.8rem;padding:.6rem .6rem .6rem 1rem}
+.notice.bk p{flex:1;min-width:0;font-size:.92rem;font-weight:600;overflow-wrap:anywhere}
+.notice.bk .btn{flex:none;min-height:48px;padding-inline:.9rem}
+.bkline{display:block;font-size:.8rem;color:var(--fg-soft)}
+.bkline:empty{display:none}
+.dock .btn.drive{width:100%;min-height:52px;border-radius:14px;font-weight:700;margin-bottom:.5rem}
 .status{min-height:1.4em;margin-top:.9rem;font-weight:600;overflow-wrap:anywhere}
 .status.bad{color:#ffd9cf}
 .empty{color:var(--fg-soft)}
@@ -330,6 +336,11 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
     </div>
   </header>
 
+  <div class="notice bk" id="bkNotice" role="status" hidden>
+    <p id="bkNoticeText"></p>
+    <button type="button" class="btn primary" id="bkResume">Turn back on</button>
+  </div>
+
   <div id="openTests" hidden>
     <h2 class="first">Open tests</h2>
     <ul class="open" id="openList"></ul>
@@ -339,6 +350,7 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
   <ul class="tests" id="testList"></ul>
   <p class="empty" id="noTests">No finished tests yet. Tap New test to start one; its photos are kept under the test ID.</p>
   <p class="status" id="homeStatus" role="status"></p>
+  <p class="hint" id="bkHint" hidden></p>
 
   <div class="dock">
     <button type="button" class="btn primary newbtn" id="newBtn">
@@ -395,7 +407,7 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
   <p class="shoot-msg" id="shootMsg" role="alert"></p>
   <div class="last" id="lastBar" role="status" hidden>
     <img id="lastImg" alt="">
-    <p><strong id="lastTitle"></strong><span class="fname" id="lastFile"></span></p>
+    <p><strong id="lastTitle"></strong><span class="fname" id="lastFile"></span><span class="bkline" id="lastBk"></span></p>
     <button type="button" class="btn" id="lastEdit" aria-label="Change the name or add a note">Edit</button>
     <button type="button" class="btn" id="lastMore" aria-label="Another photo of this defect">+ Photo</button>
   </div>
@@ -439,8 +451,11 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
   </div>
   <div id="photoList"></div>
   <p class="hint" id="folderNote"></p>
+  <p class="hint" id="revBk" hidden></p>
+  <p class="hint" id="driveNote" hidden></p>
   <div class="dock">
     <p class="status" id="revStatus" role="status"></p>
+    <button type="button" class="btn drive" id="sendDrive" hidden>Send to Drive</button>
     <div class="dock-row">
       <button type="button" class="btn primary" id="saveFolder">Save to a folder</button>
       <button type="button" class="btn" id="saveZip">Zip</button>
@@ -496,6 +511,17 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
       </div>
     </fieldset>
     <p class="hint" id="modeNote"></p>
+  </div>
+
+  <h2>Backup folder</h2>
+  <div class="tag">
+    <p id="bkState"></p>
+    <div class="actions">
+      <button type="button" class="btn primary" id="bkPick">Pick a backup folder</button>
+      <button type="button" class="btn" id="bkStop" hidden>Stop</button>
+    </div>
+    <p class="hint" id="bkHelp">Every photo is copied into this folder as soon as it is stored, in a folder named after the test ID (one per sample inside it), with the photo log. If this browser's storage is ever cleared, the copies stay. Nothing is sent anywhere. On Android, make a new folder in the picker (for example in Documents), because Downloads itself cannot be picked.</p>
+    <p class="status" id="bkStatus" role="status"></p>
   </div>
 
   <h2>Photo guides</h2>
@@ -656,7 +682,7 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 (() => {
 'use strict';
 
-const VERSION = '0.11.0';
+const VERSION = '0.12.0';
 // Only used when a live-view video frame is saved because the browser gave no full photo.
 const JPEG_QUALITY = 0.92;
 const MAX_STEPS = 99;      // shots in a guide with no stages, or in one stage (2-digit shot number)
@@ -1177,6 +1203,7 @@ async function renderHome() {
     li.appendChild(b); ul.appendChild(li);
   }
   $('noTests').hidden = fin.length > 0;
+  bkShow();
   if (DB.mem) $('homeStatus').textContent = 'This browser is not keeping photos between visits. Save each test to a folder or zip before you close the page.';
 }
 // New test: the start form, on its own screen so the home screen stays a short list.
@@ -1478,6 +1505,7 @@ function renderLast() {
   $('lastEdit').hidden = !(d || rec.freeNo);
   // Another photo of this defect: only for a defect of the open test, and not while one is already being added to.
   $('lastMore').hidden = !(d && session && !session.free && session.testId === rec.testId && session.addTo !== rec.id);
+  bkShow();
 }
 // A short buzz when a photo is stored, where the phone supports it. Nothing is sent anywhere.
 function buzz() { try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) { /* no vibration on this device */ } }
@@ -1490,6 +1518,7 @@ function setBusy(b) {
 }
 function afterSave(rec, sess) {
   buzz();
+  BK.sync(sess.testId);   // the copy to the backup folder follows; the photo is already stored
   if (sess !== session || $('v-shoot').hidden) {
     // The shooting screen was left while the photo was being stored. It is kept; a guided shot still moves the
     // guide on, as it would have on the shooting screen. Nothing else opens.
@@ -1627,9 +1656,10 @@ $('skipBtn').addEventListener('click', () => {
 $('retakeBtn').addEventListener('click', async () => {
   const list = stepPhotos(); if (!list.length) return;
   const last = list[list.length - 1];
-  if (!await ask('Delete ' + last.fileName + ' so you can take it again?', 'Delete photo')) return;
+  if (!await ask('Delete ' + last.fileName + ' so you can take it again?' + BK.note(last), 'Delete photo')) return;
   await DB.del(last.id);
   photos = photos.filter(p => p.id !== last.id);
+  BK.sync(last.testId);
   renderShoot(true);
 });
 $('reviewBtn').addEventListener('click', () => { review.testId = session.testId; go('review'); });
@@ -1842,6 +1872,7 @@ async function saveNamerNow(more) {
     const listed = n => defects.names.includes(n);
     useDefectName(listed(name) ? name : DEFECT_DEFAULT, listed(before.stepName) ? before.stepName : DEFECT_DEFAULT);
   }
+  if (name !== before.stepName) BK.sync(rec.testId);   // the backup copy takes the new name
   if (more && session) { session.addTo = rec.id; saveSession(); }
   const fresh = namerFresh;
   await closeNamer();
@@ -1854,9 +1885,10 @@ $('namerAddNote').addEventListener('click', () => { setQuick(false); $('namerNot
 $('namerSkip').addEventListener('click', () => saveNamer(false));
 $('namerDelete').addEventListener('click', async () => {
   const rec = namerRec; if (!rec) return;
-  if (!await ask('Delete ' + rec.fileName + ' from this app?', 'Delete photo')) return;
+  if (!await ask('Delete ' + rec.fileName + ' from this app?' + BK.note(rec), 'Delete photo')) return;
   await DB.del(rec.id);
   photos = photos.filter(p => p.id !== rec.id);
+  BK.sync(rec.testId);
   await uncountIfLast(rec);
   await closeNamer();
 });
@@ -1899,6 +1931,7 @@ async function renderReview() {
   $('folderNote').textContent = folderOK ? 'Save to a folder makes a folder named ' + id + ' inside the one you pick' + subs : 'This browser cannot save straight into a folder here. Zip gives you one file named ' + id + '.zip' + subs;
   $('keepShooting').hidden = !open; $('finishTest').hidden = !open;
   $('deleteTest').disabled = !list.length;
+  bkShow(); driveShow();
 
   // One group per sample and stage, in the order of the list (sample, then stage, then shot).
   const box = $('photoList'); box.textContent = '';
@@ -1957,9 +1990,10 @@ $('psClose').addEventListener('click', () => { $('photoSheet').hidden = true; ps
 $('psName').addEventListener('click', () => { const p = psRec; $('photoSheet').hidden = true; psRec = null; if (p) openNamer(p, false); });
 $('psDelete').addEventListener('click', async () => {
   const p = psRec; if (!p) return;
-  if (!await ask('Delete ' + p.fileName + ' from this app?', 'Delete photo')) return;
+  if (!await ask('Delete ' + p.fileName + ' from this app?' + BK.note(p), 'Delete photo')) return;
   $('photoSheet').hidden = true; psRec = null;
   await DB.del(p.id);
+  BK.sync(p.testId);
   await uncountIfLast(p);
   setStatus(''); renderReview();
 });
@@ -2111,12 +2145,268 @@ $('deleteTest').addEventListener('click', async () => {
   if (!n) return;
   if (!await ask('Delete all ' + plural(n, 'photo', 'photos') + ' for ' + id + ' from this app? Files you already saved to a folder or zip are not touched.', 'Delete photos')) return;
   for (const p of review.list) await DB.del(p.id);
+  BK.forgetTest(id);   // copies in the backup folder stay
   uncountTest(review.list);
   if (session && session.testId === id) { session = null; saveSession(); photos = []; }
   if (others.some(x => x.testId === id)) { others = others.filter(x => x.testId !== id); saveOthers(); }
   setStatus('');
   $('homeStatus').textContent = 'The photos for ' + id + ' were deleted from this app.';
   go('');
+});
+
+// ---------- backup folder (v0.12.0, D39): a copy of each photo goes into a folder on the phone as soon as it is
+// stored, so a cleared browser or a lost app cannot lose a test. The photo is always stored in the app first (rule 10);
+// the copy follows. The folder handle and the list of copies live in their own small database, so the photo database
+// and every stored key are unchanged (rule 12).
+const BK = {
+  db: null, dir: null, state: 'off',   // off | on | paused (permission needs a tap) | error
+  done: new Map(),                     // photo id -> { path, bytes, testId } of the copy this app wrote
+  clash: new Map(),                    // photo id -> path, where a different file of that name is already there
+  err: '', queue: Promise.resolve(), ready: null,
+  open() {
+    if (!this.ready) this.ready = new Promise(res => {
+      let r;
+      try { r = indexedDB.open('photo-guide-backup', 1); } catch (e) { res(); return; }
+      r.onupgradeneeded = () => { r.result.createObjectStore('cfg'); r.result.createObjectStore('done'); };
+      r.onsuccess = () => { this.db = r.result; res(); };
+      r.onerror = r.onblocked = () => res();
+    });
+    return this.ready;
+  },
+  req(name, mode, fn) {
+    return new Promise((res, rej) => {
+      const t = this.db.transaction(name, mode); let out;
+      const r = fn(t.objectStore(name)); r.onsuccess = () => { out = r.result; };
+      t.oncomplete = () => res(out); t.onerror = t.onabort = () => rej(t.error || new Error('backup list not stored'));
+    });
+  },
+  async init() {
+    await this.open();
+    if (!this.db || !folderOK) return;
+    try {
+      this.dir = (await this.req('cfg', 'readonly', s => s.get('dir'))) || null;
+      const keys = await this.req('done', 'readonly', s => s.getAllKeys()), vals = await this.req('done', 'readonly', s => s.getAll());
+      keys.forEach((k, i) => this.done.set(k, vals[i]));
+    } catch (e) { this.dir = null; }
+    await this.check();
+    if (this.state === 'on') this.syncAll();
+    bkShow();
+  },
+  async check() {
+    if (!this.dir) { this.state = 'off'; return; }
+    let p = 'granted';
+    try { if (this.dir.queryPermission) p = await this.dir.queryPermission({ mode: 'readwrite' }); } catch (e) { p = 'prompt'; }
+    this.state = p === 'granted' ? 'on' : 'paused';
+  },
+  // A new folder: the list of copies starts again, because the old copies are in the old folder (and stay there).
+  async use(dir) {
+    await this.open();
+    if (!this.db) throw new Error('This browser cannot keep the backup folder.');
+    await this.req('cfg', 'readwrite', s => s.put(dir, 'dir'));
+    await this.req('done', 'readwrite', s => s.clear());
+    this.dir = dir; this.done.clear(); this.clash.clear(); this.err = ''; this.state = 'on';
+    return this.syncAll();
+  },
+  async stop() {
+    await this.open();
+    if (this.db) { await this.req('cfg', 'readwrite', s => s.delete('dir')); await this.req('done', 'readwrite', s => s.clear()); }
+    this.dir = null; this.done.clear(); this.clash.clear(); this.err = ''; this.state = 'off';
+  },
+  // Must run from a tap: the browser asks "Allow" again after it dropped the folder permission.
+  async resume() {
+    if (!this.dir) return false;
+    let p = 'denied';
+    try { p = await this.dir.requestPermission({ mode: 'readwrite' }); } catch (e) { p = 'denied'; }
+    if (p !== 'granted') { this.state = 'paused'; return false; }
+    this.state = 'on'; this.err = '';
+    await this.syncAll();
+    return true;
+  },
+  pathOf: p => [p.testId].concat(p.sampleId ? [p.sampleId] : [], [p.fileName]),
+  has(p) { const d = this.done.get(p.id); return !!d && d.path === this.pathOf(p).join('/'); },
+  // Copies every photo of every test that has no copy yet (for example after the page closed mid-copy).
+  syncAll() { return this.run(async () => { const ids = new Set((await DB.all()).map(p => p.testId)); for (const id of ids) await this.copyTest(id); }); },
+  sync(testId) { return this.run(() => this.copyTest(testId)); },
+  // Deleting a whole test from the app leaves its copies in the folder: that is what the backup is for.
+  forgetTest(testId) {
+    // Not skipped while paused: a later test with the same ID must never remove these copies.
+    this.queue = this.queue.then(async () => {
+      if (!this.db) return;
+      for (const [id, d] of [...this.done]) if (d.testId === testId) { this.done.delete(id); if (this.db) await this.req('done', 'readwrite', s => s.delete(id)); }
+      for (const id of [...this.clash.keys()]) if (!this.done.has(id)) this.clash.delete(id);
+    }).catch(() => {}).finally(bkShow);
+    return this.queue;
+  },
+  run(job) {
+    this.queue = this.queue.then(async () => {
+      if (this.state !== 'on') return;
+      try { await job(); }
+      catch (e) {
+        if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) this.state = 'paused';
+        else { this.state = 'error'; this.err = (e && e.name) || 'error'; }
+      }
+    }).finally(bkShow);
+    return this.queue;
+  },
+  async dirFor(parts, create) {
+    let d = this.dir;
+    for (const n of parts.slice(0, -1)) d = await d.getDirectoryHandle(n, { create });
+    return d;
+  },
+  async copyTest(testId) {
+    const list = await DB.byTest(testId), live = new Set(list.map(p => p.id));
+    let changed = false;
+    for (const p of list) {
+      if (this.state !== 'on') return;
+      const parts = this.pathOf(p), path = parts.join('/'), old = this.done.get(p.id);
+      if (old && old.path === path) continue;
+      const d = await this.dirFor(parts, true), name = parts[parts.length - 1];
+      let there = null;
+      try { there = await (await d.getFileHandle(name)).getFile(); } catch (e) { if (e && e.name !== 'NotFoundError' && e.name !== 'TypeMismatchError') throw e; }
+      if (there && there.size !== p.bytes) { this.clash.set(p.id, path); continue; }   // never overwritten (rule 10)
+      if (!there) { const w = await (await d.getFileHandle(name, { create: true })).createWritable(); await w.write(p.blob); await w.close(); }
+      this.clash.delete(p.id);
+      const rec = { path, bytes: p.bytes, testId };
+      await this.req('done', 'readwrite', s => s.put(rec, p.id)); this.done.set(p.id, rec);
+      changed = true;
+      // Renamed in the app (a defect named after it was stored): the copy under the old name was this app's own,
+      // and the same photo is now in the folder under its new name, so the old copy goes.
+      if (old) await this.drop(old);
+    }
+    // A photo deleted in the app (always after a question that says so): its copy goes too.
+    for (const [id, d] of [...this.done]) if (d.testId === testId && !live.has(id)) {
+      await this.drop(d); this.done.delete(id); await this.req('done', 'readwrite', s => s.delete(id)); changed = true;
+    }
+    for (const id of [...this.clash.keys()]) if (!live.has(id)) this.clash.delete(id);
+    // The photo log is this app's own file: it is written again so it always lists the photos as they are now.
+    if (changed && list.length) {
+      const top = await this.dir.getDirectoryHandle(testId, { create: true });
+      const w = await (await top.getFileHandle(logName(testId), { create: true })).createWritable();
+      await w.write(csvBlob(list)); await w.close();
+    }
+  },
+  // Removes a copy this app wrote, only if it is still the same size (so a file put there by hand is never touched).
+  async drop(d) {
+    try {
+      const parts = d.path.split('/'), dir = await this.dirFor(parts, false), name = parts[parts.length - 1];
+      const f = await (await dir.getFileHandle(name)).getFile();
+      if (f.size === d.bytes) await dir.removeEntry(name);
+    } catch (e) { if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) throw e; /* already gone */ }
+  },
+  // For the delete questions: says when the photo's copy in the backup folder goes too.
+  note(p) { return this.dir && this.done.has(p.id) ? ' Its copy in the backup folder goes too.' : ''; }
+};
+const bkName = () => (BK.dir && BK.dir.name) || 'the backup folder';
+// Refreshes every place that shows the backup state; cheap, so it runs after each copy.
+function bkShow() {
+  const st = BK.state;
+  // Home: a notice when copies have stopped, a one-line tip while there is no backup folder.
+  const notice = st === 'paused' ? 'Backup to ' + bkName() + ' is paused: the phone needs your OK again. New photos are still stored in this app.'
+    : st === 'error' ? 'Backup to ' + bkName() + ' stopped (' + BK.err + '). New photos are still stored in this app. Turn it back on, or pick another folder in Setup.' : '';
+  $('bkNotice').hidden = !notice; $('bkNoticeText').textContent = notice;
+  $('bkHint').hidden = !(folderOK && st === 'off');
+  $('bkHint').textContent = 'Tip: pick a backup folder in Setup, and every photo is also copied to the phone as you take it.';
+  // Setup
+  $('bkState').textContent = !folderOK ? 'This browser cannot save into a folder on this phone, so there is no backup folder. Use Save to a folder or Zip in Review.'
+    : st === 'off' ? 'Off. Photos are kept in this app only until you save them.'
+    : st === 'on' ? 'On: every photo is copied to ' + bkName() + '.'
+    : st === 'paused' ? 'Paused: ' + bkName() + ' needs your OK again. Tap Turn back on.' : 'Stopped (' + BK.err + '). Tap Turn back on, or pick another folder.';
+  $('bkPick').hidden = !folderOK;
+  $('bkPick').textContent = st === 'off' ? 'Pick a backup folder' : st === 'on' ? 'Pick another folder' : 'Turn back on';
+  $('bkStop').hidden = st === 'off';
+  $('bkHelp').hidden = !folderOK;
+  // Shooting screen: one short line under the last saved photo.
+  const last = lastId == null ? null : photos.find(p => p.id === lastId);
+  $('lastBk').textContent = !last || st === 'off' ? '' : BK.has(last) ? 'Copied to ' + bkName() : st === 'on' ? (BK.clash.has(last.id) ? 'Not copied: a different file has this name in ' + bkName() : 'Copying to ' + bkName() + '…') : 'Backup paused: not copied yet';
+  // Review
+  if (review.testId) {
+    const list = review.list, n = list.filter(p => BK.has(p)).length, c = list.filter(p => BK.clash.has(p.id)).length;
+    const t = st === 'off' || !list.length ? '' : 'Backup folder: ' + n + ' of ' + plural(list.length, 'photo', 'photos') + ' copied to ' + bkName() + '/' + review.testId + '.' +
+      (c ? ' ' + plural(c, 'photo was', 'photos were') + ' not copied, because a different file with the same name is already there. Save to a folder asks before replacing it.' : '') +
+      (st === 'paused' ? ' Paused: turn it back on from the home screen.' : st === 'error' ? ' Stopped (' + BK.err + ').' : '');
+    $('revBk').textContent = t; $('revBk').hidden = !t;
+  }
+}
+$('bkResume').addEventListener('click', async () => {
+  $('bkResume').disabled = true;
+  try { if (BK.state === 'error') { BK.state = 'on'; BK.err = ''; await BK.syncAll(); } else await BK.resume(); }
+  finally { $('bkResume').disabled = false; bkShow(); }
+});
+$('bkPick').addEventListener('click', async () => {
+  if (!folderOK) return;
+  if (BK.state === 'paused' || BK.state === 'error') {
+    $('bkStatus').textContent = '';
+    if (BK.state === 'error') { BK.state = 'on'; BK.err = ''; await BK.syncAll(); } else if (!await BK.resume()) $('bkStatus').textContent = 'The folder was not allowed. Pick it again with Pick another folder, or tap Turn back on.';
+    if (BK.state === 'paused') $('bkPick').textContent = 'Pick another folder';
+    bkShow(); return;
+  }
+  let dir;
+  try { dir = await window.showDirectoryPicker({ mode: 'readwrite', id: 'pg-backup' }); }
+  catch (err) { if (!err || err.name !== 'AbortError') $('bkStatus').textContent = 'The folder picker did not open (' + ((err && err.name) || 'error') + ').'; return; }
+  $('bkStatus').textContent = 'Copying the photos already in this app to ' + dir.name + '.';
+  try { await BK.use(dir); $('bkStatus').textContent = BK.state === 'on' ? 'Backup folder set: ' + dir.name + '. Photos already in this app were copied there too.' : ''; }
+  catch (err) { $('bkStatus').textContent = 'The backup folder was not set (' + ((err && err.message) || 'error') + ').'; }
+  bkShow();
+});
+$('bkStop').addEventListener('click', async () => {
+  if (!await ask('Stop copying photos to ' + bkName() + '? The copies already there stay.', 'Stop')) return;
+  await BK.stop();
+  $('bkStatus').textContent = 'Backup stopped. The copies already in the folder were left as they are.';
+  bkShow();
+});
+
+// ---------- Send to Drive (v0.12.0, D40): through the phone's share menu, in parts. Chrome on Android shares at most
+// 10 files, each up to 50 MB, at a time (Chromium ShareServiceImpl.java), and no zip files. So a test goes in parts
+// of up to 10 files, one tap each, photo log first. Nothing is sent until you pick Drive in the share menu.
+const SHARE_MAX_FILES = 10, SHARE_MAX_BYTES = 50 * 1024 * 1024;
+const SHARE_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', csv: 'text/csv' };
+const shareOK = () => !!(window.isSecureContext && navigator.share && navigator.canShare);
+let drive = null;   // { key, parts: [[File]], next, left: [names not shareable] }
+function driveKey(id, list) { return id + '|' + list.map(p => p.id + ':' + p.fileName).join('|'); }
+function drivePlan(id, list) {
+  const files = [], left = [];
+  const add = (blob, name) => {
+    const ext = (/\.([a-z0-9]+)$/i.exec(name) || [])[1], type = SHARE_TYPES[(ext || '').toLowerCase()];
+    if (!type || blob.size > SHARE_MAX_BYTES) { left.push(name); return; }
+    files.push(new File([blob], name, { type }));
+  };
+  add(csvBlob(list), logName(id));
+  for (const p of list) add(p.blob, p.fileName);
+  const parts = [];
+  for (let i = 0; i < files.length; i += SHARE_MAX_FILES) parts.push(files.slice(i, i + SHARE_MAX_FILES));
+  return { key: driveKey(id, list), parts, next: 0, left };
+}
+function driveShow() {
+  const id = review.testId, list = review.list, show = shareOK() && list.length > 0;
+  $('sendDrive').hidden = !show; $('driveNote').hidden = !show;
+  if (!show) return;
+  if (drive && drive.key !== driveKey(id, list)) drive = null;   // photos changed since: start again from part 1
+  const n = drive ? drive.parts.length : Math.ceil((list.length + 1) / SHARE_MAX_FILES);
+  $('sendDrive').textContent = drive && drive.next > 0 && drive.next < n ? 'Send part ' + (drive.next + 1) + ' of ' + n : 'Send to Drive';
+  $('driveNote').textContent = 'Send to Drive opens the share menu: pick Drive, then a folder named ' + id + '. ' +
+    (n > 1 ? 'The phone sends up to 10 files at a time, so this test goes in ' + n + ' parts, one tap each; pick the same folder each time. ' : '') +
+    'File names already carry the test ID and sample, so one Drive folder keeps them in order.';
+}
+$('sendDrive').addEventListener('click', async () => {
+  const id = review.testId, list = review.list;
+  if (!list.length || !shareOK()) return;
+  if (!drive || drive.key !== driveKey(id, list) || drive.next >= drive.parts.length) drive = drivePlan(id, list);
+  const n = drive.parts.length, part = drive.parts[drive.next];
+  if (!part) { setStatus('None of these files can go through the share menu. Use Save to a folder.', true); return; }
+  let can = false;
+  try { can = navigator.canShare({ files: part }); } catch (e) { can = false; }
+  if (!can) { setStatus('The share menu will not take these files here. Use Save to a folder or Zip.', true); return; }
+  try {
+    await navigator.share({ files: part, title: id + (n > 1 ? ', part ' + (drive.next + 1) + ' of ' + n : '') });
+  } catch (err) {
+    setStatus(err && err.name === 'AbortError' ? 'Part ' + (drive.next + 1) + ' was not sent. Tap to try it again.' : 'The share menu stopped (' + ((err && err.name) || 'error') + '). Your photos are still in this app.', !(err && err.name === 'AbortError'));
+    driveShow(); return;
+  }
+  drive.next++;
+  const left = drive.left.length ? ' Not sent (use Save to a folder for ' + (drive.left.length === 1 ? 'it' : 'them') + '): ' + drive.left.join(', ') + '.' : '';
+  if (drive.next < n) setStatus('Part ' + drive.next + ' of ' + n + ' handed to the share menu. Tap Send part ' + (drive.next + 1) + ' of ' + n + ' for the rest.' + left);
+  else { setStatus((n > 1 ? 'All ' + n + ' parts' : id) + ' handed to the share menu: ' + plural(list.length - drive.left.filter(x => x !== logName(id)).length, 'photo', 'photos') + ' and the photo log.' + left); drive = null; }
+  driveShow();
 });
 
 // ---------- Setup (R3): camera, the list of guides, defect names
@@ -2142,6 +2432,7 @@ function renderSetup() {
   }
   $('dNames').value = defects.names.join('\n');
   $('dStatus').textContent = '';
+  $('bkStatus').textContent = ''; bkShow();
 }
 $('gNew').addEventListener('click', () => { gEditing = 'new'; go('guides'); });
 
@@ -2426,6 +2717,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 // Ask the browser not to clear stored photos when the phone runs low on space (best effort).
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* not offered here */ }
 if (asideText()) $('homeStatus').textContent = asideText();
+BK.init();
 route();
 })();
 </script>

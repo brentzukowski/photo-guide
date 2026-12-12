@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.12.0 (2026-12-12): backup folder and Send to Drive
+
+Weekend feature W1. No file name, shot or defect number, stored key or saved photo changed. The photo database is unchanged; the backup folder is remembered in a new, separate small database (`photo-guide-backup`), so everything saved by older versions opens as before.
+
+- **Backup folder (D39).** Setup has a new **Backup folder** section. Pick a folder once (on Android, make one in the picker, for example in Documents) and every photo is copied into it as soon as it is stored in the app: `Backup/TEST-01042/TEST-01042-002/TEST-01042-002_DRP_03_Front.jpg`, the same layout as Save to a folder, with the photo log kept up to date beside it. Photos already in the app are copied when the folder is picked. If the browser's storage is ever cleared, or the app is removed, the copies stay on the phone.
+  - The photo is always stored in the app first; the copy follows (rule 10). The saved bar on the shooting screen says "Copied to Backup", and Review says "Backup folder: 12 of 12 photos copied".
+  - Naming a defect after it is stored (D04_Defect to D04_Crush) leaves one copy, under the new name.
+  - Deleting one photo asks first, and the question now adds "Its copy in the backup folder goes too." Deleting a whole test from the app leaves its copies in the folder: that is what the backup is for.
+  - A different file with the same name already in the folder is never overwritten; the photo is listed as "not copied" and Save to a folder asks before replacing it.
+  - If the phone drops the folder permission, photos are still stored in the app, the home screen says the backup is paused, and **Turn back on** copies what was missed. Stop (in Setup) asks first and leaves the copies.
+  - With no backup folder, home shows a one-line tip pointing to Setup.
+- **Send to Drive (D40).** A new button in Review opens the phone's share menu with the test's photos and photo log; pick Drive and a folder. Chrome on Android sends at most 10 files at a time (and no zip files), so a bigger test goes in parts of 10, photo log first: the button then says "Send part 2 of 4". File names already carry the test ID and sample, so one Drive folder keeps them in order. Nothing leaves the phone until you pick Drive in the share menu.
+- Automated checks: 275 before, 305 now (30 new). Changed old checks: the version (0.11.0 to 0.12.0) in the title, page, offline worker, home screen, photo log maker line and guides file heading. Every other expected file name, count and log value is as it was.
+
 ## 0.11.0 (2026-12-12): safety fixes from the audit
 
 Audit step F2 ([report](https://claude.ai/artifact/BRVToBk1XqmXswjV5wrNL5)). No file name, shot or defect number, or saved photo changed. One new stored key (`pg.guides.aside.v1`, below); everything saved by older versions opens as before.
