@@ -14,12 +14,12 @@ The full app is parked. See `docs/next-steps.md`.
 - Photo guides: your own shot lists, one shot per line. One generic starter list is included.
 - Samples and stages: set how many samples a test has; split a guide into stages with lines like `# DRP After drops`, and mark optional shots with `*`. Files are named `TEST-01042-002_DRP_03_Front.jpg`, and each sample gets its own folder on export. One sample with no stages is named as before.
 - Defect button: a big red button beside the shutter. During a guided test, take as many defect photos as needed. One tap on a name (Crush, Tear, Scuff...) saves it and goes back to the camera; you can also type a name, add an optional note, and add more photos of the same defect (`_2`, `_3`). Files are named `TEST-01042-002_DRP_D04_Crush.jpg`. The names you use most move to the top; edit the list on the Photo guides screen.
-- Open tests list: every unfinished test is listed on the home screen with its progress, so tests that wait days for conditioning are easy to pick up. Starting a new test keeps the others open.
+- Home screen: open tests on top as white tags with their progress (Keep shooting, Review, Finish), finished tests below, and one **New test** button at the bottom that opens the start form. Tests that wait days for conditioning are easy to pick up; starting a new test keeps the others open. Camera choice and guides are under **Setup** (top right).
 - Progress grid: tap the tag at the top of the shooting screen to see every sample and stage, with shots done out of shots needed. Tap any shot to go straight to it, or use Next missing shot. Finishing a test with needed shots missing asks first (it never blocks).
 - No guide: take a photo, then name it and add an optional note. For inspections that follow no set order. Files are numbered `X01`, `X02` in the order taken: `T-1042_X01_Corner-crush.jpg`.
-- Two camera modes: **Live view** (shot name stays on screen) and **Phone camera** (opens the normal camera app). Switch under More on the shooting screen.
+- Two camera modes: **Live view** (shot name stays on screen) and **Phone camera** (opens the normal camera app). Switch under Setup on the home screen, or under More on the shooting screen.
 - Automatic file names. An extra photo of the same shot gets `_2`, `_3`.
-- Review screen: thumbnails, pixel size, file size, which shots are still missing.
+- Review screen: thumbnails grouped by sample and stage, defects marked with a red D number; tap one for its file name, details, note, Name and note, and Delete. Missing shots are listed with a **Take them** button. Save to a folder and Zip stay at the bottom; Keep shooting, Finish and Delete these photos are under More.
 - Save to a folder (makes a folder named after the test ID) or download one zip per test ID.
 - A photo log (`TESTID_photo-log.csv`) is saved with the photos. Notes go in the log, never onto the photo.
 - Works with no signal after the first visit, and can be added to the home screen.

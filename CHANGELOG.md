@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.0 (2026-12-12): new home and review screens
+
+Redesign step 2 of 3 (Brent's pivot to look, flow and usability, 12 Dec). No file name, number or stored data changed.
+
+- **Home is now a short list** (D33): open tests on top as white sample tags, finished tests below, and one big **New test** button fixed at the bottom. The start form (test ID, samples, guide) moved to its own **New test** screen; the phone Back button returns home.
+- **Open test tags** show the test ID large, the guide, the progress line and bar, where it is, and **Keep shooting** (yellow), plus small **Review** and **Finish**.
+- **Finished tests** lists only tests that are not open (it was "Saved tests", which listed open tests twice). Tapping one opens its review as before.
+- **Setup** button (top right of home): the Live view / Phone camera choice and a **Guides and defect names** button. The camera choice is no longer on the start form; the New test screen says which camera is set. Edit guides is still next to the guide list, and Back from the guide editor returns to the New test screen.
+- **Review shows thumbnails** in groups by sample and stage ("Sample 1, Before", with "PRE · 5 photos, 4 defects"), three across. Defects carry a red D number, photos with a note a "Note" tag. **Tap a thumbnail** for a bigger view with the file name, details, note, **Name and note** (defects and named photos) and **Delete** (asks first, as before).
+- **Missing shots box with Take them** on the review of an open test: goes to the camera at the first missing needed shot from where the test is.
+- **Save to a folder, Zip and More stay fixed at the bottom** of the review. Keep shooting, Finish test and Delete these photos moved into More. "Download zip" is now "Zip" (same file).
+- **Fixed:** START-HERE and next-steps still said v0.7.0 was waiting for OK; it was merged 12 Dec. Sheet titles (More, Setup) now show in the large heading size; a later rule had shrunk them.
+- 218 automated checks pass (11 new, with hand-worked counts and captions). Changed old checks: the version (0.7.0 to 0.8.0); test steps now open New test before typing an ID, use Setup to set the camera, tap a thumbnail before Name and note or Delete, and open More before Keep shooting or Finish; the "Cancel keeps the test open" check reads Keep shooting as still offered in More instead of on screen; "samples: 0 is refused" checks the New test screen stays (was the home screen); the finish message says "Finished tests" (was "Saved tests"); the open-test hint says "With the same guide and samples, Start shooting carries on where you left off" (it said "tap Keep shooting on it above", which is not on the New test screen). Every expected file name, count and log value is as it was.
+
 ## 0.7.0 (2026-12-12): new shooting screen and one-tap defect names
 
 Redesign step 1 of 3 (Brent's pivot to look, flow and usability, 12 Dec). No file name, number or stored data changed.
