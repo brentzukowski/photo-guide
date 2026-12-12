@@ -10,7 +10,7 @@ One item per chat. Sizes: S = small, M = medium, L = large.
 |---|------|------|----------------|-----------------|
 | 1 | Project setup: docs, plan, hand-test Sheet | S | Opus, medium | Done 11 Dec |
 | 2 | Test structure: samples and stages; guide editor `#` stage lines and `*` optional shots; new names and sample subfolders; old tests and guides still open | L | Opus, high | Done 12 Dec (v0.3.0) |
-| 3 | Defect button with editable quick-pick names and optional note, filed under current sample and stage | M | Opus, medium | No (D21 starter list set) |
+| 3 | Defect button with editable quick-pick names (remembered typed names, most used on top) and optional note, filed under current sample and stage | M | Opus, medium | No (D21 starter list set) |
 | 4 | Progress grid: samples × stages, jump to any shot, warning before finishing with required shots missing | M | Opus, medium | No |
 | 5 | Open tests list on the home screen with progress | S | Opus, medium | No |
 | 6 | Share guides as a file (export and import, shown before it is added) | S | Opus, medium | No |
