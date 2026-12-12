@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17503f">
-<title>Photo Guide v0.3.0</title>
+<title>Photo Guide v0.4.0</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
@@ -127,9 +127,11 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
 .shutter{width:78px;height:78px;border-radius:50%;border:5px solid var(--blade);background:var(--tag);cursor:pointer;display:block;padding:0;margin:0;-webkit-tap-highlight-color:transparent}
 .shutter:active{transform:scale(.94)}
 .shutter:disabled,.shutter.off{opacity:.4;pointer-events:none}
-.subctl{display:grid;grid-template-columns:1fr auto;gap:.6rem;align-items:center;padding:.4rem .9rem .7rem}
+.subctl{display:grid;grid-template-columns:1fr auto auto;gap:.5rem;align-items:center;padding:.4rem .9rem .7rem}
 .subctl .seg label{min-height:44px;padding:.5rem;font-size:.9rem}
 .subctl .btn{min-height:44px;font-size:.9rem}
+.btn.defect{border-color:var(--blade);color:var(--blade);display:flex;align-items:center;justify-content:center}
+.btn.defect.off{opacity:.4;pointer-events:none}
 .shoot-msg{margin:0 .9rem;color:#ffd9cf;font-weight:600;font-size:.9rem;min-height:0}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
@@ -142,6 +144,11 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
 .namer .head p{font-weight:600}
 .namer textarea{min-height:5.5rem}
 .namer .btn.danger{color:var(--alarm);border-color:rgba(185,58,31,.5)}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;margin-top:1rem}
+.pick{font:600 1rem/1.2 var(--body);color:var(--ink);background:transparent;border:1.5px solid var(--edge);border-radius:10px;min-height:50px;padding:.5rem .6rem;cursor:pointer;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}
+.pick[aria-pressed="true"]{background:var(--ink);color:var(--tag);border-color:var(--ink)}
+.pick.other{border-style:dashed;grid-column:1/-1}
+#dNames{min-height:12rem}
 .photos .note{font-size:.84rem;margin-top:.15rem;overflow-wrap:anywhere}
 .dlg-box p{font-size:1.05rem;overflow-wrap:anywhere}
 </style>
@@ -233,9 +240,12 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
       <label><input type="radio" name="smode" value="live">Live view</label>
       <label><input type="radio" name="smode" value="app">Phone camera</label>
     </div>
+    <button type="button" class="btn defect" id="defectBtn">Defect</button>
+    <label class="btn defect" id="defectApp" for="fileDefect" role="button" tabindex="0" hidden>Defect</label>
     <button type="button" class="btn" id="reviewBtn">Review</button>
   </div>
   <input class="vh" type="file" id="fileCam" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+  <input class="vh" type="file" id="fileDefect" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
 </section>
 
 <section id="v-review" class="view" hidden>
@@ -281,15 +291,27 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
     <button type="button" class="btn danger" id="gDelete">Delete guide</button>
   </div>
   <p class="status" id="gStatus" role="status"></p>
+
+  <h2>Defect names</h2>
+  <label for="dNames">Quick-pick names for defect photos, one per line</label>
+  <textarea id="dNames" spellcheck="false"></textarea>
+  <p class="hint">The defect sheet lists the names you use most at the top. A name you type there is added here. Changing or removing a name here never renames photos already taken.</p>
+  <div class="actions">
+    <button type="button" class="btn primary" id="dSave">Save names</button>
+    <button type="button" class="btn" id="dReset">Starter list</button>
+  </div>
+  <p class="status" id="dStatus" role="status"></p>
 </section>
 
 <div class="dlg namer" id="namer" role="dialog" aria-modal="true" aria-labelledby="namerTitle" hidden>
   <form class="dlg-box" id="namerForm" novalidate>
     <div class="head"><img id="namerImg" alt=""><p id="namerTitle"></p></div>
-    <label for="namerName">Photo name</label>
+    <div class="picks" id="namerPicks" role="group" aria-label="Defect names" hidden></div>
+    <label for="namerName" id="namerNameLabel">Photo name</label>
     <input type="text" id="namerName" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
     <p class="hint fname" id="namerFile"></p>
     <label for="namerNote">Note (optional)</label>
+    <p class="hint" id="namerVoice" hidden>To speak the note, tap the microphone on your phone keyboard.</p>
     <textarea id="namerNote" maxlength="500"></textarea>
     <div class="actions">
       <button type="button" class="btn danger" id="namerDelete">Delete photo</button>
@@ -312,14 +334,14 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
 (() => {
 'use strict';
 
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 // Only used when a live-view video frame is saved because the browser gave no full photo.
 const JPEG_QUALITY = 0.92;
 const MAX_STEPS = 99;      // shots in a guide with no stages, or in one stage (2-digit shot number)
 const MAX_STAGES = 99;
 const MAX_SAMPLES = 999;   // sample number is 3 digits (D20)
 const GUIDE_FORMAT = 2;    // guides saved from v0.3.0 on: lines starting # are stages, * marks an optional shot
-const K = { guides: 'pg.guides.v1', session: 'pg.session.v1', mode: 'pg.mode.v1', lastGuide: 'pg.lastGuide.v1' };
+const K = { guides: 'pg.guides.v1', session: 'pg.session.v1', mode: 'pg.mode.v1', lastGuide: 'pg.lastGuide.v1', defects: 'pg.defects.v1' };
 const MODE_LABEL = { 'live-still': 'live view, full photo', 'live-frame': 'live view, video frame', 'camera-app': 'phone camera' };
 // A generic starter list written for this tool. It is not taken from any test standard.
 const STARTER = [{
@@ -336,6 +358,13 @@ const STARTER = [{
 // Photos taken with no guide: named one by one, numbered X01, X02... in the order taken.
 const FREE = { id: 'free', name: 'Named photos (no guide)', label: 'No guide: name each photo' };
 const FREE_BASE = 1000;   // internal sort position only, so named photos list after guided shots
+
+// Defect photos (D17, D21): taken at any time, filed under the current sample and stage, numbered D01, D02...
+// Defect quick-pick starter list, D21 (Brent, 11 Dec). Editable on the guides screen.
+const DEFECT_STARTER = ['Crush', 'Deformation', 'Puncture', 'Tear', 'Scuff', 'Opening', 'Shift', 'Product damage'];
+const DEFECT_DEFAULT = 'Defect';   // name kept when none is picked
+const DEFECT_BASE = 500;           // internal sort position only, so defects list after the stage's guided shots
+const MAX_DEFECT_NAMES = 60;
 
 const $ = id => document.getElementById(id);
 
@@ -432,6 +461,8 @@ function shotBase(testId, sample, code, no, name, shot) {
   return sampleId(testId, sample) + '_' + (code ? code + '_' : '') + pad2(no) + '_' + cleanStep(name) + (shot > 1 ? '_' + shot : '');
 }
 const freeName = (testId, no, name) => testId + '_X' + pad2(no) + '_' + cleanStep(name);
+// Defect name: TEST-01042-002_DRP_D04_Crush. Numbered within its sample and stage; T-1042_D01_Crush with one sample and no stages.
+const defectBase = (testId, sample, code, no, name) => sampleId(testId, sample) + '_' + (code ? code + '_' : '') + 'D' + pad2(no) + '_' + cleanStep(name);
 const stripExt = n => n.replace(/\.[^.]+$/, '');
 function extFor(blob, srcName) {
   const byType = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif' };
@@ -528,7 +559,7 @@ function planOf(sess) {
 }
 // A photo belongs to a step when sample, stage code, shot number and shot name all match.
 // Photos from before v0.3.0 have no sample or stage, which matches a one-sample test with no stages.
-const sameStep = (p, s) => !p.freeNo && (p.sampleNo || null) === s.sample && (p.stageCode || '') === s.stage.code && p.stepNo === s.no && p.stepName === s.name;
+const sameStep = (p, s) => !p.freeNo && !p.defectNo && (p.sampleNo || null) === s.sample && (p.stageCode || '') === s.stage.code && p.stepNo === s.no && p.stepName === s.name;
 
 // ---------- formatting
 const fmtMB = b => b < 1e6 ? Math.round(b / 1e3) + ' kB' : (b / 1e6).toFixed(1) + ' MB';   // 1 MB = 1,000,000 bytes, 1 kB = 1,000 bytes
@@ -552,10 +583,30 @@ function loadSession() {
   // Tests saved before v0.3.0 have no sample count and a guide with no format: one sample, every line a shot.
   return Number.isInteger(s.stepIndex) && s.stepIndex >= 0 && s.stepIndex < planOf(s).steps.length ? s : null;
 }
+// Defect names: the editable list (its order breaks ties) and how often each was used (keyed in lower case).
+function loadDefects() {
+  const d = store.get(K.defects, null);
+  const ok = d && Array.isArray(d.names) && d.names.every(x => typeof x === 'string' && x.trim()) && d.uses && typeof d.uses === 'object';
+  return ok ? { names: d.names.slice(), uses: Object.assign({}, d.uses) } : { names: DEFECT_STARTER.slice(), uses: {} };
+}
+// Most used first; names used equally keep their list order.
+function orderPicks(names, uses) {
+  return names.map((n, i) => ({ n, i, u: Number(uses[n.toLowerCase()]) || 0 })).sort((a, b) => b.u - a.u || a.i - b.i).map(x => x.n);
+}
+// One spelling per name: a typed name that matches a listed one in any case uses the listed spelling.
+const listedName = (name, list) => list.find(n => n.toLowerCase() === name.toLowerCase()) || name;
+// Cleans typed lines: trimmed, no repeats in any case, at most MAX_DEFECT_NAMES.
+function cleanNames(lines) {
+  const out = [];
+  for (const l of lines) { const t = String(l).trim().slice(0, 40); if (t && !out.some(n => n.toLowerCase() === t.toLowerCase())) out.push(t); }
+  return out.slice(0, MAX_DEFECT_NAMES);
+}
 const liveOK = !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 const folderOK = !!(window.isSecureContext && 'showDirectoryPicker' in window && window.self === window.top);
 
 let guides = loadGuides();
+let defects = loadDefects();
+const saveDefects = () => store.set(K.defects, defects);
 let session = loadSession();
 let photos = [];                          // photos of the open test
 let review = { testId: null, list: [] };
@@ -772,6 +823,7 @@ async function startCam() {
   const my = ++camToken;
   stopStream();
   $('shutter').disabled = true;
+  $('defectBtn').disabled = true;
   camMsg('Starting the camera.');
   try {
     const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
@@ -783,6 +835,7 @@ async function startCam() {
     try { imageCap = ('ImageCapture' in window) ? new ImageCapture(st.getVideoTracks()[0]) : null; } catch (e) { imageCap = null; }
     camMsg('');
     $('shutter').disabled = busy;
+    $('defectBtn').disabled = busy;
   } catch (err) {
     if (my !== camToken) return;
     const name = (err && err.name) || 'error';
@@ -846,7 +899,12 @@ function whereText() {
   return [s.sample ? 'sample ' + s.sample + ' of ' + plan.samples : '', s.stage.code ? 'stage ' + s.stage.code : '', 'shot ' + s.no + ' of ' + s.of].filter(Boolean).join(', ');
 }
 const nextFree = () => photos.reduce((m, p) => Math.max(m, p.freeNo || 0), 0) + 1;
-async function savePhoto(blob, how, srcName) {
+// Next defect number in the current sample and stage (D01 first). Photos from before v0.4.0 have no defects.
+function nextDefect() {
+  const s = stepNow();
+  return photos.reduce((m, p) => p.defectNo && (p.sampleNo || null) === s.sample && (p.stageCode || '') === s.stage.code ? Math.max(m, p.defectNo) : m, 0) + 1;
+}
+async function savePhoto(blob, how, srcName, asDefect) {
   const info = await inspect(blob);
   const common = { testId: session.testId, guideName: session.guide.name, blob, thumb: info.thumb, takenAt: Date.now(), mode: how, width: info.w, height: info.h, bytes: blob.size };
   let rec;
@@ -856,12 +914,18 @@ async function savePhoto(blob, how, srcName) {
     rec = Object.assign({ stepNo: FREE_BASE + no, stepName: 'Photo', shot: 1, freeNo: no, note: '', fileName: freeName(session.testId, no, 'Photo') + '.' + extFor(blob, srcName) }, common);
   } else {
     const s = stepNow();
-    const shot = nextShot();
-    rec = Object.assign({ stepNo: s.no, stepName: s.name, shot, fileName: stepBase(s, shot) + '.' + extFor(blob, srcName) }, common);
+    if (asDefect) {
+      // Stored at once as ..._D04_Defect, so nothing is lost if the phone closes the page before a name is picked.
+      const no = nextDefect();
+      rec = Object.assign({ stepNo: DEFECT_BASE + no, stepName: DEFECT_DEFAULT, shot: 1, defectNo: no, note: '', fileName: defectBase(session.testId, s.sample, s.stage.code, no, DEFECT_DEFAULT) + '.' + extFor(blob, srcName) }, common);
+    } else {
+      const shot = nextShot();
+      rec = Object.assign({ stepNo: s.no, stepName: s.name, shot, fileName: stepBase(s, shot) + '.' + extFor(blob, srcName) }, common);
+      if (s.optional) rec.optional = true;
+    }
     // Sample and stage are only stored when the test has them, so one-sample tests with no stages store what v0.2.0 did.
     if (s.sample) Object.assign(rec, { sampleNo: s.sample, sampleId: sampleId(session.testId, s.sample) });
     if (s.stage.code) Object.assign(rec, { stageNo: s.stageNo, stageCode: s.stage.code, stageName: s.stage.name });
-    if (s.optional) rec.optional = true;
   }
   try { await DB.add(rec); }
   catch (e) { throw new Error('The photo could not be stored on this phone. Storage may be full: save or delete older tests, then take it again.'); }
@@ -881,8 +945,11 @@ function setBusy(b) {
   busy = b;
   $('shutter').disabled = b || (mode === 'live' && !stream);
   $('shutterApp').classList.toggle('off', b);
+  $('defectBtn').disabled = b || (mode === 'live' && !stream);
+  $('defectApp').classList.toggle('off', b);
 }
 function afterSave(rec) {
+  if (rec.defectNo) { renderShoot(true); openNamer(rec, true); return; }   // a defect never moves the guide on
   if (session.free) { renderShoot(true); openNamer(rec, true); return; }
   flash(rec);
   if (session.stepIndex < planOf(session).steps.length - 1) { session.stepIndex++; saveSession(); renderShoot(true); }
@@ -930,6 +997,9 @@ function renderShoot(keepCam) {
   $('video').hidden = !live;
   $('shutter').hidden = !live;
   $('shutterApp').hidden = live;
+  // Defect is offered whenever a guide is in use; photos with no guide are already named one by one.
+  $('defectBtn').hidden = free || !live;
+  $('defectApp').hidden = free || live;
   $('appPane').hidden = live;
   if (live) {
     if (!(keepCam && stream)) startCam();
@@ -949,6 +1019,22 @@ $('shutter').addEventListener('click', async () => {
   try { const g = await grabLive(); afterSave(await savePhoto(g.blob, g.how, null)); }
   catch (err) { $('shootMsg').textContent = err.message || 'That photo was not saved. Try again.'; }
   finally { setBusy(false); }
+});
+$('defectBtn').addEventListener('click', async () => {
+  if (busy || !session || session.free) return;
+  setBusy(true);
+  try { const g = await grabLive(); afterSave(await savePhoto(g.blob, g.how, null, true)); }
+  catch (err) { $('shootMsg').textContent = err.message || 'That photo was not saved. Try again.'; }
+  finally { setBusy(false); }
+});
+$('defectApp').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('fileDefect').click(); } });
+$('fileDefect').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f || !session || session.free || busy) { e.target.value = ''; return; }
+  setBusy(true);
+  try { afterSave(await savePhoto(f, 'camera-app', f.name, true)); }
+  catch (err) { $('shootMsg').textContent = err.message || 'That photo was not saved. Try again.'; }
+  finally { e.target.value = ''; setBusy(false); }
 });
 $('shutterApp').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('fileCam').click(); } });
 $('fileCam').addEventListener('change', async e => {
@@ -983,38 +1069,83 @@ document.addEventListener('visibilitychange', () => {
   else { if (mode === 'live') startCam(); wake(); }
 });
 
-// ---------- naming sheet for photos taken with no guide
+// ---------- naming sheet: photos taken with no guide, and defect photos (quick-pick names, D21)
 let namerRec = null, namerFresh = false;
 const extOf = n => n.split('.').pop();
+// The file name a photo would get with the given name. Only the name part changes; number, sample and stage stay.
+function namedFile(rec, name) {
+  const base = rec.defectNo ? defectBase(rec.testId, rec.sampleNo || null, rec.stageCode || '', rec.defectNo, name || DEFECT_DEFAULT)
+    : freeName(rec.testId, rec.freeNo, name || 'Photo');
+  return base + '.' + extOf(rec.fileName);
+}
 function namerFileText() {
-  $('namerFile').textContent = 'File: ' + freeName(namerRec.testId, namerRec.freeNo, $('namerName').value.trim() || 'Photo') + '.' + extOf(namerRec.fileName);
+  const t = $('namerName').value.trim();
+  $('namerFile').textContent = 'File: ' + namedFile(namerRec, namerRec.defectNo && t ? listedName(t, defects.names) : t);
+  const typed = $('namerName').value.trim().toLowerCase();
+  for (const b of $('namerPicks').querySelectorAll('.pick:not(.other)')) b.setAttribute('aria-pressed', String(b.dataset.name.toLowerCase() === typed));
+}
+function fillPicks() {
+  const box = $('namerPicks'); box.textContent = '';
+  for (const n of orderPicks(defects.names, defects.uses)) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pick'; b.textContent = n; b.dataset.name = n;
+    b.addEventListener('click', () => { $('namerName').value = n; namerFileText(); });
+    box.appendChild(b);
+  }
+  const o = document.createElement('button');
+  o.type = 'button'; o.className = 'pick other'; o.textContent = 'Other (type a name)';
+  o.addEventListener('click', () => { $('namerName').value = ''; namerFileText(); $('namerName').focus(); });
+  box.appendChild(o);
 }
 function openNamer(rec, fresh) {
   namerRec = rec; namerFresh = fresh;
-  $('namerTitle').textContent = fresh ? 'Photo saved. Give it a name.' : 'Name and note for this photo';
+  const d = !!rec.defectNo;
+  const tag = 'D' + pad2(rec.defectNo);
+  $('namerTitle').textContent = d ? (fresh ? 'Defect ' + tag + ' saved. What is it?' : 'Name and note for defect ' + tag)
+    : (fresh ? 'Photo saved. Give it a name.' : 'Name and note for this photo');
   const img = $('namerImg');
   if (rec.thumb) { img.src = urlFor(rec.thumb); img.hidden = false; } else img.hidden = true;
-  $('namerName').value = rec.stepName === 'Photo' ? '' : rec.stepName;
+  $('namerPicks').hidden = !d;
+  if (d) fillPicks();
+  $('namerNameLabel').textContent = d ? 'Name (pick one above or type your own)' : 'Photo name';
+  $('namerName').maxLength = d ? 40 : 60;
+  $('namerVoice').hidden = !d;
+  $('namerName').value = rec.stepName === (d ? DEFECT_DEFAULT : 'Photo') ? '' : rec.stepName;
   $('namerNote').value = rec.note || '';
   namerFileText();
   $('namer').hidden = false;
-  $('namerName').focus();
+  // For a defect the keyboard stays down so the quick-pick names are in reach.
+  if (d) { const first = $('namerPicks').querySelector('.pick'); if (first) first.focus(); } else $('namerName').focus();
 }
 async function closeNamer() {
   $('namer').hidden = true; namerRec = null;
   if (!$('v-review').hidden) await renderReview();
   else if (!$('v-shoot').hidden && session) renderShoot(true);
 }
+// Counts a defect name as used, and remembers a typed name for next time. "Defect" (no name picked) is not counted.
+function useDefectName(name, before) {
+  const key = name.toLowerCase(), old = before.toLowerCase();
+  if (key === old) return;
+  if (old !== DEFECT_DEFAULT.toLowerCase() && defects.uses[old] > 0) defects.uses[old]--;
+  if (key !== DEFECT_DEFAULT.toLowerCase()) {
+    if (!defects.names.some(n => n.toLowerCase() === key) && defects.names.length < MAX_DEFECT_NAMES) defects.names.push(name);
+    defects.uses[key] = (Number(defects.uses[key]) || 0) + 1;
+  }
+  saveDefects();
+}
 $('namerName').addEventListener('input', namerFileText);
 $('namerForm').addEventListener('submit', async e => {
   e.preventDefault();
   const rec = namerRec; if (!rec) return;
+  const d = !!rec.defectNo;
   const before = { stepName: rec.stepName, note: rec.note, fileName: rec.fileName };
-  const name = $('namerName').value.trim() || 'Photo';
+  let name = $('namerName').value.trim() || (d ? DEFECT_DEFAULT : 'Photo');
+  if (d) name = listedName(name, defects.names);
   rec.stepName = name; rec.note = $('namerNote').value.trim();
-  rec.fileName = freeName(rec.testId, rec.freeNo, name) + '.' + extOf(rec.fileName);
+  rec.fileName = namedFile(rec, name);
   try { await DB.put(rec); }
   catch (err) { Object.assign(rec, before); $('namerFile').textContent = 'The name could not be stored. The photo itself is still saved as ' + rec.fileName + '.'; return; }
+  if (d) useDefectName(name, before.stepName);
   const fresh = namerFresh;
   await closeNamer();
   if (fresh && !$('v-shoot').hidden) flash(rec);
@@ -1024,6 +1155,7 @@ $('namerDelete').addEventListener('click', async () => {
   if (!await ask('Delete ' + rec.fileName + ' from this app?', 'Delete photo')) return;
   await DB.del(rec.id);
   photos = photos.filter(p => p.id !== rec.id);
+  if (rec.defectNo && rec.stepName !== DEFECT_DEFAULT) useDefectName(DEFECT_DEFAULT, rec.stepName);   // its use no longer counts
   await closeNamer();
 });
 
@@ -1070,17 +1202,20 @@ async function renderReview() {
     const fn = document.createElement('p'); fn.className = 'fname'; fn.textContent = p.fileName;
     const m1 = document.createElement('p'); m1.className = 'pmeta';
     const at = [p.sampleNo ? 'Sample ' + p.sampleNo : '', p.stageCode ? p.stageCode + ' ' + p.stageName : ''].filter(Boolean).join(', ');
-    m1.textContent = p.freeNo ? 'Named photo X' + pad2(p.freeNo) + ': ' + p.stepName : (at ? at + ', ' : '') + p.stepNo + '. ' + p.stepName + (p.optional ? ' (optional)' : '');
+    m1.textContent = p.freeNo ? 'Named photo X' + pad2(p.freeNo) + ': ' + p.stepName
+      : (at ? at + ', ' : '') + (p.defectNo ? 'Defect D' + pad2(p.defectNo) + ': ' + p.stepName : p.stepNo + '. ' + p.stepName + (p.optional ? ' (optional)' : ''));
     const m2 = document.createElement('p'); m2.className = 'pmeta';
     m2.textContent = (p.width && p.height ? p.width + ' x ' + p.height + ' px, ' : '') + fmtMB(p.bytes) + ', ' + (MODE_LABEL[p.mode] || p.mode) + ', ' + localStamp(p.takenAt).slice(11, 16);
     const del = document.createElement('button'); del.type = 'button'; del.className = 'btn'; del.textContent = 'Delete';
     del.addEventListener('click', async () => {
       if (!await ask('Delete ' + p.fileName + ' from this app?', 'Delete photo')) return;
-      await DB.del(p.id); setStatus(''); renderReview();
+      await DB.del(p.id);
+      if (p.defectNo && p.stepName !== DEFECT_DEFAULT) useDefectName(DEFECT_DEFAULT, p.stepName);   // its use no longer counts
+      setStatus(''); renderReview();
     });
     box.append(fn, m1, m2);
     if (p.note) { const nt = document.createElement('p'); nt.className = 'note'; nt.textContent = 'Note: ' + p.note; box.appendChild(nt); }
-    if (p.freeNo) {
+    if (p.freeNo || p.defectNo) {
       const ed = document.createElement('button'); ed.type = 'button'; ed.className = 'btn'; ed.textContent = 'Name and note';
       ed.style.marginRight = '.4rem';
       ed.addEventListener('click', () => openNamer(p, false));
@@ -1093,7 +1228,7 @@ async function renderReview() {
 function csvBlob(list) {
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
   const rows = [['test_id', 'sample_id', 'guide', 'stage_code', 'stage_name', 'shot_no', 'shot_name', 'extra_no', 'file_name', 'taken_local_time', 'camera', 'width_px', 'height_px', 'bytes', 'note', 'tool']];
-  for (const p of list) rows.push([p.testId, p.sampleId || '', p.guideName, p.stageCode || '', p.stageName || '', p.freeNo ? 'X' + pad2(p.freeNo) : p.stepNo, p.stepName, p.shot, p.fileName, localStamp(p.takenAt), MODE_LABEL[p.mode] || p.mode, p.width, p.height, p.bytes, p.note || '', 'Photo Guide v' + VERSION + ', created by Brent']);
+  for (const p of list) rows.push([p.testId, p.sampleId || '', p.guideName, p.stageCode || '', p.stageName || '', p.freeNo ? 'X' + pad2(p.freeNo) : p.defectNo ? 'D' + pad2(p.defectNo) : p.stepNo, p.stepName, p.shot, p.fileName, localStamp(p.takenAt), MODE_LABEL[p.mode] || p.mode, p.width, p.height, p.bytes, p.note || '', 'Photo Guide v' + VERSION + ', created by Brent']);
   return new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n'], { type: 'text/csv' });
 }
 
@@ -1240,6 +1375,8 @@ function renderGuides(keepStatus) {
   $('gDelete').disabled = gEditing === 'new';
   if (!keepStatus) $('gStatus').textContent = '';
   updateGCount();
+  $('dNames').value = defects.names.join('\n');
+  if (!keepStatus) $('dStatus').textContent = '';
 }
 const gLines = () => $('gSteps').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
 // Shows how the typed lines are read: stages, their codes, shot count and the first file name.
@@ -1277,9 +1414,24 @@ $('gDelete').addEventListener('click', async () => {
   $('gStatus').textContent = 'Guide deleted.';
 });
 $('gBack').addEventListener('click', () => go(''));
+// Defect names: saved as typed (order kept, repeats dropped). Use counts stay with the names that remain.
+$('dSave').addEventListener('click', () => {
+  const names = cleanNames($('dNames').value.split(/\r?\n/));
+  if (!names.length) { $('dStatus').textContent = 'Not saved. Keep at least one name, or tap Starter list.'; return; }
+  const uses = {};
+  for (const n of names) if (defects.uses[n.toLowerCase()]) uses[n.toLowerCase()] = defects.uses[n.toLowerCase()];
+  defects = { names, uses };
+  const kept = saveDefects();
+  $('dNames').value = names.join('\n');
+  $('dStatus').textContent = kept ? 'Defect names saved: ' + plural(names.length, 'name', 'names') + '. Photos already taken keep their names.' : 'The names are set for now, but this browser would not keep them for next time.';
+});
+$('dReset').addEventListener('click', () => {
+  $('dNames').value = DEFECT_STARTER.join('\n');
+  $('dStatus').textContent = 'Starter list filled in. Tap Save names to use it.';
+});
 
 // ---------- start
-window.photoGuide = { VERSION, cleanId, cleanStep, baseName, shotBase, sampleId, autoCode, parseGuide, crc32, buildZip };   // read-only handle for the automated tests
+window.photoGuide = { VERSION, cleanId, cleanStep, baseName, shotBase, sampleId, defectBase, orderPicks, cleanNames, autoCode, parseGuide, crc32, buildZip };   // read-only handle for the automated tests
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }

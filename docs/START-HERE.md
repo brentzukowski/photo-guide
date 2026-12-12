@@ -1,8 +1,8 @@
 # Start here
 
-**Current state (12 Dec 2026):** v0.3.0 (samples and stages, build item 2) is merged and live on GitHub
-Pages; v0.2.0 was used on real tests. Next: build item 3 in `next-steps.md`, the
-Defect button. The full-app plan is in `full-app-plan.md`.
+**Current state (12 Dec 2026):** v0.4.0 (Defect button, build item 3) is in a pull request waiting for
+Brent's OK; v0.3.0 is live on GitHub Pages. Next: build item 4 in `next-steps.md`, the progress grid.
+The full-app plan is in `full-app-plan.md`.
 
 ## What this is
 
