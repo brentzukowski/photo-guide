@@ -103,9 +103,9 @@ try {
 
   // 1. one version number everywhere
   const swVersion = /const VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1];
-  check('version: page title shows 0.14.1', (await page.title()) === 'Photo Guide v0.14.1');
-  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.14.1' && swVersion === '0.14.1');
-  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.14.1');
+  check('version: page title shows 0.15.0', (await page.title()) === 'Photo Guide v0.15.0');
+  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.15.0' && swVersion === '0.15.0');
+  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.15.0');
 
   // 2. naming rules (expected names written by hand)
   const names = await page.evaluate(() => { const g = window.photoGuide; return [
@@ -233,8 +233,8 @@ try {
   check('zip: passes the standard unzip integrity test', unzipOk);
   const csv = z.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: header row as designed', csv[0] === '"test_id","sample_id","guide","stage_code","stage_name","shot_no","shot_name","extra_no","file_name","taken_local_time","camera","width_px","height_px","bytes","note","tool"');
-  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.14.1, created by Brent"')));
-  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.14.1, created by Brent"'), csv[5]);
+  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.15.0, created by Brent"')));
+  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.15.0, created by Brent"'), csv[5]);
 
   // 10. save to a folder. The picker itself cannot be driven by a script, so it is pointed at a
   //     private browser folder; everything after the picker is the real code.
@@ -364,8 +364,8 @@ try {
   const csv2 = z2.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('named photos: the log carries the X number, the name and the note', csv2.length === 3 &&
     csv2[1].startsWith('"N-9","","Named photos (no guide)","","","X01","Corner crush, left","1","N-9_X01_Corner-crush-left.jpg",') &&
-    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.14.1, created by Brent"') &&
-    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.14.1, created by Brent"'), csv2[1]);
+    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.15.0, created by Brent"') &&
+    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.15.0, created by Brent"'), csv2[1]);
   await finishAnyway(page);
   await page.waitForSelector('#v-home:not([hidden])');
 
@@ -712,7 +712,7 @@ try {
   check('zip: defect photos are byte-for-byte the originals', appDefects.every(n => z5.hashes['TEST-01042/' + n.slice(0, 14) + '/' + n] === sampleHash));
   const csv5 = z5.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: the defect row has D01, its name and its note', csv5[2].startsWith('"TEST-01042","TEST-01042-001","Defect demo","PRE","Before","D01","Crush","1","TEST-01042-001_PRE_D01_Crush.jpg",') &&
-    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.14.1, created by Brent"') && csv5.length === 8, csv5[2]);
+    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.15.0, created by Brent"') && csv5.length === 8, csv5[2]);
 
   await openPhoto(p3, 4); await p3.click('#psDelete');
   await p3.waitForSelector('#dlg:not([hidden])');
@@ -1073,7 +1073,7 @@ try {
   const fileOf = async (pg, click) => { const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click(click)]); const f = path.join(OUT, dl.suggestedFilename()); await dl.saveAs(f); return { name: dl.suggestedFilename(), text: fs.readFileSync(f, 'utf8') }; };
   const all = await fileOf(p6, '#gShareAll');
   // Written by hand: heading, then each guide's marker and its lines; the old guide (no format) is marked OLD.
-  const allText = 'Photo Guide guides file. Made with Photo Guide v0.14.1 on 2026-12-12 09:30. Created by Brent.\r\n' +
+  const allText = 'Photo Guide guides file. Made with Photo Guide v0.15.0 on 2026-12-12 09:30. Created by Brent.\r\n' +
     'To use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n' +
     '=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n\r\n' +
     '=== GUIDE, OLD: Old guide\r\n# Label\r\nFront\r\n* Top\r\n';
@@ -1083,7 +1083,7 @@ try {
   await p6.locator('#guideList .gitem', { hasText: 'Drop test' }).click(); await p6.waitForSelector('#v-guides:not([hidden])');
   const one = await fileOf(p6, '#gShare');
   check('share: one guide from the editor, named after the guide', one.name === 'guide_Drop-test.txt' &&
-    one.text === 'Photo Guide guides file. Made with Photo Guide v0.14.1 on 2026-12-12 09:30. Created by Brent.\r\nTo use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n', JSON.stringify(one));
+    one.text === 'Photo Guide guides file. Made with Photo Guide v0.15.0 on 2026-12-12 09:30. Created by Brent.\r\nTo use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n', JSON.stringify(one));
   await p6.fill('#gSteps', '# PRE Before\nFront');
   let dlNow = false; p6.once('download', () => { dlNow = true; });
   await p6.click('#gShare'); await p6.waitForTimeout(300);
@@ -1253,7 +1253,7 @@ try {
   check('photo log: =SUM(A1) and +Guide F get an apostrophe; test ID, numbers and file name unchanged',
     z8.bad === null && same(z8.names, ['F-1/F-1_01_SUMA1.jpg', 'F-1/F-1_photo-log.csv']) &&
     csv8[1].startsWith('"F-1","","\'+Guide F","","","1","\'=SUM(A1)","1","F-1_01_SUMA1.jpg",') &&
-    csv8[1].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.14.1, created by Brent"'), csv8[1]);
+    csv8[1].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.15.0, created by Brent"'), csv8[1]);
 
   // A10. a photo renamed after a folder save: saving again says the old file was left in the folder
   await p8.evaluate(() => { window.showDirectoryPicker = async () => navigator.storage.getDirectory(); });
@@ -1687,6 +1687,182 @@ try {
   check('pair: no setting written', (await p11.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)])))) === lsBefore12);
   await ctx11.close();
 
+  // 34. ghost and before/after image with no guide (W4, D43). Photos here have no stage or shot name to match, so the
+  // ghost is one of this test's named photos: the last one, or one picked from a strip (the pick lasts one photo).
+  // The new photo keeps which photo it was lined up with (pairWith, one optional field). The pair image is named
+  // <after name>_vs_<before X number>.jpg. Seed: test NG-1 open with no guide, three named photos stored exactly as
+  // v0.14.1 stored them (no pairWith; rule 12): X01 magenta "Corner", X02 cyan "Side", X03 yellow "Top"; plus test NG-2
+  // (not open) with X01 red "Other", which must never be offered for NG-1.
+  const ctx13 = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, acceptDownloads: true, permissions: ['camera'] });
+  const p13 = await ctx13.newPage();
+  p13.on('pageerror', e => problems.push('pageerror (13): ' + e.message));
+  p13.on('console', m => { if (m.type() === 'error') problems.push('console (13): ' + m.text()); });
+  const t13 = sel => p13.locator(sel).innerText();
+  await p13.goto(BASE); await p13.waitForSelector('#v-home:not([hidden])');
+  const seed13 = [['NG-1', 1, 'Corner', 'magenta'], ['NG-1', 2, 'Side', 'cyan'], ['NG-1', 3, 'Top', 'yellow'], ['NG-2', 1, 'Other', 'red']]
+    .map(([testId, no, name, c]) => ({ testId, no, name, b64: colours[c].toString('base64') }));
+  await p13.evaluate(async seed => {
+    localStorage.setItem('pg.session.v1', JSON.stringify({ testId: 'NG-1', free: true, guide: { id: 'free', name: 'Named photos (no guide)', steps: [] }, stepIndex: 0, startedAt: 1765500000000 }));
+    const db = await new Promise((res, rej) => { const r = indexedDB.open('photo-guide'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    await new Promise((res, rej) => {
+      const t = db.transaction('photos', 'readwrite'), s = t.objectStore('photos');
+      seed.forEach((x, i) => {
+        const blob = new Blob([Uint8Array.from(atob(x.b64), c => c.charCodeAt(0))], { type: 'image/jpeg' });
+        s.add({ testId: x.testId, guideName: 'Named photos (no guide)', stepNo: 1000 + x.no, stepName: x.name, shot: 1, freeNo: x.no, note: '', fileName: x.testId + '_X0' + x.no + '_' + x.name + '.jpg',
+          blob, thumb: blob, takenAt: 1765500000000 + i * 1000, mode: 'camera-app', width: 640, height: 480, bytes: blob.size });
+      });
+      t.oncomplete = res; t.onerror = () => rej(t.error);
+    });
+    db.close();
+  }, seed13);
+  await p13.reload(); await p13.waitForSelector('#v-home:not([hidden])');
+  const all13 = () => p13.evaluate(async () => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open('photo-guide'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const all = await new Promise((res, rej) => { const q = db.transaction('photos').objectStore('photos').getAll(); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+    db.close(); return all.map(x => ({ id: x.id, file: x.fileName, x: x.freeNo, pairWith: x.pairWith, hasPair: 'pairWith' in x, type: x.blob && x.blob.type }));
+  });
+  const idOf13 = async file => (await all13()).find(r => r.file === file).id;
+  const fileOfId13 = async id => { const r = (await all13()).find(r => r.id === id); return r ? r.file : null; };
+  const pic13 = id => p13.evaluate(async id => {
+    const i = document.getElementById(id);
+    if (!i.getAttribute('src')) return null;
+    if (!i.complete || !i.naturalWidth) await new Promise(r => { i.onload = r; i.onerror = r; });
+    const c = document.createElement('canvas'); c.width = 8; c.height = 8;
+    const x = c.getContext('2d'); x.drawImage(i, 0, 0, 8, 8);
+    const d = x.getImageData(4, 4, 1, 1).data; return [d[0], d[1], d[2]];
+  }, id);
+  const ghost13 = async () => {
+    const g = await p13.evaluate(() => { const g = document.getElementById('ghost'), b = document.getElementById('ghostBtn');
+      return { shown: !g.hidden, btn: b.hidden ? null : b.textContent, id: g.dataset.id ? Number(g.dataset.id) : null }; });
+    g.file = g.id == null ? null : await fileOfId13(g.id);
+    g.rgb = g.shown ? await pic13('ghost') : null;
+    return g;
+  };
+  const strip13 = () => p13.evaluate(() => Array.from(document.querySelectorAll('#pickList .gtile')).map(b => b.querySelector('.cno').textContent + ' ' + b.querySelector('.cap').textContent + (b.getAttribute('aria-pressed') === 'true' ? ' *' : '')));
+  const tile13 = async x => { await p13.locator('#pickList .gtile', { has: p13.locator('.cno', { hasText: x }) }).click(); await p13.waitForSelector('#pickSheet', { state: 'hidden' }); };
+  const pickNow13 = () => p13.evaluate(() => (JSON.parse(localStorage.getItem('pg.session.v1')) || {}).ghostPick);
+  const namerDone13 = async name => {
+    await p13.waitForSelector('#namer:not([hidden])');
+    await p13.fill('#namerName', name); await p13.click('#namerSave');
+    await p13.waitForSelector('#namer', { state: 'hidden' });
+  };
+
+  await p13.click('#openList .keep'); await p13.waitForSelector('#v-shoot:not([hidden])');
+  await p13.waitForFunction(() => { const v = document.getElementById('video'); return v.videoWidth > 0 && !document.getElementById('shutter').disabled; });
+  let g13 = await ghost13();
+  check('no guide ghost: shows the last photo (X03 Top, yellow) by default', g13.shown && g13.file === 'NG-1_X03_Top.jpg' && isColour(g13.rgb, 'yellow') && g13.btn === 'Before (X03): shown ▾', JSON.stringify(g13));
+  await p13.click('#ghostBtn'); await p13.waitForSelector('#pickSheet:not([hidden])');
+  const s13 = await strip13();
+  check('no guide ghost: the button opens a strip of this test\'s photos only, newest first, the ghost marked', same(s13, ['X03 Top *', 'X02 Side', 'X01 Corner']), JSON.stringify(s13));
+  check('no guide ghost: the strip says a pick lasts one photo, and offers Hide', (await t13('#pickTitle')) === 'Line up with which photo?' &&
+    (await t13('#pickHint')) === 'It shows faintly over the camera for your next photo, then it goes back to the last photo.' && (await t13('#pickHide')) === 'Hide the ghost', await t13('#pickHint'));
+  await p13.screenshot({ path: path.join(OUT, '43-no-guide-ghost-strip.png') });
+  await tile13('X01');
+  g13 = await ghost13();
+  const x01 = await idOf13('NG-1_X01_Corner.jpg');
+  check('no guide ghost: tap X01 and the ghost shows X01 Corner (magenta)', g13.shown && g13.file === 'NG-1_X01_Corner.jpg' && isColour(g13.rgb, 'magenta') && g13.btn === 'Before (X01): shown ▾' && (await pickNow13()) === x01, JSON.stringify(g13));
+  await p13.screenshot({ path: path.join(OUT, '44-no-guide-ghost-picked.png') });
+  await p13.click('#shutter'); await namerDone13('Corner');
+  let r13 = await all13();
+  const ext13 = { 'image/png': 'png', 'image/jpeg': 'jpg' }[r13[r13.length - 1].type];
+  const x04f = 'NG-1_X04_Corner.' + ext13;
+  const x04 = r13.find(r => r.file === x04f);
+  check('no guide ghost: the new photo X04 is named as always and keeps X01 as its partner', !!x04 && x04.pairWith === x01, JSON.stringify(r13.slice(-1)));
+  g13 = await ghost13();
+  check('no guide ghost: the pick lasted one photo; the ghost is back to the last photo (X04)', g13.shown && g13.file === x04f && g13.btn === 'Before (X04): shown ▾' && (await pickNow13()) === undefined, JSON.stringify(g13));
+  const px13 = await p13.evaluate(async id => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open('photo-guide'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const rec = await new Promise((res, rej) => { const q = db.transaction('photos').objectStore('photos').get(id); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+    db.close(); return Array.from(new Uint8Array(await rec.blob.arrayBuffer()));
+  }, x04.id);
+  const st13 = (await sharp(Buffer.from(px13)).stats()).channels.map(c => c.mean);
+  check('no guide ghost: the saved photo is the camera picture only, no magenta ghost (red and blue under 20)', st13[0] < 20 && st13[2] < 20 && st13[1] > 60, JSON.stringify(st13.map(x => x.toFixed(1))));
+  // Hidden ghost: the next photo has no partner. Hide and Show are in the strip.
+  await p13.click('#ghostBtn'); await p13.waitForSelector('#pickSheet:not([hidden])'); await p13.click('#pickHide'); await p13.waitForSelector('#pickSheet', { state: 'hidden' });
+  g13 = await ghost13();
+  check('no guide ghost: Hide in the strip hides it (same setting as with a guide)', !g13.shown && g13.btn === 'Before (X04): hidden ▾' && (await p13.evaluate(() => localStorage.getItem('pg.ghost.v1'))) === '"off"', JSON.stringify(g13));
+  await p13.click('#shutter'); await namerDone13('');
+  r13 = await all13();
+  const x05f = 'NG-1_X05_Photo.' + ext13;
+  check('no guide ghost: a photo taken with the ghost hidden has no partner', r13.some(r => r.file === x05f && !r.hasPair), JSON.stringify(r13.slice(-1)));
+  await p13.click('#ghostBtn'); await p13.waitForSelector('#pickSheet:not([hidden])');
+  check('no guide ghost: the strip then offers Show', (await t13('#pickHide')) === 'Show the ghost');
+  await p13.click('#pickHide'); await p13.waitForSelector('#pickSheet', { state: 'hidden' });
+  check('no guide ghost: Show clears the setting', (await p13.evaluate(() => localStorage.getItem('pg.ghost.v1'))) === null && (await ghost13()).shown);
+  // Phone camera: the picked photo shows above the round button; the same button picks it.
+  await setMode(p13, 'app');
+  await p13.click('#ghostBtn'); await p13.waitForSelector('#pickSheet:not([hidden])');
+  check('no guide ghost: phone camera strip has no Hide, says where it shows', await p13.locator('#pickHide').isHidden() && (await t13('#pickHint')) === 'It shows above the round button for your next photo, then it goes back to the last photo.');
+  await tile13('X02');
+  const app13 = await p13.evaluate(() => ({ text: document.getElementById('appText').textContent, btn: document.getElementById('ghostBtn').textContent, ghost: document.getElementById('ghost').hidden }));
+  check('no guide ghost: phone camera shows X02 Side (cyan) above the button, no overlay', isColour(await pic13('appThumb'), 'cyan') && app13.ghost && app13.btn === 'Before (X02) ▾' &&
+    app13.text === 'Tap the round button. Your camera app opens, then you name the photo here. Above: X02 Side, to match its angle.', JSON.stringify(app13));
+  await p13.screenshot({ path: path.join(OUT, '45-no-guide-phone-camera.png') });
+  await p13.setInputFiles('#fileCam', samplePath); await namerDone13('');
+  r13 = await all13();
+  const x02 = await idOf13('NG-1_X02_Side.jpg');
+  check('no guide ghost: the phone camera photo X06 keeps X02 as its partner, and the pick is used up', r13.some(r => r.file === 'NG-1_X06_Photo.jpg' && r.pairWith === x02) && (await pickNow13()) === undefined, JSON.stringify(r13.slice(-1)));
+  await setMode(p13, 'live');
+
+  // Review: the before and after image uses the recorded partner; with none, the strip asks first.
+  await p13.click('#reviewBtn'); await p13.waitForSelector('#v-review:not([hidden])');
+  const sheet13 = async file => { await p13.locator('#photoList li[data-file="' + file + '"] button.thumb').click(); await p13.waitForSelector('#photoSheet:not([hidden])'); return !(await p13.locator('#psPair').isHidden()); };
+  const closePs13 = async () => { await p13.click('#psClose'); await p13.waitForSelector('#photoSheet', { state: 'hidden' }); };
+  const pairReady13 = async () => { await p13.waitForSelector('#pairSheet:not([hidden])'); await p13.waitForFunction(() => !document.getElementById('pairSave').disabled || /could not/.test(document.getElementById('pairStatus').textContent)); };
+  check('no guide pair: an old photo (no partner field) still opens and offers the image', await sheet13('NG-1_X01_Corner.jpg') && (await t13('#psFile')) === 'NG-1_X01_Corner.jpg');
+  await closePs13();
+  await sheet13(x04f); await p13.click('#psPair'); await pairReady13();
+  check('no guide pair: X04 goes straight to the image with its partner X01, named _vs_X01', (await t13('#pairFile')) === 'NG-1_X04_Corner_vs_X01.jpg' &&
+    (await t13('#pairWhat')) === 'Left: NG-1_X01_Corner.jpg. Right: ' + x04f + '. A new picture made from the two; they are not changed.' && await p13.locator('#pairChange').isVisible(), await t13('#pairFile'));
+  check('no guide pair: captions are X number and name', (await p13.getAttribute('#pairImg', 'alt')) === 'Before and after: X01: Corner, then X04: Corner', await p13.getAttribute('#pairImg', 'alt'));
+  await p13.screenshot({ path: path.join(OUT, '46-no-guide-before-after.png') });
+  const [d13] = await Promise.all([p13.waitForEvent('download'), p13.click('#pairSave')]);
+  const pair13 = path.join(OUT, d13.suggestedFilename()); await d13.saveAs(pair13);
+  const pm13 = await sharp(pair13).metadata(), am13 = await sharp(Buffer.from(px13)).metadata();
+  const H13 = Math.min(480, am13.height, 2000), wa13 = Math.round(640 * H13 / 480), wb13 = Math.round(am13.width * H13 / am13.height), pad13 = Math.round(H13 * 0.02);
+  const raw13 = await sharp(pair13).removeAlpha().raw().toBuffer();
+  const at13 = (x, y) => { const i = (Math.round(y) * pm13.width + Math.round(x)) * 3; return [raw13[i], raw13[i + 1], raw13[i + 2]]; };
+  const L13 = at13(pad13 + wa13 / 2, pad13 + H13 / 2), R13 = at13(pad13 * 2 + wa13 + wb13 / 2, pad13 + H13 / 2);
+  check('no guide pair: Save gives NG-1_X04_Corner_vs_X01.jpg, X01 (magenta) left, X04 (green camera) right, hand-worked width',
+    d13.suggestedFilename() === 'NG-1_X04_Corner_vs_X01.jpg' && pm13.format === 'jpeg' && pm13.width === pad13 * 3 + wa13 + wb13 &&
+    L13[0] > 215 && L13[1] < 40 && L13[2] > 215 && R13[1] > 60 && R13[0] < 40 && R13[2] < 40, JSON.stringify([d13.suggestedFilename(), pm13.width, L13, R13]));
+  await p13.click('#pairClose'); await p13.waitForSelector('#photoSheet:not([hidden])'); await closePs13();
+  // X05 has no partner: the strip asks, marking the photo just before it (X04); X05 itself is not offered.
+  await sheet13(x05f); await p13.click('#psPair'); await p13.waitForSelector('#pickSheet:not([hidden])');
+  const s13b = await strip13();
+  check('no guide pair: no partner, so the strip asks first; X04 (just before) marked, X05 itself left out', same(s13b, ['X06 Photo', 'X04 Corner *', 'X03 Top', 'X02 Side', 'X01 Corner']) && (await t13('#pickTitle')) === 'Which is the before photo?', JSON.stringify(s13b));
+  await tile13('X03'); await pairReady13();
+  const x03 = await idOf13('NG-1_X03_Top.jpg');
+  check('no guide pair: picking X03 makes NG-1_X05_Photo_vs_X03.jpg and keeps X03 on X05 for next time',
+    (await t13('#pairFile')) === 'NG-1_X05_Photo_vs_X03.jpg' && (await all13()).some(r => r.file === x05f && r.pairWith === x03), await t13('#pairFile'));
+  await p13.click('#pairChange'); await p13.waitForSelector('#pickSheet:not([hidden])');
+  check('no guide pair: Other before photo opens the strip with X03 marked', same(await strip13(), ['X06 Photo', 'X04 Corner', 'X03 Top *', 'X02 Side', 'X01 Corner']));
+  await tile13('X01'); await pairReady13();
+  check('no guide pair: changed to X01', (await t13('#pairFile')) === 'NG-1_X05_Photo_vs_X01.jpg');
+  await p13.click('#pairClose'); await p13.waitForSelector('#photoSheet:not([hidden])'); await closePs13();
+  // Renaming the before photo never changes the pair name (it uses the X number).
+  await sheet13('NG-1_X01_Corner.jpg'); await p13.click('#psName'); await namerDone13('Corner before');
+  await sheet13(x04f); await p13.click('#psPair'); await pairReady13();
+  check('no guide pair: after renaming X01 to "Corner before" the name is still NG-1_X04_Corner_vs_X01.jpg', (await t13('#pairFile')) === 'NG-1_X04_Corner_vs_X01.jpg' &&
+    (await p13.getAttribute('#pairImg', 'alt')) === 'Before and after: X01: Corner before, then X04: Corner', await p13.getAttribute('#pairImg', 'alt'));
+  await p13.click('#pairClose'); await p13.waitForSelector('#photoSheet:not([hidden])'); await closePs13();
+  // Partner deleted: X06's partner X02 goes, so X06 asks again.
+  await sheet13('NG-1_X02_Side.jpg'); await p13.click('#psDelete'); await p13.waitForSelector('#dlg:not([hidden])'); await p13.click('#dlgOk'); await p13.waitForSelector('#photoSheet', { state: 'hidden' });
+  await p13.waitForFunction(() => !document.querySelector('#photoList li[data-file="NG-1_X02_Side.jpg"]'));
+  await sheet13('NG-1_X06_Photo.jpg'); await p13.click('#psPair'); await p13.waitForSelector('#pickSheet:not([hidden])');
+  check('no guide pair: partner deleted, so the strip asks (X05 marked)', same(await strip13(), ['X05 Photo *', 'X04 Corner', 'X03 Top', 'X01 Corner-before'].map(s => s.replace('Corner-before', 'Corner before'))), JSON.stringify(await strip13()));
+  await p13.click('#pickClose'); await p13.waitForSelector('#photoSheet:not([hidden])');
+  check('no guide pair: Close in the strip goes back to the photo', (await t13('#psFile')) === 'NG-1_X06_Photo.jpg');
+  await closePs13();
+  // Nothing else changed: names numbered as always, the other test untouched, same databases, no new settings key.
+  r13 = await all13();
+  check('no guide: photo names and X numbers as always; NG-2 untouched', same(r13.map(r => r.file), ['NG-1_X01_Corner-before.jpg', 'NG-1_X03_Top.jpg', 'NG-2_X01_Other.jpg', x04f, x05f, 'NG-1_X06_Photo.jpg']) &&
+    !r13.find(r => r.file === 'NG-2_X01_Other.jpg').hasPair && !r13.find(r => r.file === 'NG-1_X03_Top.jpg').hasPair, JSON.stringify(r13.map(r => r.file)));
+  const dbs13 = await p13.evaluate(async () => (await indexedDB.databases()).map(d => d.name + ' v' + d.version).sort());
+  const keys13 = await p13.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('pg.')).sort());
+  check('no guide: same databases (photo-guide v1, backup v1) and no new settings key', same(dbs13, ['photo-guide v1', 'photo-guide-backup v1']) && keys13.every(k => knownKeys.includes(k)), JSON.stringify([dbs13, keys13]));
+  await ctx13.close();
+
   // 14. works with no signal after the first visit
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload(); await page.waitForSelector('#v-home:not([hidden])');
@@ -1702,7 +1878,7 @@ try {
   slowMs = 0;
   server.closeAllConnections(); server.close(); await new Promise(r => setTimeout(r, 200));
   let offlineOk = false;
-  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.14.1' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
+  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.15.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
   check('offline: the app and saved tests open with the web server switched off', offlineOk);
 
   check('no script errors during the whole run', problems.length === 0, problems.join(' || '));

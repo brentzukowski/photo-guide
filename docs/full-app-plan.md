@@ -75,6 +75,10 @@ photo is the camera's picture alone.
 photo on the left and the after photo on the right, a caption strip (stage and shot name) under each, named
 `<after photo name>_vs_<before stage code>.jpg`. Saved or shared on demand; not stored in the app or in exports.
 
+**With no guide** (D43, D44, v0.15.0): the ghost is this test's last photo, or one picked from a strip on the camera
+view for the next photo only. The new photo keeps that pair (one optional field, `pairWith`). In Review the image
+uses the pair, or the strip asks; named `<after name>_vs_<before X number>.jpg`.
+
 **Defect quick-pick starter list** (D21, revised 11 Dec: broad categories, the photo shows the detail):
 Crush, Deformation (bulge, buckle, dent), Puncture, Tear, Scuff, Opening (seam, tape, flap), Shift (product or load),
 Product damage, then Other to type a name. Typed names are remembered and offered next time; the most used
