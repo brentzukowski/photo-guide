@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.11.0 (2026-12-12): safety fixes from the audit
+
+Audit step F2 ([report](https://claude.ai/artifact/BRVToBk1XqmXswjV5wrNL5)). No file name, shot or defect number, or saved photo changed. One new stored key (`pg.guides.aside.v1`, below); everything saved by older versions opens as before.
+
+- **A damaged saved guide no longer hides the others (A1).** Before: if one saved guide could not be read, the app showed only the starter guide, and saving any guide then wrote over all the others. Now every readable guide stays in the list. The damaged one is copied, exactly as it was, to a separate set-aside list on the phone (`pg.guides.aside.v1`), and only then left out of the guide list. Home and Setup say "1 saved guide could not be read, so it was set aside on this phone (not deleted)." If the phone has no room to make that copy, guide changes are not saved over the old list.
+- **Asks before starting an open test again with another guide or sample count (A2, D37).** Before: it restarted at shot 1 with no question. Now: "Test R-1 is already open with the guide "Guide A", at shot 2 of 3. Start it again at the first shot with the guide "Guide B"? Its photos stay saved." Cancel changes nothing. Same guide and samples still carries on with no question (D28).
+- **Photo log: formula-like text gets an apostrophe (A5, D37).** Text in the log that starts with `=`, `+`, `-` or `@` is read as a formula by Excel. Such text now gets an apostrophe in front, so Excel shows it as typed: `=SUM(A1)` was written as `=SUM(A1)` and is now `'=SUM(A1)`; a guide named `+Guide F` is now `'+Guide F`. Numbers, test IDs and file names never start with these characters, so they are unchanged. Photo files are not touched.
+- **Weak signal (A3).** The offline helper now waits at most 3 seconds for the network, then opens the saved copy of the app. Before, it waited for the network with no limit. The network answer still refreshes the saved copy for next time.
+- **Leaving the camera while a photo is being stored (A4).** The photo is stored under the test it was taken for, numbered against that test's own photos, and the home screen says "Saved R-1_PRE_01_Front.jpg to test R-1 while leaving the camera." Before, a raw error could show, and a photo taken just before switching to another open test could be filed against the new test's shot.
+- **Deleting a whole test lowers the "most used" defect counts (A6),** as deleting a defect's last photo already did, so the quick-pick order no longer drifts.
+- **Previews released (A9).** The saved bar, camera-app thumbnail, naming sheet and photo sheet each keep one preview and release the old one. Before, a long session piled them up in memory. This also stops the saved-bar picture going blank after a visit to Review.
+- **Save to a folder after a rename (A10).** Saving again after renaming a defect now says "1 older photo file in that folder is not in this save, for example a photo saved before it was renamed. It was left as it is." Saved files are still never renamed or deleted (rule 13).
+- **Content security policy (S4).** The page tells the browser to block any call to another site, so the "no network calls" promise no longer rests on the code alone.
+- **Tests on every pull request (S3).** A GitHub Actions workflow (`.github/workflows/tests.yml`) runs the automated checks on each pull request and on `main`.
+- **2,000 photos (A11).** A new check stores 2,000 synthetic photos (20 tests of 100) and times the home screen and a 100-photo review. The time is printed in the test output.
+- Automated checks: 253 before, 275 now (22 new). Changed old checks: the version (0.10.0 to 0.11.0) in the title, page, offline worker, home screen, photo log maker line and guides file heading. Every other expected file name, count and log value is as it was.
+
 ## Docs tidy (2026-12-12): no app change, still v0.10.0
 
 After the 12 Dec audit ([report](https://claude.ai/artifact/BRVToBk1XqmXswjV5wrNL5)). No code, test, file name, number or stored data changed.

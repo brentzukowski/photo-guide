@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17503f">
-<title>Photo Guide v0.10.0</title>
+<!-- The browser itself blocks any call to another site: this page may only load its own files, and show photos
+     made on the phone (blob:). Inline script and style are this one file's own code (audit S4). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Photo Guide v0.11.0</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
@@ -653,7 +656,7 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 (() => {
 'use strict';
 
-const VERSION = '0.10.0';
+const VERSION = '0.11.0';
 // Only used when a live-view video frame is saved because the browser gave no full photo.
 const JPEG_QUALITY = 0.92;
 const MAX_STEPS = 99;      // shots in a guide with no stages, or in one stage (2-digit shot number)
@@ -661,7 +664,8 @@ const MAX_STAGES = 99;
 const MAX_SAMPLES = 999;   // sample number is 3 digits (D20)
 const GUIDE_FORMAT = 2;    // guides saved from v0.3.0 on: lines starting # are stages, * marks an optional shot
 // session: the test on the shooting screen (as before v0.6.0). open: the other open tests (v0.6.0 on).
-const K = { guides: 'pg.guides.v1', session: 'pg.session.v1', open: 'pg.open.v1', mode: 'pg.mode.v1', lastGuide: 'pg.lastGuide.v1', defects: 'pg.defects.v1' };
+// guidesAside (v0.11.0 on): saved guides that could not be read, kept as they were (never deleted).
+const K = { guides: 'pg.guides.v1', session: 'pg.session.v1', open: 'pg.open.v1', mode: 'pg.mode.v1', lastGuide: 'pg.lastGuide.v1', defects: 'pg.defects.v1', guidesAside: 'pg.guides.aside.v1' };
 const MODE_LABEL = { 'live-still': 'live view, full photo', 'live-frame': 'live view, video frame', 'camera-app': 'phone camera' };
 // A generic starter list written for this tool. It is not taken from any test standard.
 const STARTER = [{
@@ -927,11 +931,37 @@ function localStamp(ms) {
 const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 
 // ---------- state
-function loadGuides() {
-  const g = store.get(K.guides, null);
-  const ok = Array.isArray(g) && g.length && g.every(x => x && typeof x.id === 'string' && typeof x.name === 'string' && Array.isArray(x.steps) && x.steps.length && x.steps.every(s => typeof s === 'string'));
-  return ok ? g : JSON.parse(JSON.stringify(STARTER));
+// A damaged saved guide no longer hides the others (audit A1). Each damaged one is first copied, exactly as it
+// was, to its own set-aside list; only then is the guide list saved without it. If that copy cannot be made,
+// nothing is saved over the old list, so nothing is lost or overwritten silently (rules 5 and 10).
+const okGuide = x => !!(x && typeof x.id === 'string' && typeof x.name === 'string' && Array.isArray(x.steps) && x.steps.length && x.steps.every(s => typeof s === 'string'));
+let guidesSetAside = 0;   // damaged guides set aside when the app opened this time
+let guidesLocked = false; // damaged guides that could not be set aside: the saved list is not written over
+function readRaw(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function setAside(items) {
+  const raw = readRaw(K.guidesAside);
+  let prev = [];
+  if (raw != null) { try { const v = JSON.parse(raw); prev = Array.isArray(v) ? v : [v]; } catch (e) { prev = [raw]; } }
+  return store.set(K.guidesAside, prev.concat(items.map(item => ({ setAsideAt: Date.now(), item }))));
 }
+function loadGuides() {
+  const starter = () => JSON.parse(JSON.stringify(STARTER));
+  const raw = readRaw(K.guides);
+  if (raw == null) return starter();
+  let list = null;
+  try { const v = JSON.parse(raw); if (Array.isArray(v)) list = v; } catch (e) { list = null; }
+  const good = list ? list.filter(okGuide) : [];
+  const bad = list ? list.filter(x => !okGuide(x)) : [raw];   // a list that cannot be read at all is kept whole, as text
+  if (bad.length) {
+    if (setAside(bad) && store.set(K.guides, good)) guidesSetAside = bad.length;
+    else guidesLocked = true;
+  }
+  return good.length ? good : starter();
+}
+// Saves the guide list, unless damaged guides are still in it and could not be set aside (see loadGuides).
+const saveGuides = () => !guidesLocked && store.set(K.guides, guides);
+const asideText = () => guidesSetAside ? plural(guidesSetAside, 'saved guide', 'saved guides') + ' could not be read, so ' + (guidesSetAside === 1 ? 'it was' : 'they were') + ' set aside on this phone (not deleted). The other guides are all here.'
+  : guidesLocked ? 'Some saved guides could not be read, and this phone has no room to set them aside. Guide changes are not kept until space is freed.' : '';
 function loadSession() { return validSession(store.get(K.session, null)); }
 // Other open tests (v0.6.0 on). Saved data from older versions has none. A damaged entry, or a second
 // entry for the same test ID, is left out; its photos are untouched and stay under Saved tests.
@@ -998,6 +1028,15 @@ function bringUp(id) {
 }
 function freeUrls() { urls.forEach(u => URL.revokeObjectURL(u)); urls = []; }
 function urlFor(blob) { const u = URL.createObjectURL(blob); urls.push(u); return u; }
+// Single pictures that change often (last photo, camera-app thumbnail, naming sheet, photo sheet) keep one preview
+// each: the old one is released as soon as it is replaced, so a long session does not pile them up (audit A9).
+const slotUrls = new Map();
+function showPic(img, blob) {
+  const old = slotUrls.get(img);
+  if (blob) { const u = URL.createObjectURL(blob); slotUrls.set(img, u); img.src = u; } else { slotUrls.delete(img); img.removeAttribute('src'); }
+  if (old) URL.revokeObjectURL(old);
+  img.hidden = !blob;
+}
 
 // ---------- confirm dialog (built into the page)
 let dlgDone = null;
@@ -1226,12 +1265,21 @@ $('startForm').addEventListener('submit', async e => {
   const g = free ? null : (guides.find(x => x.id === $('guideSel').value) || guides[0]);
   const n = free ? 1 : readSamples();
   if (!n) { $('idNote').textContent = SAMPLES_MSG; $('samples').focus(); return; }
-  // A test already open with the same guide and samples carries on where it was; otherwise it starts again
-  // at shot 1 with the new choice (its photos stay). The test that was on the shooting screen stays open (D28).
+  // A test already open with the same guide and samples carries on where it was. With another guide or sample
+  // count it starts again at shot 1 (its photos stay), but only after a question (audit A2). The test that was on
+  // the shooting screen stays open (D28).
   const prior = findOpen(id);
   const same = prior && (free ? prior.free === true
     : (!prior.free && prior.guide.id === g.id && JSON.stringify(prior.guide.steps) === JSON.stringify(g.steps) &&
        prior.guide.format === g.format && (prior.samples || 1) === n));
+  if (prior && !same) {
+    const what = (gn, k, f) => (f ? 'no guide' : 'the guide "' + gn + '"' + (k > 1 ? ' and ' + k + ' samples' : ''));
+    const asked = 'Test ' + id + ' is already open with ' + what(prior.guide.name, prior.samples || 1, prior.free) +
+      (prior.free ? '' : ', at ' + whereText(prior)) + '. Start it again at the first shot with ' +
+      what(free ? '' : g.name, n, free) + '? Its photos stay saved.';
+    if (!await ask(asked, 'Start again')) { $('idNote').textContent = 'Nothing changed. Test ' + id + ' is still open where it was.'; return; }
+    if (findOpen(id) !== prior) return;   // changed while the question was open
+  }
   if (session && session.testId !== id) others.unshift(session);
   others = others.filter(x => x.testId !== id);
   session = same ? prior : null;
@@ -1339,14 +1387,15 @@ async function inspect(blob) {
   } catch (e) { /* a format this browser cannot preview; the photo itself is still stored untouched */ }
   return { w, h, thumb };
 }
-const stepNow = () => planOf(session).steps[session.stepIndex];
+// These default to the test on the shooting screen. A photo being stored names the test it was taken for (A4).
+const stepNow = (sess = session) => planOf(sess).steps[sess.stepIndex];
 const stepPhotos = () => { const s = stepNow(); return photos.filter(p => sameStep(p, s)); };
-const stepBase = (s, shot) => shotBase(session.testId, s.sample, s.stage.code, s.no, s.name, shot);
-function nextShot() {
-  const s = stepNow();
-  const taken = new Set(photos.map(p => stripExt(p.fileName).toLowerCase()));
+const stepBase = (s, shot, sess = session) => shotBase(sess.testId, s.sample, s.stage.code, s.no, s.name, shot);
+function nextShot(sess = session, list = photos) {
+  const s = stepNow(sess);
+  const taken = new Set(list.map(p => stripExt(p.fileName).toLowerCase()));
   let shot = 1;
-  while (taken.has(stepBase(s, shot).toLowerCase())) shot++;
+  while (taken.has(stepBase(s, shot, sess).toLowerCase())) shot++;
   return shot;
 }
 // Where the open test is, in words: "shot 5 of 13", or "sample 2 of 6, stage DRP, shot 3 of 4".
@@ -1356,55 +1405,56 @@ function whereText(sess) {
   if (!s.sample && !s.stage.code) return 'shot ' + s.no + ' of ' + s.of;
   return [s.sample ? 'sample ' + s.sample + ' of ' + plan.samples : '', s.stage.code ? 'stage ' + s.stage.code : '', 'shot ' + s.no + ' of ' + s.of].filter(Boolean).join(', ');
 }
-const nextFree = () => photos.reduce((m, p) => Math.max(m, p.freeNo || 0), 0) + 1;
+const nextFree = (list = photos) => list.reduce((m, p) => Math.max(m, p.freeNo || 0), 0) + 1;
 // Next defect number in the current sample and stage (D01 first). Photos from before v0.4.0 have no defects.
-function nextDefect() {
-  const s = stepNow();
-  return photos.reduce((m, p) => p.defectNo && (p.sampleNo || null) === s.sample && (p.stageCode || '') === s.stage.code ? Math.max(m, p.defectNo) : m, 0) + 1;
+function nextDefect(sess = session, list = photos) {
+  const s = stepNow(sess);
+  return list.reduce((m, p) => p.defectNo && (p.sampleNo || null) === s.sample && (p.stageCode || '') === s.stage.code ? Math.max(m, p.defectNo) : m, 0) + 1;
 }
 // All photos of one defect: same test, sample, stage and D number. The name belongs to the defect; each photo keeps its own note.
 const sameDefect = (p, r) => p.defectNo === r.defectNo && p.testId === r.testId && (p.sampleNo || null) === (r.sampleNo || null) && (p.stageCode || '') === (r.stageCode || '');
 // A defect being added to (session.addTo): the next photo, from any button, is its next photo (D01_Crush_2).
-const addTarget = () => session && !session.free && session.addTo ? photos.find(p => p.id === session.addTo) || null : null;
-async function savePhoto(blob, how, srcName, asDefect) {
+const addTarget = (sess = session, list = photos) => sess && !sess.free && sess.addTo ? list.find(p => p.id === sess.addTo) || null : null;
+const saveOpen = sess => { if (sess === session) saveSession(); else if (others.includes(sess)) saveOthers(); };
+// sess is the test the shutter was pressed for. If Back, another open test, or Finish was used while the photo was
+// being made, the photo is still stored under that test, numbered against that test's own photos (audit A4).
+async function savePhoto(sess, blob, how, srcName, asDefect) {
   const info = await inspect(blob);
-  const common = { testId: session.testId, guideName: session.guide.name, blob, thumb: info.thumb, takenAt: Date.now(), mode: how, width: info.w, height: info.h, bytes: blob.size };
-  let rec;
-  if (session.free) {
+  const here = sess === session;
+  const list = here ? photos : await DB.byTest(sess.testId);
+  const common = { testId: sess.testId, guideName: sess.guide.name, blob, thumb: info.thumb, takenAt: Date.now(), mode: how, width: info.w, height: info.h, bytes: blob.size };
+  let rec, to = null;
+  if (sess.free) {
     // Stored at once under a plain name, so nothing is lost if the phone closes the page before it is named.
-    const no = nextFree();
-    rec = Object.assign({ stepNo: FREE_BASE + no, stepName: 'Photo', shot: 1, freeNo: no, note: '', fileName: freeName(session.testId, no, 'Photo') + '.' + extFor(blob, srcName) }, common);
+    const no = nextFree(list);
+    rec = Object.assign({ stepNo: FREE_BASE + no, stepName: 'Photo', shot: 1, freeNo: no, note: '', fileName: freeName(sess.testId, no, 'Photo') + '.' + extFor(blob, srcName) }, common);
   } else {
-    const s = stepNow();
-    const to = addTarget();
+    const s = stepNow(sess);
+    to = addTarget(sess, list);
     if (to) {
       // Another photo of a defect: same number, name, sample and stage; the next _2, _3.
-      const shot = photos.filter(p => sameDefect(p, to)).reduce((m, p) => Math.max(m, p.shot || 1), 1) + 1;
+      const shot = list.filter(p => sameDefect(p, to)).reduce((m, p) => Math.max(m, p.shot || 1), 1) + 1;
       rec = Object.assign({ stepNo: to.stepNo, stepName: to.stepName, shot, defectNo: to.defectNo, note: '' }, common);
       for (const k of ['sampleNo', 'sampleId', 'stageNo', 'stageCode', 'stageName']) if (to[k] !== undefined) rec[k] = to[k];
       rec.fileName = namedFile(rec, to.stepName, extFor(blob, srcName));
-      try { await DB.add(rec); }
-      catch (e) { throw new Error('The photo could not be stored on this phone. Storage may be full: save or delete older tests, then take it again.'); }
-      photos.push(rec);
-      delete session.addTo; saveSession();
-      return rec;
-    }
-    if (asDefect) {
+    } else if (asDefect) {
       // Stored at once as ..._D04_Defect, so nothing is lost if the phone closes the page before a name is picked.
-      const no = nextDefect();
-      rec = Object.assign({ stepNo: DEFECT_BASE + no, stepName: DEFECT_DEFAULT, shot: 1, defectNo: no, note: '', fileName: defectBase(session.testId, s.sample, s.stage.code, no, DEFECT_DEFAULT) + '.' + extFor(blob, srcName) }, common);
+      const no = nextDefect(sess, list);
+      rec = Object.assign({ stepNo: DEFECT_BASE + no, stepName: DEFECT_DEFAULT, shot: 1, defectNo: no, note: '', fileName: defectBase(sess.testId, s.sample, s.stage.code, no, DEFECT_DEFAULT) + '.' + extFor(blob, srcName) }, common);
     } else {
-      const shot = nextShot();
-      rec = Object.assign({ stepNo: s.no, stepName: s.name, shot, fileName: stepBase(s, shot) + '.' + extFor(blob, srcName) }, common);
+      const shot = nextShot(sess, list);
+      rec = Object.assign({ stepNo: s.no, stepName: s.name, shot, fileName: stepBase(s, shot, sess) + '.' + extFor(blob, srcName) }, common);
       if (s.optional) rec.optional = true;
     }
     // Sample and stage are only stored when the test has them, so one-sample tests with no stages store what v0.2.0 did.
-    if (s.sample) Object.assign(rec, { sampleNo: s.sample, sampleId: sampleId(session.testId, s.sample) });
-    if (s.stage.code) Object.assign(rec, { stageNo: s.stageNo, stageCode: s.stage.code, stageName: s.stage.name });
+    if (!to && s.sample) Object.assign(rec, { sampleNo: s.sample, sampleId: sampleId(sess.testId, s.sample) });
+    if (!to && s.stage.code) Object.assign(rec, { stageNo: s.stageNo, stageCode: s.stage.code, stageName: s.stage.name });
   }
   try { await DB.add(rec); }
   catch (e) { throw new Error('The photo could not be stored on this phone. Storage may be full: save or delete older tests, then take it again.'); }
-  photos.push(rec);
+  if (sess === session && list === photos) photos.push(rec);
+  else if (sess === session) photos = await DB.byTest(sess.testId);
+  if (to) { delete sess.addTo; saveOpen(sess); }
   return rec;
 }
 // The last photo saved on this visit to the shooting screen stays in a bar above the buttons (it used to flash for
@@ -1418,13 +1468,13 @@ function renderLast() {
   const rec = lastId == null ? null : photos.find(p => p.id === lastId) || null;
   if (!rec) lastId = null;
   $('lastBar').hidden = !rec;
-  if (!rec) { delete $('lastImg').dataset.id; return; }
+  if (!rec) { showPic($('lastImg'), null); delete $('lastImg').dataset.id; return; }
   const d = !!rec.defectNo;
   $('lastTitle').textContent = 'Saved: ' + (d ? 'D' + pad2(rec.defectNo) + ' ' + rec.stepName + (rec.shot > 1 ? ', photo ' + rec.shot : '')
     : rec.freeNo ? rec.stepName : rec.stepName + (rec.shot > 1 ? ', photo ' + rec.shot : ''));
   $('lastFile').textContent = rec.fileName;
   const img = $('lastImg');
-  if (rec.thumb) { if (img.dataset.id !== String(rec.id)) { img.src = urlFor(rec.thumb); img.dataset.id = String(rec.id); } img.hidden = false; } else img.hidden = true;
+  if (rec.thumb) { if (img.dataset.id !== String(rec.id)) { showPic(img, rec.thumb); img.dataset.id = String(rec.id); } img.hidden = false; } else { showPic(img, null); delete img.dataset.id; }
   $('lastEdit').hidden = !(d || rec.freeNo);
   // Another photo of this defect: only for a defect of the open test, and not while one is already being added to.
   $('lastMore').hidden = !(d && session && !session.free && session.testId === rec.testId && session.addTo !== rec.id);
@@ -1438,8 +1488,17 @@ function setBusy(b) {
   $('defectBtn').disabled = b || (mode === 'live' && !stream);
   $('defectApp').classList.toggle('off', b);
 }
-function afterSave(rec) {
+function afterSave(rec, sess) {
   buzz();
+  if (sess !== session || $('v-shoot').hidden) {
+    // The shooting screen was left while the photo was being stored. It is kept; a guided shot still moves the
+    // guide on, as it would have on the shooting screen. Nothing else opens.
+    if (!rec.defectNo && !sess.free && findOpen(sess.testId) === sess && sess.stepIndex < planOf(sess).steps.length - 1) { sess.stepIndex++; saveOpen(sess); }
+    const t = 'Saved ' + rec.fileName + ' to test ' + sess.testId + ' while leaving the camera.' + (rec.defectNo || rec.freeNo ? ' You can name it in Review.' : '');
+    $('homeStatus').textContent = t;
+    if (!$('v-review').hidden) setStatus(t);
+    return;
+  }
   // Another photo of a defect already has its name, so no sheet: it shows in the bar, with Edit for a note.
   if (rec.defectNo && rec.shot > 1) { showLast(rec); renderShoot(true); return; }
   if (rec.defectNo) { renderShoot(true); openNamer(rec, true); return; }   // a defect never moves the guide on
@@ -1514,7 +1573,9 @@ function renderShoot(keepCam) {
     stopCam(); camMsg('');
     const last = done[done.length - 1];
     const img = $('appThumb');
-    if (last && last.thumb) { img.src = urlFor(last.thumb); img.hidden = false; } else img.hidden = true;
+    if (!(last && last.thumb)) showPic(img, null);
+    else if (img.dataset.id !== String(last.id)) { showPic(img, last.thumb); img.dataset.id = String(last.id); } else img.hidden = false;
+    if (!(last && last.thumb)) delete img.dataset.id;
     $('appText').textContent = free ? 'Tap the round button. Your camera app opens, then you name the photo here.'
       : done.length ? 'Tap the round button to add another photo for this shot.' : 'Tap the round button. Your camera app opens, and the photo comes back here already named.';
   }
@@ -1522,15 +1583,17 @@ function renderShoot(keepCam) {
 }
 $('shutter').addEventListener('click', async () => {
   if (busy || !session) return;
+  const sess = session;
   setBusy(true);
-  try { const g = await grabLive(); afterSave(await savePhoto(g.blob, g.how, null)); }
+  try { const g = await grabLive(); afterSave(await savePhoto(sess, g.blob, g.how, null), sess); }
   catch (err) { $('shootMsg').textContent = err.message || 'That photo was not saved. Try again.'; }
   finally { setBusy(false); }
 });
 $('defectBtn').addEventListener('click', async () => {
   if (busy || !session || session.free) return;
+  const sess = session;
   setBusy(true);
-  try { const g = await grabLive(); afterSave(await savePhoto(g.blob, g.how, null, true)); }
+  try { const g = await grabLive(); afterSave(await savePhoto(sess, g.blob, g.how, null, true), sess); }
   catch (err) { $('shootMsg').textContent = err.message || 'That photo was not saved. Try again.'; }
   finally { setBusy(false); }
 });
@@ -1538,8 +1601,9 @@ $('defectApp').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key
 $('fileDefect').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0];
   if (!f || !session || session.free || busy) { e.target.value = ''; return; }
+  const sess = session;
   setBusy(true);
-  try { afterSave(await savePhoto(f, 'camera-app', f.name, true)); }
+  try { afterSave(await savePhoto(sess, f, 'camera-app', f.name, true), sess); }
   catch (err) { $('shootMsg').textContent = err.message || 'That photo was not saved. Try again.'; }
   finally { e.target.value = ''; setBusy(false); }
 });
@@ -1547,8 +1611,9 @@ $('shutterApp').addEventListener('keydown', e => { if (e.key === 'Enter' || e.ke
 $('fileCam').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0];
   if (!f || !session || busy) { e.target.value = ''; return; }
+  const sess = session;
   setBusy(true);
-  try { afterSave(await savePhoto(f, 'camera-app', f.name)); }
+  try { afterSave(await savePhoto(sess, f, 'camera-app', f.name), sess); }
   catch (err) { $('shootMsg').textContent = err.message || 'That photo was not saved. Try again.'; }
   finally { e.target.value = ''; setBusy(false); }
 });
@@ -1701,7 +1766,7 @@ function openNamer(rec, fresh) {
   $('namerTitle').textContent = d ? (fresh ? 'Defect ' + tag + ' saved. What is it?' : 'Name and note for defect ' + tag)
     : (fresh ? 'Photo saved. Give it a name.' : 'Name and note for this photo');
   const img = $('namerImg');
-  if (rec.thumb) { img.src = urlFor(rec.thumb); img.hidden = false; } else img.hidden = true;
+  showPic(img, rec.thumb || null);
   // The quick-pick names are offered for photos with no guide too (Brent, 12 Dec).
   fillPicks(); $('namerPicks').hidden = false;
   $('namerNameLabel').textContent = 'Name (pick one above or type your own)';
@@ -1735,6 +1800,17 @@ async function uncountIfLast(rec) {
   if (rec.freeNo && defects.names.includes(rec.stepName)) { useDefectName(DEFECT_DEFAULT, rec.stepName); return; }
   if (!rec.defectNo || rec.stepName === DEFECT_DEFAULT) return;
   if (!(await DB.byTest(rec.testId)).some(p => sameDefect(p, rec))) useDefectName(DEFECT_DEFAULT, rec.stepName);
+}
+// Deleting a whole test takes its named defects off the "most used" counts, as deleting each one's last photo
+// does (audit A6): once per named defect, and once per named photo with no guide that uses a listed name.
+function uncountTest(list) {
+  const seen = new Set();
+  for (const p of list) {
+    if (p.freeNo) { if (defects.names.includes(p.stepName)) useDefectName(DEFECT_DEFAULT, p.stepName); continue; }
+    if (!p.defectNo || p.stepName === DEFECT_DEFAULT) continue;
+    const k = (p.sampleNo || 0) + '|' + (p.stageCode || '') + '|' + p.defectNo;
+    if (!seen.has(k)) { seen.add(k); useDefectName(DEFECT_DEFAULT, p.stepName); }
+  }
 }
 $('namerName').addEventListener('input', namerFileText);
 let namerBusy = false;
@@ -1868,7 +1944,7 @@ let psRec = null;
 function openPhoto(p) {
   psRec = p;
   const img = $('psImg');
-  if (p.blob || p.thumb) { img.src = urlFor(p.blob || p.thumb); img.hidden = false; } else img.hidden = true;
+  showPic(img, p.blob || p.thumb || null);
   $('psFile').textContent = p.fileName;
   $('psMeta').textContent = photoWhat(p);
   $('psSize').textContent = photoSize(p);
@@ -1877,7 +1953,7 @@ function openPhoto(p) {
   $('photoSheet').hidden = false;
   $('psClose').focus();
 }
-$('psClose').addEventListener('click', () => { $('photoSheet').hidden = true; psRec = null; });
+$('psClose').addEventListener('click', () => { $('photoSheet').hidden = true; psRec = null; showPic($('psImg'), null); });
 $('psName').addEventListener('click', () => { const p = psRec; $('photoSheet').hidden = true; psRec = null; if (p) openNamer(p, false); });
 $('psDelete').addEventListener('click', async () => {
   const p = psRec; if (!p) return;
@@ -1899,8 +1975,12 @@ $('takeMissing').addEventListener('click', () => {
   }
   go('shoot');
 });
+// Text that starts with = + - @ (or a tab or return) is read as a formula by Excel and other spreadsheet apps.
+// Such text gets an apostrophe in front, so it shows as typed: =SUM(A1) becomes '=SUM(A1) (audit A5).
+// Numbers are written as numbers and never changed.
+const safeCell = v => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? "'" + v : v);
 function csvBlob(list) {
-  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const q = v => '"' + String(v == null ? '' : safeCell(v)).replace(/"/g, '""') + '"';
   const rows = [['test_id', 'sample_id', 'guide', 'stage_code', 'stage_name', 'shot_no', 'shot_name', 'extra_no', 'file_name', 'taken_local_time', 'camera', 'width_px', 'height_px', 'bytes', 'note', 'tool']];
   for (const p of list) rows.push([p.testId, p.sampleId || '', p.guideName, p.stageCode || '', p.stageName || '', p.freeNo ? 'X' + pad2(p.freeNo) : p.defectNo ? 'D' + pad2(p.defectNo) : p.stepNo, p.stepName, p.shot, p.fileName, localStamp(p.takenAt), MODE_LABEL[p.mode] || p.mode, p.width, p.height, p.bytes, p.note || '', 'Photo Guide v' + VERSION + ', created by Brent']);
   return new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n'], { type: 'text/csv' });
@@ -2012,7 +2092,12 @@ $('saveFolder').addEventListener('click', async () => {
       await w.write(e.blob); await w.close();
       done++; setStatus('Saving ' + done + ' of ' + entries.length + '.');
     }
-    setStatus('Saved ' + plural(list.length, 'photo', 'photos') + ' and a photo log to ' + root.name + '/' + id + '.');
+    // A photo renamed since an earlier save is saved under its new name; the file with the old name stays in the
+    // folder, because saved files are never renamed or deleted (rule 13). Say so, so it is not a surprise (audit A10).
+    const now = new Set(entries.map(e => e.name.toLowerCase())), lid = id.toLowerCase();
+    const left = [...have].filter(n => !now.has(n) && n.split('/').pop().startsWith(lid) && /\.(jpe?g|png|webp|heic|heif)$/.test(n)).length;
+    setStatus('Saved ' + plural(list.length, 'photo', 'photos') + ' and a photo log to ' + root.name + '/' + id + '.' + (left
+      ? ' ' + plural(left, 'older photo file', 'older photo files') + ' in that folder ' + (left === 1 ? 'is' : 'are') + ' not in this save, for example a photo saved before it was renamed. ' + (left === 1 ? 'It was' : 'They were') + ' left as ' + (left === 1 ? 'it is.' : 'they are.') : ''));
   } catch (err) {
     setStatus('Saving to the folder stopped (' + ((err && err.name) || 'error') + '). Your photos are still in this app. Pick another folder, or use Zip.', true);
   } finally { $('saveFolder').disabled = !folderOK; }
@@ -2026,6 +2111,7 @@ $('deleteTest').addEventListener('click', async () => {
   if (!n) return;
   if (!await ask('Delete all ' + plural(n, 'photo', 'photos') + ' for ' + id + ' from this app? Files you already saved to a folder or zip are not touched.', 'Delete photos')) return;
   for (const p of review.list) await DB.del(p.id);
+  uncountTest(review.list);
   if (session && session.testId === id) { session = null; saveSession(); photos = []; }
   if (others.some(x => x.testId === id)) { others = others.filter(x => x.testId !== id); saveOthers(); }
   setStatus('');
@@ -2036,7 +2122,7 @@ $('deleteTest').addEventListener('click', async () => {
 // ---------- Setup (R3): camera, the list of guides, defect names
 function renderSetup() {
   setModeRadios('mode'); $('modeNote').textContent = modeNote();
-  $('gsStatus').textContent = setupMsg; setupMsg = '';
+  $('gsStatus').textContent = [asideText(), setupMsg].filter(Boolean).join(' '); setupMsg = '';
   const ul = $('guideList'); ul.textContent = '';
   for (const g of guides) {
     const pg = guideInfo(g);
@@ -2149,7 +2235,7 @@ $('gSave').addEventListener('click', () => {
   if (pg.errors.length) { st.textContent = 'Not saved. ' + pg.errors.join(' '); $('gSteps').focus(); return; }
   if (gEditing === 'new') { const g = { id: 'g' + Date.now().toString(36), name, steps, format: GUIDE_FORMAT }; guides.push(g); gEditing = g.id; }
   else { const g = guides.find(x => x.id === gEditing); g.name = name; g.steps = steps; g.format = GUIDE_FORMAT; }
-  const kept = store.set(K.guides, guides);
+  const kept = saveGuides();
   renderGuides(true);
   st.textContent = kept ? 'Guide saved. A test that is already open keeps the shot list it started with.' : 'The guide is set for now, but this browser would not keep it for next time.';
 });
@@ -2158,7 +2244,7 @@ $('gDelete').addEventListener('click', async () => {
   if (!await ask('Delete the guide "' + g.name + '"? Photos already taken with it are kept.', 'Delete guide')) return;
   guides = guides.filter(x => x.id !== g.id);
   if (!guides.length) guides = JSON.parse(JSON.stringify(STARTER));
-  store.set(K.guides, guides);
+  saveGuides();
   gEditing = null;
   go('setup');
 });
@@ -2321,7 +2407,7 @@ $('iAdd').addEventListener('click', () => {
     if (it.format === GUIDE_FORMAT) g.format = GUIDE_FORMAT;
     guides.push(g);
   });
-  const kept = store.set(K.guides, guides);
+  const kept = saveGuides();
   setupMsg = (kept ? 'Added ' : 'Added for now, but this browser would not keep them for next time: ') + plural(list.length, 'guide', 'guides') + ': ' + list.map(x => x.name).join(', ') + '.';
   pending = null;
   go('setup');
@@ -2339,6 +2425,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 // Ask the browser not to clear stored photos when the phone runs low on space (best effort).
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* not offered here */ }
+if (asideText()) $('homeStatus').textContent = asideText();
 route();
 })();
 </script>

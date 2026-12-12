@@ -20,13 +20,14 @@ walks you through each shot. Every photo is named and grouped by the test ID.
 - Automatic file names. An extra photo of the same shot gets `_2`, `_3`.
 - Review screen: thumbnails grouped by sample and stage, defects marked with a red D number; tap one for its file name, details, note, Name and note, and Delete. Missing shots are listed with a **Take them** button. Save to a folder and Zip stay at the bottom; Keep shooting, Finish and Delete these photos are under More.
 - Save to a folder (makes a folder named after the test ID) or download one zip per test ID.
-- A photo log (`TESTID_photo-log.csv`) is saved with the photos. Notes go in the log, never onto the photo.
+- A photo log (`TESTID_photo-log.csv`) is saved with the photos. Notes go in the log, never onto the photo. Text that Excel would read as a formula (starting with `=`, `+`, `-` or `@`) gets an apostrophe in front, so it shows as typed.
 - Works with no signal after the first visit, and can be added to the home screen.
 
 ## Privacy
 
 - Photos stay on the phone, in the browser's own storage, until you save them to a folder or zip.
-- The app makes no network calls except loading its own files. Nothing is uploaded.
+- The app makes no network calls except loading its own files. Nothing is uploaded. The page also tells the browser
+  to block any call to another site (a content security policy), so this does not rest on the code alone.
 - Photos are never changed. Phone camera photos are stored byte for byte, so they keep whatever
   the camera app writes into them, including GPS location if location tags are switched on.
 - No real photos, test IDs or work data belong in this repo. Test output is git-ignored.
@@ -62,5 +63,7 @@ PG_NODE_MODULES=/tmp/pg-deps/node_modules/ PG_CHROME=<path to chrome> node tests
 ```
 
 Expected values in the tests are written by hand or come from an independent tool. Never change one to make a test pass.
+
+The same checks run on GitHub for every pull request and for `main` (`.github/workflows/tests.yml`). The result shows on the pull request page.
 
 Created by Brent.

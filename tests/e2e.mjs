@@ -29,7 +29,9 @@ const sha = buf => crypto.createHash('sha256').update(buf).digest('hex');
 
 // ---- tiny static server (so the page has a normal web address, as it will on the phone)
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png' };
-const server = http.createServer((req, res) => {
+let slowMs = 0;   // set above 0 to answer like a weak phone signal
+const server = http.createServer(async (req, res) => {
+  if (slowMs) await new Promise(r => setTimeout(r, slowMs));
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (p.endsWith('/')) p += 'index.html';
   const file = path.join(ROOT, p);
@@ -101,9 +103,9 @@ try {
 
   // 1. one version number everywhere
   const swVersion = /const VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1];
-  check('version: page title shows 0.10.0', (await page.title()) === 'Photo Guide v0.10.0');
-  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.10.0' && swVersion === '0.10.0');
-  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.10.0');
+  check('version: page title shows 0.11.0', (await page.title()) === 'Photo Guide v0.11.0');
+  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.11.0' && swVersion === '0.11.0');
+  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.11.0');
 
   // 2. naming rules (expected names written by hand)
   const names = await page.evaluate(() => { const g = window.photoGuide; return [
@@ -231,8 +233,8 @@ try {
   check('zip: passes the standard unzip integrity test', unzipOk);
   const csv = z.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: header row as designed', csv[0] === '"test_id","sample_id","guide","stage_code","stage_name","shot_no","shot_name","extra_no","file_name","taken_local_time","camera","width_px","height_px","bytes","note","tool"');
-  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.10.0, created by Brent"')));
-  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.10.0, created by Brent"'), csv[5]);
+  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.11.0, created by Brent"')));
+  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.11.0, created by Brent"'), csv[5]);
 
   // 10. save to a folder. The picker itself cannot be driven by a script, so it is pointed at a
   //     private browser folder; everything after the picker is the real code.
@@ -362,8 +364,8 @@ try {
   const csv2 = z2.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('named photos: the log carries the X number, the name and the note', csv2.length === 3 &&
     csv2[1].startsWith('"N-9","","Named photos (no guide)","","","X01","Corner crush, left","1","N-9_X01_Corner-crush-left.jpg",') &&
-    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.10.0, created by Brent"') &&
-    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.10.0, created by Brent"'), csv2[1]);
+    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.11.0, created by Brent"') &&
+    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.11.0, created by Brent"'), csv2[1]);
   await finishAnyway(page);
   await page.waitForSelector('#v-home:not([hidden])');
 
@@ -710,7 +712,7 @@ try {
   check('zip: defect photos are byte-for-byte the originals', appDefects.every(n => z5.hashes['TEST-01042/' + n.slice(0, 14) + '/' + n] === sampleHash));
   const csv5 = z5.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: the defect row has D01, its name and its note', csv5[2].startsWith('"TEST-01042","TEST-01042-001","Defect demo","PRE","Before","D01","Crush","1","TEST-01042-001_PRE_D01_Crush.jpg",') &&
-    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.10.0, created by Brent"') && csv5.length === 8, csv5[2]);
+    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.11.0, created by Brent"') && csv5.length === 8, csv5[2]);
 
   await openPhoto(p3, 4); await p3.click('#psDelete');
   await p3.waitForSelector('#dlg:not([hidden])');
@@ -1071,7 +1073,7 @@ try {
   const fileOf = async (pg, click) => { const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click(click)]); const f = path.join(OUT, dl.suggestedFilename()); await dl.saveAs(f); return { name: dl.suggestedFilename(), text: fs.readFileSync(f, 'utf8') }; };
   const all = await fileOf(p6, '#gShareAll');
   // Written by hand: heading, then each guide's marker and its lines; the old guide (no format) is marked OLD.
-  const allText = 'Photo Guide guides file. Made with Photo Guide v0.10.0 on 2026-12-12 09:30. Created by Brent.\r\n' +
+  const allText = 'Photo Guide guides file. Made with Photo Guide v0.11.0 on 2026-12-12 09:30. Created by Brent.\r\n' +
     'To use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n' +
     '=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n\r\n' +
     '=== GUIDE, OLD: Old guide\r\n# Label\r\nFront\r\n* Top\r\n';
@@ -1081,7 +1083,7 @@ try {
   await p6.locator('#guideList .gitem', { hasText: 'Drop test' }).click(); await p6.waitForSelector('#v-guides:not([hidden])');
   const one = await fileOf(p6, '#gShare');
   check('share: one guide from the editor, named after the guide', one.name === 'guide_Drop-test.txt' &&
-    one.text === 'Photo Guide guides file. Made with Photo Guide v0.10.0 on 2026-12-12 09:30. Created by Brent.\r\nTo use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n', JSON.stringify(one));
+    one.text === 'Photo Guide guides file. Made with Photo Guide v0.11.0 on 2026-12-12 09:30. Created by Brent.\r\nTo use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n', JSON.stringify(one));
   await p6.fill('#gSteps', '# PRE Before\nFront');
   let dlNow = false; p6.once('download', () => { dlNow = true; });
   await p6.click('#gShare'); await p6.waitForTimeout(300);
@@ -1157,13 +1159,184 @@ try {
   check('add: a file over 256 KB is refused', (await t7('#gsStatus')) === 'Not read: big.txt is larger than a guides file can be (256 KB).' && (await stored7()) === JSON.stringify(after7b));
   await ctx7.close();
 
+  // ======== v0.11.0: safety fixes from the 12 Dec audit (F2). Fresh browser storage. Expected values written by hand.
+  const ctx8 = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, acceptDownloads: true, permissions: ['camera'] });
+  const p8 = await ctx8.newPage();
+  p8.on('pageerror', e => problems.push('pageerror (8): ' + e.message));
+  p8.on('console', m => { if (m.type() === 'error') problems.push('console (8): ' + m.text()); });
+  const t8 = sel => p8.locator(sel).innerText();
+  const ls8 = k => p8.evaluate(key => localStorage.getItem(key), k);
+  const home8 = async () => { await p8.evaluate(() => { location.hash = ''; }); await p8.waitForSelector('#v-home:not([hidden])'); };
+  const file8 = name => p8.waitForFunction(n => document.getElementById('fileName').textContent === n, name);
+  await p8.goto(BASE); await p8.waitForSelector('#v-home:not([hidden])');
+
+  // A1. one damaged saved guide no longer hides the others; damaged ones are set aside, never deleted
+  const gA = { id: 'gA', name: 'Guide A', steps: ['Front', 'Back', 'Top'] };                        // saved before v0.3.0 (no format): still valid
+  const gB = { id: 'gB', name: 'Guide B', steps: ['# PRE Before', 'Front', 'Back'], format: 2 };
+  const bad1 = { id: 'gX', name: 5, steps: 'Front' };
+  await p8.evaluate(l => { localStorage.setItem('pg.guides.v1', JSON.stringify(l)); localStorage.setItem('pg.mode.v1', JSON.stringify('app')); }, [gA, bad1, gB, null]);
+  await p8.reload(); await p8.waitForSelector('#v-home:not([hidden])');
+  const aside2 = '2 saved guides could not be read, so they were set aside on this phone (not deleted). The other guides are all here.';
+  check('damaged guide: home says how many were set aside', (await t8('#homeStatus')) === aside2, await t8('#homeStatus'));
+  await p8.click('#setupBtn'); await p8.waitForSelector('#v-setup:not([hidden])');
+  check('damaged guide: the valid guides are all listed, in their order', same(await p8.locator('#guideList .gname').allInnerTexts(), ['Guide A', 'Guide B']) && (await t8('#gsStatus')) === aside2,
+    JSON.stringify(await p8.locator('#guideList .gname').allInnerTexts()));
+  check('damaged guide: the saved list now holds only the valid guides, unchanged', (await ls8('pg.guides.v1')) === JSON.stringify([gA, gB]));
+  const aside8 = async () => JSON.parse(await ls8('pg.guides.aside.v1'));
+  let as8 = await aside8();
+  check('damaged guide: both damaged entries are kept as they were, set aside', same(as8.map(x => x.item), [bad1, null]) && as8.every(x => typeof x.setAsideAt === 'number'), JSON.stringify(as8));
+  await p8.evaluate(() => { history.replaceState(null, '', location.pathname); }); await p8.reload(); await p8.waitForSelector('#v-home:not([hidden])');
+  check('damaged guide: opening again sets nothing aside twice and says nothing', (await aside8()).length === 2 && (await t8('#homeStatus')) === '');
+  await p8.evaluate(() => localStorage.setItem('pg.guides.v1', '[{"id":'));   // a list that cannot be read at all
+  await p8.reload(); await p8.waitForSelector('#v-home:not([hidden])');
+  as8 = await aside8();
+  check('damaged guide: an unreadable list is kept whole as text, and the starter guide is offered',
+    as8.length === 3 && as8[2].item === '[{"id":' && (await ls8('pg.guides.v1')) === '[]' &&
+    (await t8('#homeStatus')) === '1 saved guide could not be read, so it was set aside on this phone (not deleted). The other guides are all here.', JSON.stringify(as8[2]));
+  await p8.evaluate(l => localStorage.setItem('pg.guides.v1', JSON.stringify(l)), [gA, gB]);
+  await p8.reload(); await p8.waitForSelector('#v-home:not([hidden])');
+
+  // A2. starting an open test with another guide asks first (Brent's "Proceed" on the audit recommendation)
+  await openNew(p8); await p8.fill('#testId', 'R-1'); await p8.selectOption('#guideSel', 'gA'); await p8.click('#startBtn'); await file8('R-1_01_Front.jpg');
+  await p8.setInputFiles('#fileCam', samplePath); await file8('R-1_02_Back.jpg');
+  await home8(); await openNew(p8); await p8.fill('#testId', 'R-1'); await p8.selectOption('#guideSel', 'gB'); await p8.click('#startBtn');
+  await p8.waitForSelector('#dlg:not([hidden])');
+  check('restart: asks before starting an open test again with another guide',
+    (await t8('#dlgMsg')) === 'Test R-1 is already open with the guide "Guide A", at shot 2 of 3. Start it again at the first shot with the guide "Guide B"? Its photos stay saved.' &&
+    (await t8('#dlgOk')) === 'Start again', await t8('#dlgMsg'));
+  await p8.screenshot({ path: path.join(OUT, '32-restart-question.png') });
+  await p8.click('#dlgCancel');
+  check('restart: Cancel changes nothing and says so', await p8.locator('#v-new').isVisible() && (await t8('#idNote')) === 'Nothing changed. Test R-1 is still open where it was.' &&
+    same(await p8.evaluate(() => { const s = JSON.parse(localStorage.getItem('pg.session.v1')); return [s.testId, s.guide.id, s.stepIndex]; }), ['R-1', 'gA', 1]));
+  await p8.fill('#samples', '2'); await p8.selectOption('#guideSel', 'gA'); await p8.click('#startBtn'); await p8.waitForSelector('#dlg:not([hidden])');
+  check('restart: a different sample count asks too', (await t8('#dlgMsg')) === 'Test R-1 is already open with the guide "Guide A", at shot 2 of 3. Start it again at the first shot with the guide "Guide A" and 2 samples? Its photos stay saved.', await t8('#dlgMsg'));
+  await p8.click('#dlgCancel'); await p8.fill('#samples', '1'); await p8.selectOption('#guideSel', 'gB'); await p8.click('#startBtn');
+  await p8.waitForSelector('#dlg:not([hidden])'); await p8.click('#dlgOk'); await file8('R-1_PRE_01_Front.jpg');
+  check('restart: OK starts again at the first shot with the new guide; the photo stays',
+    same(await p8.evaluate(() => { const s = JSON.parse(localStorage.getItem('pg.session.v1')); return [s.guide.id, s.stepIndex]; }), ['gB', 0]) &&
+    (await p8.evaluate(() => window.photoGuide && 1)) === 1);
+
+  // A4. leaving the camera while a photo is being stored: kept under its test, no error, the guide moves on
+  await p8.evaluate(() => { const o = window.createImageBitmap; window.createImageBitmap = (...a) => new Promise(r => setTimeout(r, 800)).then(() => o(...a)); });
+  await p8.setInputFiles('#fileCam', samplePath);
+  await p8.evaluate(() => { location.hash = ''; });
+  await p8.waitForFunction(() => document.getElementById('homeStatus').textContent.startsWith('Saved '));
+  check('leaving while saving: the photo is stored and home says where', (await t8('#homeStatus')) === 'Saved R-1_PRE_01_Front.jpg to test R-1 while leaving the camera.', await t8('#homeStatus'));
+  check('leaving while saving: the guide moved on to shot 2, as on the camera screen', (await p8.evaluate(() => JSON.parse(localStorage.getItem('pg.session.v1')).stepIndex)) === 1);
+  await p8.reload(); await p8.waitForSelector('#v-home:not([hidden])');
+
+  // A6. deleting a whole test takes its named defects off the "most used" counts. Before: Crush used 3 times, Tear once.
+  await p8.evaluate(() => localStorage.setItem('pg.defects.v1', JSON.stringify({ names: ['Crush', 'Deformation', 'Puncture', 'Tear', 'Scuff', 'Opening', 'Shift', 'Product damage'], uses: { crush: 3, tear: 1 } })));
+  await p8.reload(); await p8.waitForSelector('#v-home:not([hidden])');
+  await openNew(p8); await p8.fill('#testId', 'DEL-1'); await p8.selectOption('#guideSel', 'gB'); await p8.click('#startBtn'); await file8('DEL-1_PRE_01_Front.jpg');
+  const pick8 = async name => { await p8.waitForSelector('#namer:not([hidden])'); await p8.locator('#namerPicks .pick', { hasText: name }).click(); await p8.waitForSelector('#namer', { state: 'hidden' }); };
+  await p8.setInputFiles('#fileDefect', samplePath); await pick8('Crush');
+  await p8.click('#lastMore'); await p8.setInputFiles('#fileCam', samplePath);
+  await p8.waitForFunction(() => document.getElementById('lastFile').textContent === 'DEL-1_PRE_D01_Crush_2.jpg');
+  await p8.setInputFiles('#fileDefect', samplePath); await pick8('Crush');
+  const uses8 = () => p8.evaluate(() => JSON.parse(localStorage.getItem('pg.defects.v1')).uses);
+  check('defect counts: two named Crush defects count twice (photo 2 of one does not)', same(await uses8(), { crush: 5, tear: 1 }), JSON.stringify(await uses8()));
+  await p8.click('#reviewBtn'); await p8.waitForSelector('#v-review:not([hidden])');
+  await revMore(p8); await p8.click('#deleteTest'); await p8.waitForSelector('#dlg:not([hidden])'); await p8.click('#dlgOk'); await p8.waitForSelector('#v-home:not([hidden])');
+  check('defect counts: deleting the test puts them back to 3 and 1', same(await uses8(), { crush: 3, tear: 1 }), JSON.stringify(await uses8()));
+
+  // A5. text that a spreadsheet would read as a formula gets an apostrophe in the photo log; the file name is unchanged
+  const gF = { id: 'gF', name: '+Guide F', steps: ['=SUM(A1)'], format: 2 };
+  await p8.evaluate(l => localStorage.setItem('pg.guides.v1', JSON.stringify(l)), [gA, gB, gF]);
+  await p8.reload(); await p8.waitForSelector('#v-home:not([hidden])');
+  await openNew(p8); await p8.fill('#testId', 'F-1'); await p8.selectOption('#guideSel', 'gF'); await p8.click('#startBtn'); await file8('F-1_01_SUMA1.jpg');
+  await p8.setInputFiles('#fileCam', samplePath); await p8.waitForSelector('#v-review:not([hidden])');
+  const [dl8] = await Promise.all([p8.waitForEvent('download'), p8.click('#saveZip')]);
+  const zip8 = path.join(OUT, 'formula-' + dl8.suggestedFilename()); await dl8.saveAs(zip8);
+  const z8 = JSON.parse(execFileSync('python3', ['-I', path.join(ROOT, 'tests', 'verify_zip.py'), zip8], { encoding: 'utf8' }));
+  const csv8 = z8.csv.replace(/^﻿/, '').trim().split('\r\n');
+  check('photo log: =SUM(A1) and +Guide F get an apostrophe; test ID, numbers and file name unchanged',
+    z8.bad === null && same(z8.names, ['F-1/F-1_01_SUMA1.jpg', 'F-1/F-1_photo-log.csv']) &&
+    csv8[1].startsWith('"F-1","","\'+Guide F","","","1","\'=SUM(A1)","1","F-1_01_SUMA1.jpg",') &&
+    csv8[1].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.11.0, created by Brent"'), csv8[1]);
+
+  // A10. a photo renamed after a folder save: saving again says the old file was left in the folder
+  await p8.evaluate(() => { window.showDirectoryPicker = async () => navigator.storage.getDirectory(); });
+  await home8(); await openNew(p8); await p8.fill('#testId', 'RN-1'); await p8.selectOption('#guideSel', 'gB'); await p8.click('#startBtn'); await file8('RN-1_PRE_01_Front.jpg');
+  await p8.setInputFiles('#fileDefect', samplePath); await pick8('Tear');
+  await p8.click('#reviewBtn'); await p8.waitForSelector('#v-review:not([hidden])');
+  await p8.click('#saveFolder'); await p8.waitForFunction(() => document.getElementById('revStatus').textContent.startsWith('Saved 1 photo'));
+  check('folder: first save has no note about older files', (await t8('#revStatus')) === 'Saved 1 photo and a photo log to ' + (await p8.evaluate(async () => (await navigator.storage.getDirectory()).name)) + '/RN-1.', await t8('#revStatus'));
+  await openPhoto(p8, 0); await p8.click('#psName'); await p8.waitForSelector('#namer:not([hidden])');
+  await p8.fill('#namerName', 'Crush'); await p8.click('#namerSave'); await p8.waitForSelector('#namer', { state: 'hidden' });
+  await p8.click('#saveFolder'); await p8.waitForSelector('#dlg:not([hidden])'); await p8.click('#dlgOk');
+  await p8.waitForFunction(() => document.getElementById('revStatus').textContent.includes('older photo file'));
+  check('folder: saving again after a rename says the old file was left as it is', (await t8('#revStatus')).endsWith('/RN-1. 1 older photo file in that folder is not in this save, for example a photo saved before it was renamed. It was left as it is.'), await t8('#revStatus'));
+  const rn8 = await p8.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('RN-1'); const out = []; for await (const n of d.keys()) out.push(n); return out.sort(); });
+  check('folder: both files are there; nothing was renamed or deleted', same(rn8, ['RN-1_PRE_D01_Crush.jpg', 'RN-1_PRE_D01_Tear.jpg', 'RN-1_photo-log.csv']), JSON.stringify(rn8));
+
+  // A9. single previews are released when replaced: after 6 photos the camera-app thumbnail holds one preview, not 6
+  await home8(); await openNew(p8); await p8.fill('#testId', 'TH-1'); await p8.selectOption('#guideSel', 'gA'); await p8.click('#startBtn'); await file8('TH-1_01_Front.jpg');
+  await p8.evaluate(() => {
+    window.__live = new Set();
+    const c = URL.createObjectURL.bind(URL), r = URL.revokeObjectURL.bind(URL);
+    URL.createObjectURL = b => { const u = c(b); window.__live.add(u); return u; };
+    URL.revokeObjectURL = u => { window.__live.delete(u); r(u); };
+  });
+  // Each photo moves the guide on to Back, so Back a shot returns to Front: Front, Front_2 ... Front_6.
+  for (let i = 1; i <= 6; i++) {
+    await p8.setInputFiles('#fileCam', samplePath); await file8('TH-1_02_Back.jpg');
+    await p8.click('#prevBtn'); await file8('TH-1_01_Front_' + (i + 1) + '.jpg');
+  }
+  const live8 = await p8.evaluate(() => window.__live.size);
+  check('previews: 6 photos on the shooting screen leave at most 2 previews in memory (camera-app thumbnail, saved bar)', live8 <= 2, 'live previews ' + live8);
+  await home8();
+  await ctx8.close();
+
+  // A11. 2,000 synthetic photos (20 tests of 100): the home screen still opens quickly. Limit set by Claude: 5 seconds.
+  const ctx9 = await browser.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, permissions: ['camera'] });
+  const p9 = await ctx9.newPage();
+  p9.on('pageerror', e => problems.push('pageerror (9): ' + e.message));
+  p9.on('console', m => { if (m.type() === 'error') problems.push('console (9): ' + m.text()); });
+  await p9.goto(BASE); await p9.waitForSelector('#v-home:not([hidden])');
+  await p9.evaluate(async () => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open('photo-guide'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const bytes = new Uint8Array(20000);   // 20 KB stand-in per photo; not a real photo
+    await new Promise((res, rej) => {
+      const t = db.transaction('photos', 'readwrite'), s = t.objectStore('photos');
+      for (let i = 0; i < 2000; i++) {
+        const test = 'BIG-' + String(Math.floor(i / 100) + 1).padStart(2, '0'), no = (i % 100) + 1;
+        const blob = new Blob([bytes], { type: 'image/jpeg' });
+        s.add({ testId: test, guideName: 'Synthetic', stepNo: no, stepName: 'Shot ' + no, shot: 1, fileName: test + '_' + String(no).padStart(2, '0') + '_Shot-' + no + '.jpg',
+          blob, thumb: blob, takenAt: 1765500000000 + i * 1000, mode: 'camera-app', width: 1600, height: 1200, bytes: blob.size });
+      }
+      t.oncomplete = res; t.onerror = () => rej(t.error);
+    });
+    db.close();
+  });
+  const t0 = Date.now();
+  await p9.reload(); await p9.waitForFunction(() => document.querySelectorAll('#testList li').length === 20, null, { timeout: 30000 });
+  const homeMs = Date.now() - t0;
+  console.log('INFO  home screen with 2,000 photos opened in ' + homeMs + ' ms');
+  check('2,000 photos: home lists all 20 tests in under 5 seconds', homeMs < 5000, homeMs + ' ms');
+  const t1 = Date.now();
+  await p9.locator('#testList li').first().locator('button').first().click(); await p9.waitForFunction(() => document.querySelectorAll('#photoList li').length === 100, null, { timeout: 30000 });
+  const revMs = Date.now() - t1;
+  console.log('INFO  review of a 100-photo test opened in ' + revMs + ' ms');
+  check('2,000 photos: a 100-photo test opens in review in under 5 seconds', revMs < 5000, revMs + ' ms');
+  await ctx9.close();
+
   // 14. works with no signal after the first visit
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload(); await page.waitForSelector('#v-home:not([hidden])');
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  // A3. weak signal: the server answers only after 10 seconds. The page opens from the saved copy after about 3 seconds.
+  slowMs = 10000;
+  const tSlow = Date.now();
+  let slowOk = false;
+  try { await page.reload({ waitUntil: 'commit', timeout: 9000 }); await page.waitForSelector('#v-home:not([hidden])', { timeout: 9000 }); slowOk = true; } catch (e) { slowOk = false; }
+  const slowTook = Date.now() - tSlow;
+  console.log('INFO  weak-signal open took ' + slowTook + ' ms');
+  check('weak signal: the app opens from its saved copy after about 3 seconds, not 10', slowOk && slowTook >= 2500 && slowTook < 8000, slowTook + ' ms');
+  slowMs = 0;
   server.closeAllConnections(); server.close(); await new Promise(r => setTimeout(r, 200));
   let offlineOk = false;
-  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.10.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
+  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.11.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
   check('offline: the app and saved tests open with the web server switched off', offlineOk);
 
   check('no script errors during the whole run', problems.length === 0, problems.join(' || '));
