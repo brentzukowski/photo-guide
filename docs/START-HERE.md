@@ -1,8 +1,8 @@
 # Start here
 
-**Current state (11 Dec 2026):** web app v0.2.0 is live on GitHub Pages and Brent has used it on real tests
-("pretty darn good"). Project set up 11 Dec 2026. Next: build item 2 in `next-steps.md`, test structure
-(samples and stages). The full-app plan is in `full-app-plan.md`.
+**Current state (12 Dec 2026):** v0.3.0 (samples and stages, build item 2) is merged and live on GitHub
+Pages; v0.2.0 was used on real tests. Next: build item 3 in `next-steps.md`, the
+Defect button. The full-app plan is in `full-app-plan.md`.
 
 ## What this is
 

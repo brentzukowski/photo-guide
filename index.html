@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17503f">
-<title>Photo Guide v0.2.0</title>
+<title>Photo Guide v0.3.0</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
@@ -39,6 +39,7 @@ p{margin:0}
 .ver{font-size:.875rem;color:var(--fg-soft)}
 .hint{font-size:.875rem;color:var(--fg-soft);margin-top:.4rem;overflow-wrap:anywhere}
 .fname{font-family:var(--mono);overflow-wrap:anywhere}
+#samples{width:7rem;font:600 1.2rem/1.2 var(--mono)}
 
 /* the sample tag */
 .tag{--fg:var(--ink);--fg-soft:var(--ink-soft);--edge:rgba(21,32,28,.35);
@@ -104,6 +105,7 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
 .slate{margin:.5rem .5rem 0;padding-top:.7rem;padding-bottom:.8rem}
 .slate-top{display:flex;justify-content:space-between;gap:1rem;font-size:.95rem;color:var(--ink-soft)}
 .slate-top .sid{font-family:var(--mono);overflow-wrap:anywhere;text-align:right}
+.slate .stg{font-weight:700;font-size:.95rem;margin-top:.2rem;overflow-wrap:anywhere}
 .step{font:700 1.9rem/1.08 var(--display);font-stretch:condensed;margin:.15rem 0 .3rem;overflow-wrap:anywhere}
 .slate .fname{font-size:.82rem;color:var(--ink-soft)}
 .stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden}
@@ -165,6 +167,9 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
     <input type="text" id="testId" placeholder="T-1042" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="60">
     <p class="hint" id="idNote"></p>
 
+    <label for="samples">Samples (units in this test)</label>
+    <input type="text" id="samples" value="1" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off">
+
     <label for="guideSel">Photo guide</label>
     <div class="row">
       <select id="guideSel"></select>
@@ -198,6 +203,7 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
 <section id="v-shoot" class="view shoot" hidden>
   <div class="tag slate">
     <div class="slate-top"><span id="stepCount"></span><span class="sid" id="slateId"></span></div>
+    <p class="stg" id="stageLine" hidden></p>
     <p class="step" id="stepName"></p>
     <p class="fname" id="fileName"></p>
   </div>
@@ -267,6 +273,8 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
   <input type="text" id="gName" maxlength="80" autocomplete="off">
   <label for="gSteps">Shots, one per line, in the order you take them</label>
   <textarea id="gSteps" spellcheck="false"></textarea>
+  <p class="hint">To split a guide into stages, start each stage with a line like <span class="fname"># DRP After drops</span>: a # sign, a short code in capitals (up to 5 letters or numbers), then the stage name. With no code, one is made from the name. Put * in front of a shot that is optional: <span class="fname">* Bottom</span>.</p>
+  <p class="hint" id="gOld" hidden></p>
   <p class="hint" id="gCount"></p>
   <div class="actions">
     <button type="button" class="btn primary" id="gSave">Save guide</button>
@@ -304,10 +312,13 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
 (() => {
 'use strict';
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 // Only used when a live-view video frame is saved because the browser gave no full photo.
 const JPEG_QUALITY = 0.92;
-const MAX_STEPS = 99;
+const MAX_STEPS = 99;      // shots in a guide with no stages, or in one stage (2-digit shot number)
+const MAX_STAGES = 99;
+const MAX_SAMPLES = 999;   // sample number is 3 digits (D20)
+const GUIDE_FORMAT = 2;    // guides saved from v0.3.0 on: lines starting # are stages, * marks an optional shot
 const K = { guides: 'pg.guides.v1', session: 'pg.session.v1', mode: 'pg.mode.v1', lastGuide: 'pg.lastGuide.v1' };
 const MODE_LABEL = { 'live-still': 'live view, full photo', 'live-frame': 'live view, video frame', 'camera-app': 'phone camera' };
 // A generic starter list written for this tool. It is not taken from any test standard.
@@ -392,7 +403,9 @@ const DB = {
   async byTest(testId) {
     await this.open();
     const list = this.mem ? this.mem.filter(p => p.testId === testId) : await this.read(s => s.index('testId').getAll(testId));
-    return list.sort((a, b) => a.stepNo - b.stepNo || a.shot - b.shot || a.takenAt - b.takenAt);
+    // Sample by sample (as the export folders), then stage, then shot. Older photos have no sample or stage (0).
+    return list.sort((a, b) => (a.sampleNo || 0) - (b.sampleNo || 0) || (a.stageNo || 0) - (b.stageNo || 0) ||
+      a.stepNo - b.stepNo || a.shot - b.shot || a.takenAt - b.takenAt);
   },
   async all() {
     await this.open();
@@ -410,8 +423,13 @@ function slug(s, max) {
 const cleanId = s => slug(s, 40);
 const cleanStep = s => slug(String(s).replace(/[._]/g, '-'), 40) || 'shot';
 const pad2 = n => String(n).padStart(2, '0');
-function baseName(testId, stepNo, stepName, shot) {
-  return testId + '_' + pad2(stepNo) + '_' + cleanStep(stepName) + (shot > 1 ? '_' + shot : '');
+const baseName = (testId, stepNo, stepName, shot) => shotBase(testId, null, '', stepNo, stepName, shot);
+const pad3 = n => String(n).padStart(3, '0');
+// Sample ID: 3-digit suffix on the test ID (D20), left off when the test has one sample (sample = null).
+const sampleId = (testId, sample) => sample ? testId + '-' + pad3(sample) : testId;
+// Full name pattern (D19): TEST-01042-002_DRP_03_Front. With one sample and no stages it is today's TEST_03_Front.
+function shotBase(testId, sample, code, no, name, shot) {
+  return sampleId(testId, sample) + '_' + (code ? code + '_' : '') + pad2(no) + '_' + cleanStep(name) + (shot > 1 ? '_' + shot : '');
 }
 const freeName = (testId, no, name) => testId + '_X' + pad2(no) + '_' + cleanStep(name);
 const stripExt = n => n.replace(/\.[^.]+$/, '');
@@ -422,6 +440,95 @@ function extFor(blob, srcName) {
   return m ? m[1].toLowerCase() : 'jpg';
 }
 const logName = id => id + '_photo-log.csv';
+
+// ---------- guides: stages and optional shots
+// A typed stage code: capitals and digits, starting with a letter, up to 5 long (PRE, DRP, POST, D12).
+const CODE_RE = /^[A-Z][A-Z0-9]{0,4}$/;
+// Stage code made from the stage name when its # line has none (D22).
+// One word: its first 3 letters (Before = BEF). Several words: the first letter of each word,
+// with numbers kept whole (After drops = AD, Drop 12 = D12). At most 5 characters.
+function autoCode(name) {
+  const words = String(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+  if (!words.length) return 'STG';
+  const c = words.length === 1 ? words[0].slice(0, 3) : words.map(w => /^[0-9]+$/.test(w) ? w : w[0]).join('');
+  return c.slice(0, 5);
+}
+// If a code is already taken in the guide, the next free one gets 2, 3... (AD, AD2).
+function uniqueCode(base, used) {
+  if (!used.has(base)) return base;
+  for (let n = 2; ; n++) { const t = String(n), c = base.slice(0, 5 - t.length) + t; if (!used.has(c)) return c; }
+}
+// Reads a guide's lines. Guides saved before v0.3.0 (no format) are read exactly as before: every line is a shot.
+function parseGuide(lines, format) {
+  lines = (lines || []).map(x => String(x).trim()).filter(Boolean);
+  const v2 = format === GUIDE_FORMAT;
+  const errors = [];
+  const loose = { code: '', name: '', typed: false, auto: false, shots: [] };
+  const stages = [];
+  let cur = loose;
+  for (const line of lines) {
+    if (v2 && line[0] === '#') {
+      const rest = line.slice(1).trim();
+      const words = rest.split(/\s+/).filter(Boolean);
+      let code = '', name = rest;
+      if (words.length && CODE_RE.test(words[0])) { code = words[0]; name = words.slice(1).join(' ') || words[0]; }
+      if (!rest) errors.push('A line with only # needs a stage name after it.');
+      cur = { code, name, typed: !!code, auto: false, shots: [] };
+      stages.push(cur);
+      continue;
+    }
+    let name = line, optional = false;
+    if (v2 && line[0] === '*') { optional = true; name = line.slice(1).trim(); }
+    if (!name) { errors.push('A line with only * needs a shot name after it.'); continue; }
+    cur.shots.push({ name, optional });
+  }
+  if (!stages.length) stages.push(loose);
+  else if (loose.shots.length) errors.push(plural(loose.shots.length, 'shot is', 'shots are') + ' above the first # stage line. Move ' + (loose.shots.length === 1 ? 'it' : 'them') + ' under a stage.');
+  const staged = stages[0] !== loose;
+  if (staged) {
+    const used = new Set();
+    for (const st of stages) {
+      if (!st.typed) continue;
+      if (used.has(st.code)) errors.push('Two stages use the code ' + st.code + '. Each stage needs its own code.');
+      used.add(st.code);
+    }
+    for (const st of stages) if (!st.typed && st.name) { st.code = uniqueCode(autoCode(st.name), used); st.auto = true; used.add(st.code); }
+    if (stages.length > MAX_STAGES) errors.push('A guide can hold up to ' + MAX_STAGES + ' stages. This one has ' + stages.length + '.');
+  }
+  for (const st of stages) {
+    if (staged && !st.shots.length && st.name) errors.push('Stage ' + st.code + ' ' + st.name + ' has no shots. Add at least one under it.');
+    if (st.shots.length > MAX_STEPS) errors.push((staged ? 'A stage can hold up to ' : 'A guide can hold up to ') + MAX_STEPS + ' shots. ' + (staged ? st.code + ' has ' : 'This one has ') + st.shots.length + '.');
+  }
+  const shots = stages.reduce((n, st) => n + st.shots.length, 0);
+  const optional = stages.reduce((n, st) => n + st.shots.filter(x => x.optional).length, 0);
+  if (!shots) errors.push('Add at least one shot.');
+  return { staged, stages, shots, optional, errors };
+}
+const guideInfo = g => parseGuide(g.steps, g.format);
+function guideLabel(g) {
+  const pg = guideInfo(g);
+  return g.name + ' (' + (pg.staged ? plural(pg.stages.length, 'stage', 'stages') + ', ' : '') + plural(pg.shots, 'shot', 'shots') + ')';
+}
+const stageList = pg => pg.stages.map(st => st.code + ' ' + st.name + (st.auto ? ' (code made from the name)' : '')).join('; ');
+
+// The order of an open test: stage by stage; within a stage, sample by sample; within a sample, shot by shot.
+let planMemo = { key: null, plan: null };
+function planOf(sess) {
+  const key = JSON.stringify([sess.guide.steps, sess.guide.format, sess.samples]);
+  if (planMemo.key === key) return planMemo.plan;
+  const pg = parseGuide(sess.guide.steps, sess.guide.format);
+  const n = sess.samples > 1 ? sess.samples : 1;
+  const steps = [];
+  pg.stages.forEach((st, si) => {
+    for (let s = 1; s <= n; s++) st.shots.forEach((sh, i) => steps.push({ stageNo: si + 1, stage: st, sample: n > 1 ? s : null, no: i + 1, of: st.shots.length, name: sh.name, optional: sh.optional }));
+  });
+  const plan = { pg, steps, samples: n };
+  planMemo = { key, plan };
+  return plan;
+}
+// A photo belongs to a step when sample, stage code, shot number and shot name all match.
+// Photos from before v0.3.0 have no sample or stage, which matches a one-sample test with no stages.
+const sameStep = (p, s) => !p.freeNo && (p.sampleNo || null) === s.sample && (p.stageCode || '') === s.stage.code && p.stepNo === s.no && p.stepName === s.name;
 
 // ---------- formatting
 const fmtMB = b => b < 1e6 ? Math.round(b / 1e3) + ' kB' : (b / 1e6).toFixed(1) + ' MB';   // 1 MB = 1,000,000 bytes, 1 kB = 1,000 bytes
@@ -439,9 +546,11 @@ function loadGuides() {
 }
 function loadSession() {
   const s = store.get(K.session, null);
-  const ok = s && typeof s.testId === 'string' && s.testId && s.guide && Array.isArray(s.guide.steps) &&
-    (s.free === true || (s.guide.steps.length && Number.isInteger(s.stepIndex) && s.stepIndex >= 0 && s.stepIndex < s.guide.steps.length));
-  return ok ? s : null;
+  if (!(s && typeof s.testId === 'string' && s.testId && s.guide && Array.isArray(s.guide.steps))) return null;
+  if (s.samples !== undefined && !(Number.isInteger(s.samples) && s.samples >= 1 && s.samples <= MAX_SAMPLES)) return null;
+  if (s.free === true) return s;
+  // Tests saved before v0.3.0 have no sample count and a guide with no format: one sample, every line a shot.
+  return Number.isInteger(s.stepIndex) && s.stepIndex >= 0 && s.stepIndex < planOf(s).steps.length ? s : null;
 }
 const liveOK = !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 const folderOK = !!(window.isSecureContext && 'showDirectoryPicker' in window && window.self === window.top);
@@ -503,7 +612,7 @@ function fillGuideSelect(sel, chosen) {
   sel.textContent = '';
   for (const g of guides) {
     const o = document.createElement('option');
-    o.value = g.id; o.textContent = g.name + ' (' + plural(g.steps.length, 'shot', 'shots') + ')';
+    o.value = g.id; o.textContent = guideLabel(g);
     sel.appendChild(o);
   }
   const f = document.createElement('option');
@@ -523,32 +632,52 @@ function modeNote() {
     ? 'Live view: the shot name stays on screen while you frame the photo.'
     : 'Phone camera: opens your normal camera app for each shot. One extra tap per photo.';
 }
+// Sample count as typed: a whole number from 1 to 999, or null.
+function readSamples() {
+  const t = $('samples').value.trim();
+  if (!/^[0-9]{1,3}$/.test(t)) return null;
+  const n = Number(t);
+  return n >= 1 && n <= MAX_SAMPLES ? n : null;
+}
+const SAMPLES_MSG = 'Samples must be a whole number from 1 to ' + MAX_SAMPLES + '.';
+function chosenGuide() {
+  const v = $('guideSel').value;
+  return v === FREE.id ? null : (guides.find(x => x.id === v) || guides[0]);
+}
 function updateIdNote() {
   const raw = $('testId').value.trim();
   const id = cleanId(raw);
+  const g = chosenGuide();
+  $('samples').disabled = !g;   // photos with no guide are not split by sample
+  const n = g ? readSamples() : 1;
   let t;
   if (!raw) t = 'Every file name starts with the test ID.';
   else if (!id) t = 'Use letters or numbers in the test ID.';
+  else if (!n) t = SAMPLES_MSG;
   else {
-    t = 'Files are named ' + id + '_01_Shot-name.jpg and grouped under ' + id + '.';
+    let first = id + '_X01_your-name.jpg';
+    if (g) {
+      const s0 = planOf({ guide: g, samples: n }).steps[0];
+      first = shotBase(id, s0.sample, s0.stage.code, s0.no, s0.name, 1) + '.jpg';
+    }
+    t = 'Files are named ' + first + ' and grouped under ' + id +
+      (n > 1 ? ', with a folder for each sample (' + sampleId(id, 1) + ' to ' + sampleId(id, n) + ').' : '.');
     if (id !== raw) t += ' Your entry is saved as ' + id + ', because file names cannot hold spaces or symbols.';
-    const n = testCounts.get(id);
-    if (n) t += ' ' + plural(n, 'photo is', 'photos are') + ' already saved under this ID; new ones are added to them.';
+    const have = testCounts.get(id);
+    if (have) t += ' ' + plural(have, 'photo is', 'photos are') + ' already saved under this ID; new ones are added to them.';
   }
   $('idNote').textContent = t;
 }
 async function renderHome() {
   $('ver').textContent = 'Proof v' + VERSION;
   fillGuideSelect($('guideSel'), store.get(K.lastGuide, guides[0].id));
-  const g0 = guides.find(g => g.id === STARTER[0].id);
-  $('guideNote').textContent = g0 && JSON.stringify(g0.steps) === JSON.stringify(STARTER[0].steps)
-    ? 'The starter list is generic. Edit it to match your own test procedure.' : '';
+  updateGuideNote();
   setModeRadios('mode');
   $('modeNote').textContent = modeNote();
   $('resume').hidden = !session;
   if (session) $('resumeText').textContent = session.free
     ? 'Test ' + session.testId + ' is open for named photos (no guide).'
-    : 'Test ' + session.testId + ' is open at shot ' + (session.stepIndex + 1) + ' of ' + session.guide.steps.length + '.';
+    : 'Test ' + session.testId + ' is open at ' + whereText() + '.';
 
   const all = await DB.all();
   const groups = new Map();
@@ -572,7 +701,19 @@ async function renderHome() {
   if (DB.mem) $('homeStatus').textContent = 'This browser is not keeping photos between visits. Save each test to a folder or zip before you close the page.';
   updateIdNote();
 }
+function updateGuideNote() {
+  const g = chosenGuide();
+  let t = '';
+  if (g) {
+    const pg = guideInfo(g);
+    if (pg.staged) t = 'Stage codes used in the file names: ' + stageList(pg) + '.';
+    if (g.id === STARTER[0].id && JSON.stringify(g.steps) === JSON.stringify(STARTER[0].steps)) t = 'The starter list is generic. Edit it to match your own test procedure.';
+  } else t = 'Photos with no guide are named one by one and are not split by sample.';
+  $('guideNote').textContent = t;
+}
 $('testId').addEventListener('input', updateIdNote);
+$('samples').addEventListener('input', updateIdNote);
+$('guideSel').addEventListener('change', () => { updateGuideNote(); updateIdNote(); });
 for (const r of document.querySelectorAll('input[name="mode"]')) {
   r.addEventListener('change', () => { if (r.checked) { mode = r.value; store.set(K.mode, mode); $('modeNote').textContent = modeNote(); } });
 }
@@ -585,21 +726,24 @@ $('startForm').addEventListener('submit', async e => {
   if (!id) { $('idNote').textContent = 'Enter a test ID with letters or numbers first.'; $('testId').focus(); return; }
   const free = $('guideSel').value === FREE.id;
   const g = free ? null : (guides.find(x => x.id === $('guideSel').value) || guides[0]);
+  const n = free ? 1 : readSamples();
+  if (!n) { $('idNote').textContent = SAMPLES_MSG; $('samples').focus(); return; }
   if (session && session.testId !== id) {
     const ok = await ask('Test ' + session.testId + ' is still open. Finish it and start ' + id + '? Its photos stay saved.', 'Finish and start');
     if (!ok) return;
   }
   const same = session && session.testId === id && (free ? session.free === true
-    : (!session.free && session.guide.id === g.id && JSON.stringify(session.guide.steps) === JSON.stringify(g.steps)));
+    : (!session.free && session.guide.id === g.id && JSON.stringify(session.guide.steps) === JSON.stringify(g.steps) &&
+       session.guide.format === g.format && (session.samples || 1) === n));
   if (!same) {
     session = free
       ? { testId: id, free: true, guide: { id: FREE.id, name: FREE.name, steps: [] }, stepIndex: 0, startedAt: Date.now() }
-      : { testId: id, guide: { id: g.id, name: g.name, steps: g.steps.slice() }, stepIndex: 0, startedAt: Date.now() };
+      : { testId: id, guide: { id: g.id, name: g.name, steps: g.steps.slice(), format: g.format }, samples: n, stepIndex: 0, startedAt: Date.now() };
   }
   saveSession();
   store.set(K.lastGuide, free ? FREE.id : g.id);
   photos = await DB.byTest(id);
-  $('testId').value = '';
+  $('testId').value = ''; $('samples').value = '1';
   $('homeStatus').textContent = '';
   go('shoot');
 });
@@ -685,14 +829,21 @@ async function inspect(blob) {
   } catch (e) { /* a format this browser cannot preview; the photo itself is still stored untouched */ }
   return { w, h, thumb };
 }
-const stepNow = () => ({ no: session.stepIndex + 1, name: session.guide.steps[session.stepIndex] });
-const stepPhotos = () => { const s = stepNow(); return photos.filter(p => p.stepNo === s.no && p.stepName === s.name); };
+const stepNow = () => planOf(session).steps[session.stepIndex];
+const stepPhotos = () => { const s = stepNow(); return photos.filter(p => sameStep(p, s)); };
+const stepBase = (s, shot) => shotBase(session.testId, s.sample, s.stage.code, s.no, s.name, shot);
 function nextShot() {
   const s = stepNow();
   const taken = new Set(photos.map(p => stripExt(p.fileName).toLowerCase()));
   let shot = 1;
-  while (taken.has(baseName(session.testId, s.no, s.name, shot).toLowerCase())) shot++;
+  while (taken.has(stepBase(s, shot).toLowerCase())) shot++;
   return shot;
+}
+// Where the open test is, in words: "shot 5 of 13", or "sample 2 of 6, stage DRP, shot 3 of 4".
+function whereText() {
+  const s = stepNow(), plan = planOf(session);
+  if (!s.sample && !s.stage.code) return 'shot ' + s.no + ' of ' + s.of;
+  return [s.sample ? 'sample ' + s.sample + ' of ' + plan.samples : '', s.stage.code ? 'stage ' + s.stage.code : '', 'shot ' + s.no + ' of ' + s.of].filter(Boolean).join(', ');
 }
 const nextFree = () => photos.reduce((m, p) => Math.max(m, p.freeNo || 0), 0) + 1;
 async function savePhoto(blob, how, srcName) {
@@ -706,7 +857,11 @@ async function savePhoto(blob, how, srcName) {
   } else {
     const s = stepNow();
     const shot = nextShot();
-    rec = Object.assign({ stepNo: s.no, stepName: s.name, shot, fileName: baseName(session.testId, s.no, s.name, shot) + '.' + extFor(blob, srcName) }, common);
+    rec = Object.assign({ stepNo: s.no, stepName: s.name, shot, fileName: stepBase(s, shot) + '.' + extFor(blob, srcName) }, common);
+    // Sample and stage are only stored when the test has them, so one-sample tests with no stages store what v0.2.0 did.
+    if (s.sample) Object.assign(rec, { sampleNo: s.sample, sampleId: sampleId(session.testId, s.sample) });
+    if (s.stage.code) Object.assign(rec, { stageNo: s.stageNo, stageCode: s.stage.code, stageName: s.stage.name });
+    if (s.optional) rec.optional = true;
   }
   try { await DB.add(rec); }
   catch (e) { throw new Error('The photo could not be stored on this phone. Storage may be full: save or delete older tests, then take it again.'); }
@@ -730,39 +885,45 @@ function setBusy(b) {
 function afterSave(rec) {
   if (session.free) { renderShoot(true); openNamer(rec, true); return; }
   flash(rec);
-  if (session.stepIndex < session.guide.steps.length - 1) { session.stepIndex++; saveSession(); renderShoot(true); }
+  if (session.stepIndex < planOf(session).steps.length - 1) { session.stepIndex++; saveSession(); renderShoot(true); }
   else { review.testId = session.testId; go('review'); }
 }
 function renderShoot(keepCam) {
-  const steps = session.guide.steps, free = !!session.free;
-  $('slateId').textContent = session.testId;
+  const free = !!session.free;
+  const plan = free ? null : planOf(session);
+  const s = free ? null : stepNow();
+  $('slateId').textContent = free ? session.testId : sampleId(session.testId, s.sample);
   $('shootMsg').textContent = '';
   if (free) {
     const no = nextFree();
     $('stepCount').textContent = 'Photo ' + no + ', no guide';
     $('stepName').textContent = 'Take the photo, then name it';
     $('fileName').textContent = session.testId + '_X' + pad2(no) + '_your-name.jpg';
+    $('stageLine').hidden = true;
   } else {
-    const s = stepNow();
-    $('stepCount').textContent = 'Shot ' + s.no + ' of ' + steps.length;
+    $('stepCount').textContent = 'Shot ' + s.no + ' of ' + s.of + (s.optional ? ', optional' : '');
     $('stepName').textContent = s.name;
-    $('fileName').textContent = baseName(session.testId, s.no, s.name, nextShot()) + '.jpg';
+    $('fileName').textContent = stepBase(s, nextShot()) + '.jpg';
+    const where = [s.sample ? 'Sample ' + s.sample + ' of ' + plan.samples : '', s.stage.code ? s.stage.code + ' ' + s.stage.name : ''].filter(Boolean).join(' \u00b7 ');
+    $('stageLine').textContent = where; $('stageLine').hidden = !where;
   }
 
   const done = free ? [] : stepPhotos();
   $('takenBar').hidden = !done.length;
   if (done.length) $('takenText').textContent = plural(done.length, 'photo', 'photos') + ' saved for this shot. Another one is kept as an extra.';
 
+  // The bar shows the shots of the current sample in the current stage.
   const bar = $('bar'); bar.textContent = '';
-  steps.forEach((name, i) => {
+  if (!free) plan.steps.forEach((x, i) => {
+    if (x.stageNo !== s.stageNo || x.sample !== s.sample) return;
     const el = document.createElement('i');
     if (i === session.stepIndex) el.className = 'now';
-    else if (photos.some(p => p.stepNo === i + 1 && p.stepName === name)) el.className = 'done';
+    else if (photos.some(p => sameStep(p, x))) el.className = 'done';
     bar.appendChild(el);
   });
 
   $('prevBtn').disabled = free || session.stepIndex === 0;
-  $('skipBtn').textContent = free || session.stepIndex === steps.length - 1 ? 'Review' : 'Skip';
+  $('skipBtn').textContent = free || session.stepIndex === plan.steps.length - 1 ? 'Review' : 'Skip';
   setModeRadios('smode');
 
   const live = mode === 'live';
@@ -801,7 +962,7 @@ $('fileCam').addEventListener('change', async e => {
 $('prevBtn').addEventListener('click', () => { if (session && session.stepIndex > 0) { session.stepIndex--; saveSession(); renderShoot(true); } });
 $('skipBtn').addEventListener('click', () => {
   if (!session) return;
-  if (session.stepIndex < session.guide.steps.length - 1) { session.stepIndex++; saveSession(); renderShoot(true); }
+  if (session.stepIndex < planOf(session).steps.length - 1) { session.stepIndex++; saveSession(); renderShoot(true); }
   else { review.testId = session.testId; go('review'); }
 });
 $('retakeBtn').addEventListener('click', async () => {
@@ -882,9 +1043,11 @@ async function renderReview() {
 
   let missText = '';
   if (open && !session.free) {
-    const miss = session.guide.steps.map((n, i) => ({ n, i })).filter(o => !list.some(p => p.stepNo === o.i + 1 && p.stepName === o.n));
+    // Optional shots (*) are never counted as missing.
+    const miss = planOf(session).steps.filter(x => !x.optional && !list.some(p => sameStep(p, x)));
+    const where = x => [x.sample ? 'Sample ' + x.sample : '', x.stage.code].filter(Boolean).join(', ');
     if (miss.length) {
-      missText = plural(miss.length, 'shot has', 'shots have') + ' no photo yet: ' + miss.slice(0, 6).map(o => (o.i + 1) + ' ' + o.n).join('; ') +
+      missText = plural(miss.length, 'shot has', 'shots have') + ' no photo yet: ' + miss.slice(0, 6).map(x => (where(x) ? where(x) + ' ' : '') + x.no + ' ' + x.name).join('; ') +
         (miss.length > 6 ? '; and ' + (miss.length - 6) + ' more' : '') + '.';
     }
   }
@@ -892,7 +1055,8 @@ async function renderReview() {
 
   $('saveFolder').disabled = !list.length || !folderOK;
   $('saveZip').disabled = !list.length;
-  $('folderNote').textContent = folderOK ? 'Save to a folder makes a folder named ' + id + ' inside the one you pick.' : 'This browser cannot save straight into a folder here. Download zip gives you one file named ' + id + '.zip.';
+  const subs = list.some(p => p.sampleId) ? ', with a folder for each sample in it.' : '.';
+  $('folderNote').textContent = folderOK ? 'Save to a folder makes a folder named ' + id + ' inside the one you pick' + subs : 'This browser cannot save straight into a folder here. Download zip gives you one file named ' + id + '.zip' + subs;
   $('keepShooting').hidden = !open; $('finishTest').hidden = !open;
   $('deleteTest').disabled = !list.length;
 
@@ -905,7 +1069,8 @@ async function renderReview() {
     const box = document.createElement('div');
     const fn = document.createElement('p'); fn.className = 'fname'; fn.textContent = p.fileName;
     const m1 = document.createElement('p'); m1.className = 'pmeta';
-    m1.textContent = p.freeNo ? 'Named photo X' + pad2(p.freeNo) + ': ' + p.stepName : p.stepNo + '. ' + p.stepName;
+    const at = [p.sampleNo ? 'Sample ' + p.sampleNo : '', p.stageCode ? p.stageCode + ' ' + p.stageName : ''].filter(Boolean).join(', ');
+    m1.textContent = p.freeNo ? 'Named photo X' + pad2(p.freeNo) + ': ' + p.stepName : (at ? at + ', ' : '') + p.stepNo + '. ' + p.stepName + (p.optional ? ' (optional)' : '');
     const m2 = document.createElement('p'); m2.className = 'pmeta';
     m2.textContent = (p.width && p.height ? p.width + ' x ' + p.height + ' px, ' : '') + fmtMB(p.bytes) + ', ' + (MODE_LABEL[p.mode] || p.mode) + ', ' + localStamp(p.takenAt).slice(11, 16);
     const del = document.createElement('button'); del.type = 'button'; del.className = 'btn'; del.textContent = 'Delete';
@@ -927,8 +1092,8 @@ async function renderReview() {
 }
 function csvBlob(list) {
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-  const rows = [['test_id', 'guide', 'shot_no', 'shot_name', 'extra_no', 'file_name', 'taken_local_time', 'camera', 'width_px', 'height_px', 'bytes', 'note', 'tool']];
-  for (const p of list) rows.push([p.testId, p.guideName, p.freeNo ? 'X' + pad2(p.freeNo) : p.stepNo, p.stepName, p.shot, p.fileName, localStamp(p.takenAt), MODE_LABEL[p.mode] || p.mode, p.width, p.height, p.bytes, p.note || '', 'Photo Guide v' + VERSION + ', created by Brent']);
+  const rows = [['test_id', 'sample_id', 'guide', 'stage_code', 'stage_name', 'shot_no', 'shot_name', 'extra_no', 'file_name', 'taken_local_time', 'camera', 'width_px', 'height_px', 'bytes', 'note', 'tool']];
+  for (const p of list) rows.push([p.testId, p.sampleId || '', p.guideName, p.stageCode || '', p.stageName || '', p.freeNo ? 'X' + pad2(p.freeNo) : p.stepNo, p.stepName, p.shot, p.fileName, localStamp(p.takenAt), MODE_LABEL[p.mode] || p.mode, p.width, p.height, p.bytes, p.note || '', 'Photo Guide v' + VERSION + ', created by Brent']);
   return new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n'], { type: 'text/csv' });
 }
 
@@ -986,7 +1151,8 @@ function download(blob, name) {
 }
 function exportEntries() {
   const id = review.testId, list = review.list;
-  const entries = list.map(p => ({ name: p.fileName, blob: p.blob, at: p.takenAt }));
+  // Photos of a test with several samples go in one subfolder per sample (TEST-01042-002/); the log stays on top.
+  const entries = list.map(p => ({ name: (p.sampleId ? p.sampleId + '/' : '') + p.fileName, blob: p.blob, at: p.takenAt }));
   entries.push({ name: logName(id), blob: csvBlob(list), at: Date.now() });
   return entries;
 }
@@ -1015,16 +1181,24 @@ $('saveFolder').addEventListener('click', async () => {
   $('saveFolder').disabled = true;
   try {
     const dir = await root.getDirectoryHandle(id, { create: true });
+    const entries = exportEntries();
+    // Every name already in the test folder and in its sample folders, as "sub/name" or "name".
     const have = new Set();
     for await (const n of dir.keys()) have.add(n.toLowerCase());
-    const entries = exportEntries();
+    for (const sub of new Set(entries.filter(e => e.name.includes('/')).map(e => e.name.split('/')[0]))) {
+      let d = null;
+      try { d = await dir.getDirectoryHandle(sub); } catch (e) { d = null; }   // not there yet: nothing to clash with
+      if (d) for await (const n of d.keys()) have.add((sub + '/' + n).toLowerCase());
+    }
     const clash = entries.filter(e => have.has(e.name.toLowerCase()));
     if (clash.length && !await ask(plural(clash.length, 'file', 'files') + ' with the same name ' + (clash.length === 1 ? 'is' : 'are') + ' already in the ' + id + ' folder. Replace ' + (clash.length === 1 ? 'it' : 'them') + '?', 'Replace')) {
       setStatus('Nothing was saved to the folder.'); return;
     }
     let done = 0;
     for (const e of entries) {
-      const fh = await dir.getFileHandle(e.name, { create: true });
+      const parts = e.name.split('/');
+      const d = parts.length > 1 ? await dir.getDirectoryHandle(parts[0], { create: true }) : dir;
+      const fh = await d.getFileHandle(parts[parts.length - 1], { create: true });
       const w = await fh.createWritable();
       await w.write(e.blob); await w.close();
       done++; setStatus('Saving ' + done + ' of ' + entries.length + '.');
@@ -1059,16 +1233,24 @@ function renderGuides(keepStatus) {
   const g = guides.find(x => x.id === gEditing);
   $('gName').value = g ? g.name : '';
   $('gSteps').value = g ? g.steps.join('\n') : '';
+  // A guide saved before v0.3.0 keeps reading every line as a shot until it is saved again here (never silently).
+  const old = !!g && g.format !== GUIDE_FORMAT && g.steps.some(l => /^[#*]/.test(l.trim()));
+  $('gOld').hidden = !old;
+  $('gOld').textContent = old ? 'This guide was saved before stages existed, so for now its lines starting with # or * are ordinary shots. If you save it, those lines become stage lines and optional marks, as counted below.' : '';
   $('gDelete').disabled = gEditing === 'new';
   if (!keepStatus) $('gStatus').textContent = '';
   updateGCount();
 }
 const gLines = () => $('gSteps').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+// Shows how the typed lines are read: stages, their codes, shot count and the first file name.
 function updateGCount() {
-  const lines = gLines();
-  let t = plural(lines.length, 'shot', 'shots') + '.';
-  if (lines.length) t += ' The first file would be named TESTID_01_' + cleanStep(lines[0]) + '.jpg.';
-  if (lines.length > MAX_STEPS) t += ' A guide can hold up to ' + MAX_STEPS + ' shots.';
+  const pg = parseGuide(gLines(), GUIDE_FORMAT);
+  let t = (pg.staged ? plural(pg.stages.length, 'stage', 'stages') + ', ' : '') + plural(pg.shots, 'shot', 'shots') +
+    (pg.optional ? ' (' + pg.optional + ' optional)' : '') + '.';
+  if (pg.staged) t += ' Stage codes: ' + stageList(pg) + '.';
+  const st = pg.stages.find(x => x.shots.length);
+  if (st && !pg.errors.length) t += ' The first file would be named TESTID_' + (st.code ? st.code + '_' : '') + '01_' + cleanStep(st.shots[0].name) + '.jpg.';
+  if (pg.errors.length && gLines().length) t += ' ' + pg.errors.join(' ');
   $('gCount').textContent = t;
 }
 $('gSteps').addEventListener('input', updateGCount);
@@ -1077,10 +1259,10 @@ $('gNew').addEventListener('click', () => { gEditing = 'new'; renderGuides(); $(
 $('gSave').addEventListener('click', () => {
   const name = $('gName').value.trim(), steps = gLines(), st = $('gStatus');
   if (!name) { st.textContent = 'Give the guide a name.'; $('gName').focus(); return; }
-  if (!steps.length) { st.textContent = 'Add at least one shot.'; $('gSteps').focus(); return; }
-  if (steps.length > MAX_STEPS) { st.textContent = 'A guide can hold up to ' + MAX_STEPS + ' shots. This one has ' + steps.length + '.'; return; }
-  if (gEditing === 'new') { const g = { id: 'g' + Date.now().toString(36), name, steps }; guides.push(g); gEditing = g.id; }
-  else { const g = guides.find(x => x.id === gEditing); g.name = name; g.steps = steps; }
+  const pg = parseGuide(steps, GUIDE_FORMAT);
+  if (pg.errors.length) { st.textContent = 'Not saved. ' + pg.errors.join(' '); $('gSteps').focus(); return; }
+  if (gEditing === 'new') { const g = { id: 'g' + Date.now().toString(36), name, steps, format: GUIDE_FORMAT }; guides.push(g); gEditing = g.id; }
+  else { const g = guides.find(x => x.id === gEditing); g.name = name; g.steps = steps; g.format = GUIDE_FORMAT; }
   const kept = store.set(K.guides, guides);
   renderGuides(true);
   st.textContent = kept ? 'Guide saved. A test that is already open keeps the shot list it started with.' : 'The guide is set for now, but this browser would not keep it for next time.';
@@ -1097,7 +1279,7 @@ $('gDelete').addEventListener('click', async () => {
 $('gBack').addEventListener('click', () => go(''));
 
 // ---------- start
-window.photoGuide = { VERSION, cleanId, cleanStep, baseName, crc32, buildZip };   // read-only handle for the automated tests
+window.photoGuide = { VERSION, cleanId, cleanStep, baseName, shotBase, sampleId, autoCode, parseGuide, crc32, buildZip };   // read-only handle for the automated tests
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
