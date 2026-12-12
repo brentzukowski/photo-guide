@@ -80,9 +80,9 @@ async function openNew(pg) {
 }
 async function setStartMode(pg, value) {
   if (!await pg.locator('#v-home').isVisible()) { await pg.click('#newBack'); await pg.waitForSelector('#v-home:not([hidden])'); }
-  await pg.click('#setupBtn'); await pg.waitForSelector('#setup:not([hidden])');
+  await pg.click('#setupBtn'); await pg.waitForSelector('#v-setup:not([hidden])');
   await pg.locator('input[name="mode"][value="' + value + '"]').check({ force: true });
-  await pg.click('#setupClose'); await pg.waitForSelector('#setup', { state: 'hidden' });
+  await pg.click('#setupClose'); await pg.waitForSelector('#v-home:not([hidden])');
 }
 async function openPhoto(pg, n) {
   await pg.locator('#photoList li').nth(n).locator('button.thumb').click();
@@ -101,9 +101,9 @@ try {
 
   // 1. one version number everywhere
   const swVersion = /const VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1];
-  check('version: page title shows 0.8.0', (await page.title()) === 'Photo Guide v0.8.0');
-  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.8.0' && swVersion === '0.8.0');
-  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.8.0');
+  check('version: page title shows 0.9.0', (await page.title()) === 'Photo Guide v0.9.0');
+  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.9.0' && swVersion === '0.9.0');
+  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.9.0');
 
   // 2. naming rules (expected names written by hand)
   const names = await page.evaluate(() => { const g = window.photoGuide; return [
@@ -126,11 +126,13 @@ try {
   // v0.8.0 (R2): the home screen is a list; the start form is on its own screen behind New test
   check('home: no start form on the home screen, one New test button', await page.locator('#startForm').isHidden() && await page.locator('#newBtn').isVisible() &&
     (await text('#newBtn')) === 'New test' && await page.locator('#noTests').isVisible());
-  await page.click('#setupBtn'); await page.waitForSelector('#setup:not([hidden])');
-  check('home: Setup holds the camera choice and the guides button', await page.locator('input[name="mode"][value="live"]').isChecked() &&
-    (await text('#modeNote')) === 'Live view: the shot name stays on screen while you frame the photo.' && await page.locator('#setupGuides').isVisible());
-  await shot('24-setup-sheet');
-  await page.click('#setupClose'); await page.waitForSelector('#setup', { state: 'hidden' });
+  await page.click('#setupBtn'); await page.waitForSelector('#v-setup:not([hidden])');
+  check('setup: one screen holds the camera choice, the guides and the defect names', await page.locator('input[name="mode"][value="live"]').isChecked() &&
+    (await text('#modeNote')) === 'Live view: the shot name stays on screen while you frame the photo.' && await page.locator('#gNew').isVisible() && await page.locator('#dNames').isVisible());
+  check('setup: lists each saved guide with its stages and shots', same(await page.locator('#guideList .gname').allInnerTexts(), ['Pallet load, before and after (starter)']) &&
+    (await page.locator('#guideList .gmeta').count()) === 1, await page.locator('#guideList .gmeta').allInnerTexts());
+  await shot('24-setup-screen');
+  await page.click('#setupClose'); await page.waitForSelector('#v-home:not([hidden])');
   await page.click('#newBtn'); await page.waitForSelector('#v-new:not([hidden])');
   check('new test: the start form opens on its own screen and names the camera', await page.locator('#startForm').isVisible() && await page.locator('#v-home').isHidden() &&
     (await text('#newMode')) === 'Camera: Live view. Change it in Setup on the home screen, or in More while shooting.');
@@ -229,8 +231,8 @@ try {
   check('zip: passes the standard unzip integrity test', unzipOk);
   const csv = z.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: header row as designed', csv[0] === '"test_id","sample_id","guide","stage_code","stage_name","shot_no","shot_name","extra_no","file_name","taken_local_time","camera","width_px","height_px","bytes","note","tool"');
-  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.8.0, created by Brent"')));
-  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.8.0, created by Brent"'), csv[5]);
+  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.9.0, created by Brent"')));
+  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.9.0, created by Brent"'), csv[5]);
 
   // 10. save to a folder. The picker itself cannot be driven by a script, so it is pointed at a
   //     private browser folder; everything after the picker is the real code.
@@ -278,15 +280,20 @@ try {
 
   // 13. custom guide; typed text can never run as code
   await openNew(page); await page.click('#editGuides');
-  await page.waitForSelector('#v-guides:not([hidden])');
-  await page.click('#gNew');
+  await page.waitForSelector('#v-setup:not([hidden])');
+  await page.click('#gNew'); await page.waitForSelector('#v-guides:not([hidden])');
+  check('editor: a new guide opens empty, titled New guide, with no Delete', (await text('#gHead')) === 'New guide' && (await page.inputValue('#gName')) === '' && await page.locator('#gDelete').isHidden());
   await page.fill('#gName', '<b>Drop test</b>');
   await page.fill('#gSteps', 'Label\n\n  <img src=x onerror="window.__xss=1">  \nFace 3 after drop');
   check('guides: counts shots and previews the first file name', (await text('#gCount')) === '3 shots. The first file would be named TESTID_01_Label.jpg.');
   await shot('08-guide-editor');
   await page.click('#gSave');
   await page.waitForFunction(() => document.getElementById('gStatus').textContent.startsWith('Guide saved'));
-  await page.click('#gBack');
+  check('editor: the preview shows typed text as plain text, never as HTML', (await page.locator('#gPreview img').count()) === 0 &&
+    same(await page.locator('#gPreview .pshots li').allInnerTexts(), ['01\nLabel', '02\n<img src=x onerror="window.__xss=1">', '03\nFace 3 after drop']), await page.locator('#gPreview .pshots li').allInnerTexts());
+  await page.click('#gBack'); await page.waitForSelector('#v-setup:not([hidden])');
+  check('setup: the saved guide is listed', (await page.locator('#guideList .gname').allInnerTexts()).includes('<b>Drop test</b>'));
+  await page.click('#setupClose');
   await page.waitForSelector('#v-new:not([hidden])');
   await setStartMode(page, 'app'); await openNew(page);
   await openNew(page); await page.selectOption('#guideSel', { label: '<b>Drop test</b> (3 shots)' });
@@ -355,8 +362,8 @@ try {
   const csv2 = z2.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('named photos: the log carries the X number, the name and the note', csv2.length === 3 &&
     csv2[1].startsWith('"N-9","","Named photos (no guide)","","","X01","Corner crush, left","1","N-9_X01_Corner-crush-left.jpg",') &&
-    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.8.0, created by Brent"') &&
-    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.8.0, created by Brent"'), csv2[1]);
+    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.9.0, created by Brent"') &&
+    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.9.0, created by Brent"'), csv2[1]);
   await finishAnyway(page);
   await page.waitForSelector('#v-home:not([hidden])');
 
@@ -415,19 +422,35 @@ try {
     'T-1042_03_Front', 'TEST-01042-007', 'TEST-01042']), JSON.stringify(nm));
 
   // 16. guide editor with stages and an optional shot
-  await openNew(p2); await p2.click('#editGuides'); await p2.waitForSelector('#v-guides:not([hidden])');
-  await p2.click('#gNew');
+  await openNew(p2); await p2.click('#editGuides'); await p2.waitForSelector('#v-setup:not([hidden])');
+  await p2.click('#gNew'); await p2.waitForSelector('#v-guides:not([hidden])');
   await p2.fill('#gName', 'Stage demo');
   await p2.fill('#gSteps', 'Front\n# PRE Before\nBack');
   check('editor: explains a shot above the first stage', (await t2('#gCount')).endsWith('1 shot is above the first # stage line. Move it under a stage.'), await t2('#gCount'));
+  check('editor: the preview marks the shot above the first stage', (await p2.locator('#gPreview .pstage.bad .pname').first().innerText()) === 'Not in a stage' &&
+    same(await p2.locator('#gPreview .pstage.bad .pshots li').allInnerTexts(), ['Front']));
   await p2.click('#gSave');
   check('editor: will not save a guide with a problem', (await t2('#gStatus')).startsWith('Not saved. 1 shot is above'));
   await p2.fill('#gSteps', '# PRE Before\nFront\nBack\n# After drops\nFront\n* Bottom');
   check('editor: shows stages, codes and the first file name before saving', (await t2('#gCount')) === '2 stages, 4 shots (1 optional). Stage codes: PRE Before; AD After drops (code made from the name). The first file would be named TESTID_PRE_01_Front.jpg.', await t2('#gCount'));
+  check('editor: the live preview shows each stage, its code, numbered shots and the optional mark',
+    same(await p2.locator('#gPreview .pcode').allInnerTexts(), ['PRE', 'AD']) && same(await p2.locator('#gPreview .pname').allInnerTexts(), ['Before', 'After drops']) &&
+    same(await p2.locator('#gPreview .pstage').nth(1).locator('.pshots li').allInnerTexts(), ['01\nFront', '02\nBottom\noptional']) &&
+    same(await p2.locator('#gPreview .pfile').allInnerTexts(), ['TESTID_PRE_01_Front.jpg', 'TESTID_AD_01_Front.jpg']) &&
+    (await p2.locator('#gPreview .pauto').count()) === 1 && (await p2.locator('#gPreview .pstage.bad').count()) === 0, await p2.locator('#gPreview').innerText());
   await p2.screenshot({ path: path.join(OUT, '12-guide-stages.png') });
+  // Leaving with unsaved changes asks first; Cancel stays on the editor.
+  await p2.click('#gBack'); await p2.waitForSelector('#dlg:not([hidden])');
+  check('editor: leaving with unsaved changes asks first', (await t2('#dlgMsg')) === 'Leave without saving? Your changes to this guide will be lost.');
+  await p2.click('#dlgCancel'); await p2.waitForSelector('#dlg', { state: 'hidden' });
+  check('editor: Cancel keeps the typed guide', await p2.locator('#v-guides').isVisible() && (await p2.inputValue('#gName')) === 'Stage demo');
   await p2.click('#gSave');
   await p2.waitForFunction(() => document.getElementById('gStatus').textContent.startsWith('Guide saved'));
-  await p2.click('#gBack'); await p2.waitForSelector('#v-new:not([hidden])');
+  check('editor: after saving, the title says Edit guide and Delete is offered', (await t2('#gHead')) === 'Edit guide' && await p2.locator('#gDelete').isVisible());
+  await p2.click('#gBack'); await p2.waitForSelector('#v-setup:not([hidden])');
+  check('editor: leaving after saving asks nothing', await p2.locator('#dlg').isHidden());
+  check('setup: the staged guide shows its stage codes', (await p2.locator('#guideList .gitem', { hasText: 'Stage demo' }).locator('.gmeta').innerText()) === '2 stages, 4 shots: PRE, AD');
+  await p2.click('#setupClose'); await p2.waitForSelector('#v-new:not([hidden])');
 
   // 17. two samples, two stages, phone camera
   await setStartMode(p2, 'app');
@@ -531,9 +554,13 @@ try {
   const csv4 = z4.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('old data: its log row has empty sample and stage columns', csv4[1].startsWith('"OLD-1","","Old guide","","","1","# Label","1","OLD-1_01_Label.jpg",'), csv4[1]);
   await finishAnyway(p2); await p2.waitForSelector('#v-home:not([hidden])');
-  await openNew(p2); await p2.click('#editGuides'); await p2.waitForSelector('#v-guides:not([hidden])');
+  await openNew(p2); await p2.click('#editGuides'); await p2.waitForSelector('#v-setup:not([hidden])');
+  await p2.locator('#guideList .gitem', { hasText: 'Old guide' }).click(); await p2.waitForSelector('#v-guides:not([hidden])');
   check('old data: the editor warns before an old guide is read the new way', (await t2('#gOld')).startsWith('This guide was saved before stages existed') &&
     (await t2('#gCount')) === '1 stage, 2 shots (1 optional). Stage codes: LAB Label (code made from the name). The first file would be named TESTID_LAB_01_Front.jpg.', await t2('#gCount'));
+  check('old data: the preview reads it the way saving would (LAB stage, Top optional)', same(await p2.locator('#gPreview .pcode').allInnerTexts(), ['LAB']) &&
+    same(await p2.locator('#gPreview .pshots li').allInnerTexts(), ['01\nFront', '02\nTop\noptional']));
+  await p2.click('#gBack'); await p2.waitForSelector('#v-setup:not([hidden])');
   check('old data: opening the editor changes nothing stored', (await p2.evaluate(() => localStorage.getItem('pg.guides.v1'))) === JSON.stringify([{ id: 'g-old', name: 'Old guide', steps: ['# Label', 'Front', '* Top'] }]));
   await ctx2.close();
 
@@ -683,7 +710,7 @@ try {
   check('zip: defect photos are byte-for-byte the originals', appDefects.every(n => z5.hashes['TEST-01042/' + n.slice(0, 14) + '/' + n] === sampleHash));
   const csv5 = z5.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: the defect row has D01, its name and its note', csv5[2].startsWith('"TEST-01042","TEST-01042-001","Defect demo","PRE","Before","D01","Crush","1","TEST-01042-001_PRE_D01_Crush.jpg",') &&
-    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.8.0, created by Brent"') && csv5.length === 8, csv5[2]);
+    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.9.0, created by Brent"') && csv5.length === 8, csv5[2]);
 
   await openPhoto(p3, 4); await p3.click('#psDelete');
   await p3.waitForSelector('#dlg:not([hidden])');
@@ -693,7 +720,7 @@ try {
 
   // 22. edit the list on the guides screen
   await finishAnyway(p3); await p3.waitForSelector('#v-home:not([hidden])');
-  await openNew(p3); await p3.click('#editGuides'); await p3.waitForSelector('#v-guides:not([hidden])');
+  await openNew(p3); await p3.click('#editGuides'); await p3.waitForSelector('#v-setup:not([hidden])');
   check('editor: the defect list shows every name, one per line', (await p3.inputValue('#dNames')) === 'Crush\nDeformation\nPuncture\nTear\nScuff\nOpening\nShift\nProduct damage\nLabel torn off');
   await p3.fill('#dNames', 'Crush\nDeformation\nPuncture\nTear\n\nScuff\nOpening\nProduct damage\nLabel torn off\n  Water damage  \ntear');
   await p3.click('#dSave');
@@ -705,7 +732,7 @@ try {
   await p3.fill('#dNames', '  \n');
   await p3.click('#dSave');
   check('editor: an empty list is refused', (await t3('#dStatus')) === 'Not saved. Keep at least one name, or tap Starter list.' && (await defStore()).names.length === 9);
-  await p3.click('#gBack'); await p3.waitForSelector('#v-new:not([hidden])');
+  await p3.click('#setupClose'); await p3.waitForSelector('#v-new:not([hidden])');
 
   // 23. photos with no guide have no Defect button
   await openNew(p3); await p3.selectOption('#guideSel', { label: 'No guide: name each photo' });
@@ -1032,7 +1059,7 @@ try {
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   server.closeAllConnections(); server.close(); await new Promise(r => setTimeout(r, 200));
   let offlineOk = false;
-  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.8.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
+  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.9.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
   check('offline: the app and saved tests open with the web server switched off', offlineOk);
 
   check('no script errors during the whole run', problems.length === 0, problems.join(' || '));

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17503f">
-<title>Photo Guide v0.8.0</title>
+<title>Photo Guide v0.9.0</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
@@ -83,7 +83,7 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 .seg label:has(input:focus-visible){outline:3px solid var(--blade);outline-offset:-3px}
 
 /* home (R2): open tests as white tags, finished tests below, New test fixed at the bottom */
-.home,.review{min-height:100dvh;display:flex;flex-direction:column;padding-bottom:0}
+.home,.review,.gridv,.editor{min-height:100dvh;display:flex;flex-direction:column;padding-bottom:0}
 .mast-r{display:flex;align-items:center;gap:.6rem}
 .mast-r .ver{white-space:nowrap}
 .home .mast{align-items:center}
@@ -241,8 +241,61 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 .cell.full{background:var(--on-mat);color:var(--ink);border-color:var(--on-mat)}
 .cell[aria-pressed="true"]{border:3px solid var(--blade)}
 .cell.now::before{content:"";position:absolute;top:4px;left:4px;width:9px;height:9px;border-radius:50%;background:var(--blade)}
-.shots .tmeta.miss{color:var(--blade);font-weight:600}
-.shots .now .tid::after{content:"  \2190 now";font:400 .8rem var(--body);color:var(--fg-soft)}
+/* progress grid (R3): the same header as review, the chosen box's shots on a white tag, Next missing in the dock */
+.gridv .mast.sub,.editor .mast.sub,.setupv .mast.sub{gap:.3rem;align-items:flex-start;margin-bottom:1rem}
+.gridv .rhead h1{font:600 1.5rem/1.15 var(--mono);overflow-wrap:anywhere}
+#gridSum{font-size:.9rem;color:var(--fg-soft);margin-top:.25rem}
+.gridv .gwrap{margin-top:0;max-height:52vh}
+.legend{list-style:none;margin:.7rem 0 0;padding:0;display:flex;flex-wrap:wrap;gap:.35rem 1rem;font-size:.84rem;color:var(--fg-soft)}
+.legend li{display:flex;align-items:center;gap:.4rem}
+.sw{display:inline-block;width:16px;height:16px;border-radius:4px;border:1.5px solid var(--edge);position:relative}
+.sw.full{background:var(--on-mat);border-color:var(--on-mat)}
+.sw.part{background:rgba(238,245,241,.2);border-color:var(--on-mat)}
+.sw.now::before{content:"";position:absolute;top:2px;left:2px;width:8px;height:8px;border-radius:50%;background:var(--blade)}
+.gridv>.hint{margin-bottom:1.1rem}
+.cellbox{margin-bottom:1.25rem}
+.cellbox h2{margin:0 0 .6rem;font-size:1.3rem;overflow-wrap:anywhere}
+.shots{list-style:none;margin:0;padding:0;display:grid;gap:.4rem}
+.shots button{width:100%;text-align:left;display:flex;justify-content:space-between;gap:1rem;align-items:center;min-height:50px}
+.shots .tid{font:600 1rem var(--mono);overflow-wrap:anywhere}
+.shots .tmeta{font-size:.875rem;color:var(--ink-soft);white-space:nowrap}
+.shots .tmeta.miss{color:var(--alarm);font-weight:700}
+.shots li.now button{border:2px solid var(--ink);box-shadow:inset 5px 0 0 var(--blade)}
+.shots .now .tid::after{content:"  \2190 now";font:400 .8rem var(--body);color:var(--ink-soft)}
+.cellbox>.hint{margin-top:.6rem}
+#nextMissing:disabled{opacity:.6}
+/* Setup (R3): camera, guides and defect names on one screen */
+.setupv h2{margin-top:1.6rem}
+.setupv h2.first{margin-top:0}
+.setupv .tag fieldset{margin:0}
+.setupv .dock-note{margin-top:1.5rem}
+.glist{list-style:none;margin:0 0 .6rem;padding:0;display:grid;gap:.5rem}
+.gitem{width:100%;display:flex;align-items:center;gap:.8rem;text-align:left;border:0;border-radius:12px;background:rgba(0,0,0,.2);color:var(--fg);font:inherit;padding:.75rem .9rem;min-height:60px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.gitem .gtxt{flex:1;min-width:0}
+.gitem .gname{display:block;font-weight:600;overflow-wrap:anywhere}
+.gitem .gmeta{display:block;font-size:.84rem;color:var(--fg-soft);margin-top:.1rem;overflow-wrap:anywhere}
+.gitem svg{flex:none;opacity:.7}
+.addbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:.5rem;border-style:dashed}
+/* guide editor (R3): the form on a tag, a live preview below, Save in the dock */
+.editor .tag textarea{min-height:12rem}
+.editor .ptop{margin:-.3rem 0 .6rem}
+#gOld{border:1.5px solid var(--blade);border-radius:10px;padding:.7rem .9rem;margin-top:1rem;color:var(--fg)}
+.gpreview{display:grid;gap:.6rem}
+.pstage{background:rgba(0,0,0,.2);border-radius:12px;padding:.7rem .85rem}
+.pstage.bad{box-shadow:inset 0 0 0 2px var(--reject)}
+.phead{display:flex;align-items:baseline;gap:.55rem;flex-wrap:wrap}
+.pcode{font:700 .85rem/1 var(--mono);background:var(--tag);color:var(--ink);padding:.3rem .45rem;border-radius:5px}
+.pname{font-weight:700;overflow-wrap:anywhere}
+.pauto{font-size:.78rem;color:var(--fg-soft)}
+.pshots{list-style:none;margin:.5rem 0 0;padding:0;display:grid;gap:.15rem}
+.pshots li{display:flex;gap:.6rem;align-items:baseline;font-size:.95rem;overflow-wrap:anywhere}
+.pshots .pno{font:600 .85rem var(--mono);color:var(--fg-soft);flex:none;width:1.6rem}
+.popt{font-size:.75rem;border:1px solid var(--edge);border-radius:999px;padding:0 .45rem;color:var(--fg-soft);white-space:nowrap}
+.pfile{font-size:.76rem;color:var(--fg-soft);margin-top:.4rem}
+.pempty{font-size:.9rem;color:var(--fg-soft)}
+.perr{font-size:.85rem;font-weight:600;color:#ffd9cf;margin-top:.35rem}
+.dangerlink{align-self:flex-start;color:#ffd9cf;margin:.6rem 0 1rem -.5rem}
+.editor .dock .status{margin-top:0}
 .dlg-box p{font-size:1.05rem;overflow-wrap:anywhere}
 </style>
 </head>
@@ -380,54 +433,98 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
   </div>
 </section>
 
-<section id="v-grid" class="view" hidden>
+<section id="v-grid" class="view gridv" hidden>
   <header class="mast sub">
-    <button type="button" class="btn plain" id="gridBack">Back</button>
-    <h1 id="gridTitle"></h1>
+    <button type="button" class="iconbtn back" id="gridBack" aria-label="Back to the camera">
+      <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="rhead">
+      <h1 id="gridTitle"></h1>
+      <p id="gridSum"></p>
+    </div>
   </header>
-  <p id="gridSum"></p>
   <div class="gwrap"><table class="grid" id="gridTable"></table></div>
-  <p class="hint">Each box shows shots done out of shots needed for that sample and stage. Filled: all done. Yellow dot: where you are now. Optional shots (*) are not counted. D: defect photos.</p>
-  <h2 id="cellTitle"></h2>
-  <ul class="tests shots" id="cellShots"></ul>
-  <p class="hint">Tap a shot to go straight to it.</p>
-  <div class="actions">
-    <button type="button" class="btn primary" id="nextMissing">Next missing shot</button>
+  <ul class="legend" aria-label="Key">
+    <li><i class="sw full"></i>All done</li>
+    <li><i class="sw part"></i>Started</li>
+    <li><i class="sw none"></i>Not started</li>
+    <li><i class="sw now"></i>You are here</li>
+  </ul>
+  <p class="hint">Each box shows shots done out of shots needed for that sample and stage. Optional shots (*) are not counted. D: defect photos.</p>
+  <div class="tag cellbox">
+    <h2 id="cellTitle"></h2>
+    <ul class="shots" id="cellShots"></ul>
+    <p class="hint">Tap a shot to go straight to it.</p>
+  </div>
+  <div class="dock">
+    <button type="button" class="btn primary newbtn" id="nextMissing">Next missing shot</button>
   </div>
 </section>
 
-<section id="v-guides" class="view" hidden>
+<section id="v-setup" class="view setupv" hidden>
   <header class="mast sub">
-    <button type="button" class="btn plain" id="gBack">Back</button>
-    <h1>Photo guides</h1>
+    <button type="button" class="iconbtn back" id="setupClose" aria-label="Back">
+      <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <h1>Setup</h1>
   </header>
-  <label for="gSel">Guide</label>
-  <div class="row">
-    <select id="gSel"></select>
-    <button type="button" class="btn plain" id="gNew">New guide</button>
+  <h2 class="first">Camera</h2>
+  <div class="tag">
+    <fieldset>
+      <legend class="vh">Camera</legend>
+      <div class="seg">
+        <label><input type="radio" name="mode" value="live">Live view</label>
+        <label><input type="radio" name="mode" value="app">Phone camera</label>
+      </div>
+    </fieldset>
+    <p class="hint" id="modeNote"></p>
   </div>
-  <label for="gName">Name</label>
-  <input type="text" id="gName" maxlength="80" autocomplete="off">
-  <label for="gSteps">Shots, one per line, in the order you take them</label>
-  <textarea id="gSteps" spellcheck="false"></textarea>
-  <p class="hint">To split a guide into stages, start each stage with a line like <span class="fname"># DRP After drops</span>: a # sign, a short code in capitals (up to 5 letters or numbers), then the stage name. With no code, one is made from the name. Put * in front of a shot that is optional: <span class="fname">* Bottom</span>.</p>
-  <p class="hint" id="gOld" hidden></p>
-  <p class="hint" id="gCount"></p>
-  <div class="actions">
-    <button type="button" class="btn primary" id="gSave">Save guide</button>
-    <button type="button" class="btn danger" id="gDelete">Delete guide</button>
-  </div>
-  <p class="status" id="gStatus" role="status"></p>
+
+  <h2>Photo guides</h2>
+  <ul class="glist" id="guideList"></ul>
+  <button type="button" class="btn addbtn" id="gNew">
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    New guide
+  </button>
 
   <h2>Defect names</h2>
-  <label for="dNames">Quick-pick names for defect photos, one per line</label>
-  <textarea id="dNames" spellcheck="false"></textarea>
-  <p class="hint">The defect sheet lists the names you use most at the top. A name you type there is added here. Changing or removing a name here never renames photos already taken.</p>
-  <div class="actions">
-    <button type="button" class="btn primary" id="dSave">Save names</button>
-    <button type="button" class="btn" id="dReset">Starter list</button>
+  <div class="tag">
+    <label for="dNames">Quick-pick names for defect photos, one per line</label>
+    <textarea id="dNames" spellcheck="false"></textarea>
+    <p class="hint">The defect sheet lists the names you use most at the top. A name you type there is added here. Changing or removing a name here never renames photos already taken.</p>
+    <div class="actions">
+      <button type="button" class="btn primary" id="dSave">Save names</button>
+      <button type="button" class="btn" id="dReset">Starter list</button>
+    </div>
+    <p class="status" id="dStatus" role="status"></p>
   </div>
-  <p class="status" id="dStatus" role="status"></p>
+  <p class="dock-note">Created by Brent.</p>
+</section>
+
+<section id="v-guides" class="view editor" hidden>
+  <header class="mast sub">
+    <button type="button" class="iconbtn back" id="gBack" aria-label="Back to Setup">
+      <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <h1 id="gHead">Edit guide</h1>
+  </header>
+  <div class="tag">
+    <label for="gName">Guide name</label>
+    <input type="text" id="gName" maxlength="80" autocomplete="off">
+    <label for="gSteps">Shots, one per line, in the order you take them</label>
+    <textarea id="gSteps" spellcheck="false"></textarea>
+    <p class="hint">To split a guide into stages, start each stage with a line like <span class="fname"># DRP After drops</span>: a # sign, a short code in capitals (up to 5 letters or numbers), then the stage name. With no code, one is made from the name. Put * in front of a shot that is optional: <span class="fname">* Bottom</span>.</p>
+  </div>
+  <p class="hint" id="gOld" hidden></p>
+  <h2>Preview</h2>
+  <p class="hint ptop">How the guide reads as you type. Nothing is saved until you tap Save guide.</p>
+  <div class="gpreview" id="gPreview" aria-live="polite"></div>
+  <p class="hint" id="gCount"></p>
+  <button type="button" class="btn plain dangerlink" id="gDelete">Delete this guide</button>
+  <div class="dock">
+    <p class="status" id="gStatus" role="status"></p>
+    <button type="button" class="btn primary newbtn" id="gSave">Save guide</button>
+  </div>
 </section>
 
 <div class="dlg namer" id="namer" role="dialog" aria-modal="true" aria-labelledby="namerTitle" hidden>
@@ -475,24 +572,6 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
   </div>
 </div>
 
-<div class="dlg sheet" id="setup" role="dialog" aria-modal="true" aria-labelledby="setupTitle" hidden>
-  <div class="dlg-box">
-    <p class="sheet-title" id="setupTitle">Setup</p>
-    <fieldset>
-      <legend>Camera</legend>
-      <div class="seg">
-        <label><input type="radio" name="mode" value="live">Live view</label>
-        <label><input type="radio" name="mode" value="app">Phone camera</label>
-      </div>
-    </fieldset>
-    <p class="hint" id="modeNote"></p>
-    <div class="actions">
-      <button type="button" class="btn" id="setupGuides">Guides and defect names</button>
-      <button type="button" class="btn primary" id="setupClose">Done</button>
-    </div>
-  </div>
-</div>
-
 <div class="dlg sheet" id="revMore" role="dialog" aria-modal="true" aria-labelledby="revMoreTitle" hidden>
   <div class="dlg-box">
     <p class="sheet-title" id="revMoreTitle">More</p>
@@ -534,7 +613,7 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 (() => {
 'use strict';
 
-const VERSION = '0.8.0';
+const VERSION = '0.9.0';
 // Only used when a live-view video frame is saved because the browser gave no full photo.
 const JPEG_QUALITY = 0.92;
 const MAX_STEPS = 99;      // shots in a guide with no stages, or in one stage (2-digit shot number)
@@ -900,8 +979,8 @@ document.addEventListener('keydown', e => {
 });
 
 // ---------- routing: one screen at a time, phone back button works
-const VIEWS = { '': 'v-home', new: 'v-new', shoot: 'v-shoot', review: 'v-review', guides: 'v-guides', grid: 'v-grid' };
-const SHEETS = ['setup', 'revMore', 'photoSheet'];
+const VIEWS = { '': 'v-home', new: 'v-new', shoot: 'v-shoot', review: 'v-review', setup: 'v-setup', guides: 'v-guides', grid: 'v-grid' };
+const SHEETS = ['revMore', 'photoSheet'];
 function go(name) {
   if (location.hash.replace(/^#/, '') === name) route(); else location.hash = name;
 }
@@ -919,6 +998,7 @@ async function route() {
   else if (name === 'new') await renderNew();
   else if (name === 'shoot') { showLast(null); if (!photos.length || photos[0].testId !== session.testId) photos = await DB.byTest(session.testId); renderShoot(); wake(); }
   else if (name === 'review') await renderReview();
+  else if (name === 'setup') renderSetup();
   else if (name === 'guides') renderGuides();
   else if (name === 'grid') { photos = await DB.byTest(session.testId); gridSel = null; renderGrid(); }
 }
@@ -1091,13 +1171,12 @@ $('guideSel').addEventListener('change', () => { updateGuideNote(); updateIdNote
 for (const r of document.querySelectorAll('input[name="mode"]')) {
   r.addEventListener('change', () => { if (r.checked) { mode = r.value; store.set(K.mode, mode); $('modeNote').textContent = modeNote(); } });
 }
-let guidesFrom = '';
-$('editGuides').addEventListener('click', () => { guidesFrom = 'new'; go('guides'); });
+let setupFrom = '';
+$('editGuides').addEventListener('click', () => { setupFrom = 'new'; go('setup'); });
 $('newBtn').addEventListener('click', () => go('new'));
 $('newBack').addEventListener('click', () => go(''));
-$('setupBtn').addEventListener('click', () => { setModeRadios('mode'); $('modeNote').textContent = modeNote(); $('setup').hidden = false; $('setupClose').focus(); });
-$('setupClose').addEventListener('click', () => { $('setup').hidden = true; });
-$('setupGuides').addEventListener('click', () => { guidesFrom = ''; go('guides'); });
+$('setupBtn').addEventListener('click', () => { setupFrom = ''; go('setup'); });
+$('setupClose').addEventListener('click', () => go(setupFrom));
 $('startForm').addEventListener('submit', async e => {
   e.preventDefault();
   const id = cleanId($('testId').value);
@@ -1913,26 +1992,46 @@ $('deleteTest').addEventListener('click', async () => {
   go('');
 });
 
-// ---------- guides
+// ---------- Setup (R3): camera, the list of guides, defect names
+function renderSetup() {
+  setModeRadios('mode'); $('modeNote').textContent = modeNote();
+  const ul = $('guideList'); ul.textContent = '';
+  for (const g of guides) {
+    const pg = guideInfo(g);
+    const li = document.createElement('li');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'gitem';
+    const t = document.createElement('span'); t.className = 'gtxt';
+    const n = document.createElement('span'); n.className = 'gname'; n.textContent = g.name;
+    const m = document.createElement('span'); m.className = 'gmeta';
+    m.textContent = (pg.staged ? plural(pg.stages.length, 'stage', 'stages') + ', ' : '') + plural(pg.shots, 'shot', 'shots') +
+      (pg.staged ? ': ' + pg.stages.map(st => st.code).join(', ') : '');
+    t.append(n, m);
+    b.appendChild(t);
+    b.insertAdjacentHTML('beforeend', '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>');
+    b.setAttribute('aria-label', 'Edit ' + g.name + ', ' + m.textContent);
+    b.addEventListener('click', () => { gEditing = g.id; go('guides'); });
+    li.appendChild(b); ul.appendChild(li);
+  }
+  $('dNames').value = defects.names.join('\n');
+  $('dStatus').textContent = '';
+}
+$('gNew').addEventListener('click', () => { gEditing = 'new'; go('guides'); });
+
+// ---------- guide editor
 let gEditing = null;
 function renderGuides(keepStatus) {
   if (!gEditing || (gEditing !== 'new' && !guides.some(g => g.id === gEditing))) gEditing = guides[0].id;
-  const sel = $('gSel'); sel.textContent = '';
-  for (const g of guides) { const o = document.createElement('option'); o.value = g.id; o.textContent = g.name; sel.appendChild(o); }
-  if (gEditing === 'new') { const o = document.createElement('option'); o.value = 'new'; o.textContent = 'New guide (not saved yet)'; sel.appendChild(o); }
-  sel.value = gEditing;
   const g = guides.find(x => x.id === gEditing);
+  $('gHead').textContent = g ? 'Edit guide' : 'New guide';
   $('gName').value = g ? g.name : '';
   $('gSteps').value = g ? g.steps.join('\n') : '';
   // A guide saved before v0.3.0 keeps reading every line as a shot until it is saved again here (never silently).
   const old = !!g && g.format !== GUIDE_FORMAT && g.steps.some(l => /^[#*]/.test(l.trim()));
   $('gOld').hidden = !old;
   $('gOld').textContent = old ? 'This guide was saved before stages existed, so for now its lines starting with # or * are ordinary shots. If you save it, those lines become stage lines and optional marks, as counted below.' : '';
-  $('gDelete').disabled = gEditing === 'new';
+  $('gDelete').hidden = !g;
   if (!keepStatus) $('gStatus').textContent = '';
   updateGCount();
-  $('dNames').value = defects.names.join('\n');
-  if (!keepStatus) $('dStatus').textContent = '';
 }
 const gLines = () => $('gSteps').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
 // Shows how the typed lines are read: stages, their codes, shot count and the first file name.
@@ -1945,10 +2044,61 @@ function updateGCount() {
   if (st && !pg.errors.length) t += ' The first file would be named TESTID_' + (st.code ? st.code + '_' : '') + '01_' + cleanStep(st.shots[0].name) + '.jpg.';
   if (pg.errors.length && gLines().length) t += ' ' + pg.errors.join(' ');
   $('gCount').textContent = t;
+  renderPreview(pg);
 }
-$('gSteps').addEventListener('input', updateGCount);
-$('gSel').addEventListener('change', () => { gEditing = $('gSel').value; renderGuides(); });
-$('gNew').addEventListener('click', () => { gEditing = 'new'; renderGuides(); $('gName').focus(); });
+// Live preview (R3): each stage with its code and numbered shots, as the shooting screen will show them.
+// Typed text is only ever set as text, never as HTML (rule 5).
+function renderPreview(pg) {
+  const box = $('gPreview'); box.textContent = '';
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  const lines = gLines();
+  if (!lines.length) { box.appendChild(el('p', 'pempty', 'Type a shot on each line above and it shows here.')); return; }
+  // Shots typed above the first stage line belong to no stage: shown first, marked as a problem.
+  if (pg.staged) {
+    const loose = [];
+    for (const l of lines) { if (l[0] === '#') break; const n = l[0] === '*' ? l.slice(1).trim() : l; if (n) loose.push(n); }
+    if (loose.length) {
+      const d = el('div', 'pstage bad');
+      d.appendChild(el('div', 'phead')).appendChild(el('span', 'pname', 'Not in a stage'));
+      const ol = d.appendChild(el('ul', 'pshots'));
+      for (const n of loose) ol.appendChild(el('li', '', n));
+      d.appendChild(el('p', 'perr', 'Move ' + (loose.length === 1 ? 'this shot' : 'these shots') + ' under a # stage line.'));
+      box.appendChild(d);
+    }
+  }
+  const seen = new Set();
+  for (const st of pg.stages) {
+    if (pg.staged && !st.name) continue;
+    const dup = st.typed && seen.has(st.code); if (st.code) seen.add(st.code);
+    const tooMany = st.shots.length > MAX_STEPS;
+    const d = el('div', 'pstage' + (dup || tooMany || (pg.staged && !st.shots.length) ? ' bad' : ''));
+    const h = d.appendChild(el('div', 'phead'));
+    if (pg.staged) { h.appendChild(el('span', 'pcode', st.code)); h.appendChild(el('span', 'pname', st.name)); if (st.auto) h.appendChild(el('span', 'pauto', 'code made from the name')); }
+    else h.appendChild(el('span', 'pname', plural(st.shots.length, 'shot', 'shots')));
+    if (st.shots.length) {
+      const ol = d.appendChild(el('ol', 'pshots'));
+      st.shots.forEach((sh, i) => {
+        const li = ol.appendChild(el('li'));
+        li.appendChild(el('span', 'pno', pad2(i + 1)));
+        li.appendChild(el('span', '', sh.name));
+        if (sh.optional) li.appendChild(el('span', 'popt', 'optional'));
+      });
+      d.appendChild(el('p', 'pfile fname', 'TESTID_' + (st.code ? st.code + '_' : '') + '01_' + cleanStep(st.shots[0].name) + '.jpg'));
+    } else d.appendChild(el('p', 'perr', 'No shots yet. Add at least one under this stage.'));
+    if (dup) d.appendChild(el('p', 'perr', 'Another stage already uses ' + st.code + '.'));
+    if (tooMany) d.appendChild(el('p', 'perr', 'Up to ' + MAX_STEPS + ' shots per ' + (pg.staged ? 'stage' : 'guide') + '.'));
+    box.appendChild(d);
+  }
+}
+// True when the name or shot lines differ from what is saved (or a new guide has anything typed).
+function gDirty() {
+  const g = guides.find(x => x.id === gEditing);
+  const name = $('gName').value.trim(), lines = gLines();
+  if (!g) return !!(name || lines.length);
+  return name !== g.name || lines.join('\n') !== g.steps.map(x => String(x).trim()).filter(Boolean).join('\n');
+}
+$('gSteps').addEventListener('input', () => { $('gStatus').textContent = ''; updateGCount(); });
+$('gName').addEventListener('input', () => { $('gStatus').textContent = ''; });
 $('gSave').addEventListener('click', () => {
   const name = $('gName').value.trim(), steps = gLines(), st = $('gStatus');
   if (!name) { st.textContent = 'Give the guide a name.'; $('gName').focus(); return; }
@@ -1966,10 +2116,13 @@ $('gDelete').addEventListener('click', async () => {
   guides = guides.filter(x => x.id !== g.id);
   if (!guides.length) guides = JSON.parse(JSON.stringify(STARTER));
   store.set(K.guides, guides);
-  gEditing = null; renderGuides(true);
-  $('gStatus').textContent = 'Guide deleted.';
+  gEditing = null;
+  go('setup');
 });
-$('gBack').addEventListener('click', () => go(guidesFrom));
+$('gBack').addEventListener('click', async () => {
+  if (gDirty() && !await ask('Leave without saving? Your changes to this guide will be lost.', 'Leave')) return;
+  go('setup');
+});
 // Defect names: saved as typed (order kept, repeats dropped). Use counts stay with the names that remain.
 $('dSave').addEventListener('click', () => {
   const names = cleanNames($('dNames').value.split(/\r?\n/));

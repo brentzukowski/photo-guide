@@ -1,9 +1,9 @@
 # Start here
 
-**Current state (12 Dec 2026):** v0.8.0 (redesign step 2: home and review screens) is in a pull request waiting
-for Brent's OK. v0.7.0 (step 1: shooting screen and one-tap defect names) was merged 12 Dec and is live. On 12 Dec
-Brent pivoted to look, flow and usability: the redesign (steps R1 to R3 in `next-steps.md`) comes before build
-items 6 to 8. Next: R3, progress grid, guide editor and Setup screen. The full-app plan is in `full-app-plan.md`.
+**Current state (12 Dec 2026):** v0.9.0 (redesign step 3: progress grid, guide editor with live preview, Setup
+screen) is in a pull request waiting for Brent's OK. v0.7.0 and v0.8.0 (steps 1 and 2) were merged 12 Dec and are
+live. With R3 the redesign (Brent's 12 Dec pivot) is built. Next: build item 6, share guides as a file. The
+full-app plan is in `full-app-plan.md`.
 
 ## What this is
 
