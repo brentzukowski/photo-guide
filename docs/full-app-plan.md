@@ -64,6 +64,11 @@ test open for days.
 **Shooting screen budget:** shutter, Defect, and a small menu (grid, skip, review). Nothing else without
 Brent's OK (rule 11).
 
+**Defect quick-pick starter list** (D21, editable in the app, in this order):
+Crushed corner, Crushed edge, Panel buckle, Bulge, Dent, Puncture, Tear, Scuff, Split seam, Flap open,
+Tape failure, Strap or wrap failure, Moisture damage, Label damage, Load shift, Product shift, Product damage,
+Leak. "Other" lets him type any name.
+
 ## Build order
 
 See `next-steps.md`. Structure comes first because names, folders, defects and the grid all hang off it.
@@ -73,6 +78,6 @@ See `next-steps.md`. Structure comes first because names, folders, defects and t
 1. ~~D19 naming~~: decided 11 Dec, short codes with test ID kept. Still open: what if a stage line has no code
    (suggest: first 3 letters, shown before the test starts)? Brent's test IDs look like `TEST-#####`.
 2. ~~Sample numbering~~: decided 11 Dec (D20), suffix on the test ID, 3 digits: `TEST-01042-002`.
-3. Quick-pick defect names: starter list from Brent's own words, or the generic list above?
+3. ~~Quick-pick starter list~~: decided 11 Dec (D21), see below.
 4. Repeat blocks (for example one stage per drop, 17 drops): needed in the first full version, or can stages be
    typed out?
