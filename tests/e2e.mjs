@@ -621,6 +621,18 @@ try {
   await p3.fill('#testId', 'N-2'); await p3.click('#startBtn');
   await p3.waitForFunction(() => document.getElementById('stepCount').textContent === 'Photo 1, no guide');
   check('no guide: no Defect button (each photo is named anyway)', await p3.locator('#defectApp').isHidden() && await p3.locator('#defectBtn').isHidden());
+  await p3.setInputFiles('#fileCam', samplePath); await sheetOpen();
+  check('no guide: the naming sheet offers the quick-pick names too, most used first', same(await picks3(), ['Crush', 'Puncture', 'Tear', 'Scuff', 'Label torn off', 'Deformation', 'Opening', 'Product damage', 'Water damage', 'Other (type a name)']), JSON.stringify(await picks3()));
+  check('no guide: no "another photo of this defect" button', await p3.locator('#namerMore').isHidden());
+  await p3.locator('#namerPicks .pick', { hasText: 'Scuff' }).click();
+  check('no guide: a picked name gives N-2_X01_Scuff.jpg', (await t3('#namerFile')) === 'File: N-2_X01_Scuff.jpg');
+  await sheetSaved();
+  await p3.waitForFunction(() => document.getElementById('stepCount').textContent === 'Photo 2, no guide');
+  await p3.setInputFiles('#fileCam', samplePath); await sheetOpen();
+  await p3.fill('#namerName', 'Odd mark'); await sheetSaved();
+  check('no guide: a picked name counts as a use; a typed name is not added to the list (Scuff 1 to 2)', same(await defStore(), {
+    names: ['Crush', 'Deformation', 'Puncture', 'Tear', 'Scuff', 'Opening', 'Product damage', 'Label torn off', 'Water damage'],
+    uses: { crush: 1, puncture: 1, tear: 1, scuff: 2, 'label torn off': 1 } }), JSON.stringify(await defStore()));
   await p3.click('#reviewBtn'); await p3.waitForSelector('#v-review:not([hidden])');
   await p3.click('#finishTest'); await p3.waitForSelector('#v-home:not([hidden])');
 
@@ -646,6 +658,43 @@ try {
   await p3.waitForFunction(() => document.querySelectorAll('#photoList li').length === 2);
   check('old data: the old photo is kept as it was, the defect after it', same(await names3(), ['OLD-3_PRE_01_Front.jpg', 'OLD-3_PRE_D01_Opening.jpg']) &&
     (await t3('#revMissing')) === '1 shot has no photo yet: PRE 2 Back.', await t3('#revMissing'));
+
+  // 25. more than one photo of the same defect (Brent, 12 Dec): D02_Tear, then _2 and _3
+  await p3.click('#keepShooting'); await file3('OLD-3_PRE_02_Back.jpg');
+  await p3.setInputFiles('#fileDefect', samplePath); await sheetOpen();
+  await p3.locator('#namerPicks .pick', { hasText: 'Tear' }).click();
+  await p3.click('#namerMore'); await p3.waitForSelector('#namer', { state: 'hidden' });
+  check('another photo: the tag says the next photo joins D02', (await t3('#addText')) === 'Next photo: defect D02 Tear, photo 2.' && (await t3('#fileName')) === 'OLD-3_PRE_D02_Tear_2.jpg' &&
+    (await t3('#stepName')) === 'D02 Tear' && (await t3('#stepCount')) === 'Another photo of a defect', await t3('#addText'));
+  await p3.screenshot({ path: path.join(OUT, '19-another-defect-photo.png') });
+  await p3.setInputFiles('#fileCam', samplePath); await sheetOpen();
+  check('another photo: the round button adds it to D02 with the same name', (await t3('#namerTitle')) === 'Defect D02, photo 2 saved.' && (await t3('#namerFile')) === 'File: OLD-3_PRE_D02_Tear_2.jpg' && (await p3.inputValue('#namerName')) === 'Tear');
+  await p3.fill('#namerNote', 'Close-up');
+  await p3.click('#namerMore'); await p3.waitForSelector('#namer', { state: 'hidden' });
+  await p3.setInputFiles('#fileDefect', samplePath); await sheetOpen();
+  check('another photo: the Defect button adds photo 3 to D02 too', (await t3('#namerFile')) === 'File: OLD-3_PRE_D02_Tear_3.jpg');
+  await p3.locator('#namerPicks .pick', { hasText: 'Puncture' }).click();
+  check('another photo: renaming shows the new name with its _3', (await t3('#namerFile')) === 'File: OLD-3_PRE_D02_Puncture_3.jpg');
+  await sheetSaved();
+  await file3('OLD-3_PRE_02_Back.jpg');
+  check('another photo: then the guide is back on its shot', await p3.locator('#addBar').isHidden() && (await t3('#stepName')) === 'Back');
+  await p3.setInputFiles('#fileDefect', samplePath); await sheetOpen();
+  await p3.click('#namerMore'); await p3.waitForSelector('#namer', { state: 'hidden' });
+  await p3.click('#addCancel'); await file3('OLD-3_PRE_02_Back.jpg');
+  check('another photo: Cancel goes back to the guided shot', await p3.locator('#addBar').isHidden());
+  await p3.click('#reviewBtn'); await p3.waitForSelector('#v-review:not([hidden])');
+  await p3.waitForFunction(() => document.querySelectorAll('#photoList li').length === 6);
+  check('another photo: renaming one photo renames every photo of that defect, in order', same(await names3(), ['OLD-3_PRE_01_Front.jpg', 'OLD-3_PRE_D01_Opening.jpg',
+    'OLD-3_PRE_D02_Puncture.jpg', 'OLD-3_PRE_D02_Puncture_2.jpg', 'OLD-3_PRE_D02_Puncture_3.jpg', 'OLD-3_PRE_D03_Defect.jpg']), JSON.stringify(await names3()));
+  check('another photo: each photo keeps its own note', (await p3.locator('#photoList li').nth(3).innerText()).includes('Note: Close-up') && !(await p3.locator('#photoList li').nth(2).innerText()).includes('Note:'));
+  check('use counts: a defect counts once however many photos (Opening 1, Tear 1 then 0, Puncture 1)', same((await defStore()).uses, { opening: 1, tear: 0, puncture: 1 }), JSON.stringify(await defStore()));
+  await p3.locator('#photoList li').nth(2).getByRole('button', { name: 'Name and note' }).click(); await sheetOpen();
+  check('another photo: not offered from the review screen', await p3.locator('#namerMore').isHidden());
+  await p3.click('#namerSave'); await p3.waitForSelector('#namer', { state: 'hidden' });
+  await p3.locator('#photoList li').nth(2).getByRole('button', { name: 'Delete' }).click();
+  await p3.waitForSelector('#dlg:not([hidden])'); await p3.click('#dlgOk');
+  await p3.waitForFunction(() => document.querySelectorAll('#photoList li').length === 5);
+  check('delete: one photo of a defect with others left keeps its use (Puncture still 1)', (await defStore()).uses.puncture === 1);
   await ctx3.close();
 
   // 14. works with no signal after the first visit

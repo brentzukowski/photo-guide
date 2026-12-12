@@ -143,6 +143,7 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
 .namer .head img{width:64px;height:64px;object-fit:cover;border-radius:6px;background:#0b0d0c}
 .namer .head p{font-weight:600}
 .namer textarea{min-height:5.5rem}
+#namerMore{margin-top:.6rem;font-size:1rem}
 .namer .btn.danger{color:var(--alarm);border-color:rgba(185,58,31,.5)}
 .picks{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;margin-top:1rem}
 .pick{font:600 1rem/1.2 var(--body);color:var(--ink);background:transparent;border:1.5px solid var(--edge);border-radius:10px;min-height:50px;padding:.5rem .6rem;cursor:pointer;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}
@@ -228,6 +229,10 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
     <span id="takenText"></span>
     <button type="button" class="btn" id="retakeBtn">Retake</button>
   </div>
+  <div class="taken" id="addBar" hidden>
+    <span id="addText"></span>
+    <button type="button" class="btn" id="addCancel">Cancel</button>
+  </div>
   <div class="bar" id="bar" aria-hidden="true"></div>
   <div class="controls">
     <button type="button" class="btn" id="prevBtn">Back</button>
@@ -311,12 +316,13 @@ footer{margin-top:2.5rem;font-size:.875rem;color:var(--fg-soft)}
     <input type="text" id="namerName" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
     <p class="hint fname" id="namerFile"></p>
     <label for="namerNote">Note (optional)</label>
-    <p class="hint" id="namerVoice" hidden>To speak the note, tap the microphone on your phone keyboard.</p>
+    <p class="hint" id="namerVoice">To speak the note, tap the microphone on your phone keyboard.</p>
     <textarea id="namerNote" maxlength="500"></textarea>
     <div class="actions">
       <button type="button" class="btn danger" id="namerDelete">Delete photo</button>
       <button type="submit" class="btn primary" id="namerSave">Save</button>
     </div>
+    <button type="button" class="btn wide" id="namerMore" hidden>Save, then another photo of this defect</button>
   </form>
 </div>
 
@@ -904,6 +910,10 @@ function nextDefect() {
   const s = stepNow();
   return photos.reduce((m, p) => p.defectNo && (p.sampleNo || null) === s.sample && (p.stageCode || '') === s.stage.code ? Math.max(m, p.defectNo) : m, 0) + 1;
 }
+// All photos of one defect: same test, sample, stage and D number. The name belongs to the defect; each photo keeps its own note.
+const sameDefect = (p, r) => p.defectNo === r.defectNo && p.testId === r.testId && (p.sampleNo || null) === (r.sampleNo || null) && (p.stageCode || '') === (r.stageCode || '');
+// A defect being added to (session.addTo): the next photo, from any button, is its next photo (D01_Crush_2).
+const addTarget = () => session && !session.free && session.addTo ? photos.find(p => p.id === session.addTo) || null : null;
 async function savePhoto(blob, how, srcName, asDefect) {
   const info = await inspect(blob);
   const common = { testId: session.testId, guideName: session.guide.name, blob, thumb: info.thumb, takenAt: Date.now(), mode: how, width: info.w, height: info.h, bytes: blob.size };
@@ -914,6 +924,19 @@ async function savePhoto(blob, how, srcName, asDefect) {
     rec = Object.assign({ stepNo: FREE_BASE + no, stepName: 'Photo', shot: 1, freeNo: no, note: '', fileName: freeName(session.testId, no, 'Photo') + '.' + extFor(blob, srcName) }, common);
   } else {
     const s = stepNow();
+    const to = addTarget();
+    if (to) {
+      // Another photo of a defect: same number, name, sample and stage; the next _2, _3.
+      const shot = photos.filter(p => sameDefect(p, to)).reduce((m, p) => Math.max(m, p.shot || 1), 1) + 1;
+      rec = Object.assign({ stepNo: to.stepNo, stepName: to.stepName, shot, defectNo: to.defectNo, note: '' }, common);
+      for (const k of ['sampleNo', 'sampleId', 'stageNo', 'stageCode', 'stageName']) if (to[k] !== undefined) rec[k] = to[k];
+      rec.fileName = namedFile(rec, to.stepName, extFor(blob, srcName));
+      try { await DB.add(rec); }
+      catch (e) { throw new Error('The photo could not be stored on this phone. Storage may be full: save or delete older tests, then take it again.'); }
+      photos.push(rec);
+      delete session.addTo; saveSession();
+      return rec;
+    }
     if (asDefect) {
       // Stored at once as ..._D04_Defect, so nothing is lost if the phone closes the page before a name is picked.
       const no = nextDefect();
@@ -975,8 +998,18 @@ function renderShoot(keepCam) {
     $('stageLine').textContent = where; $('stageLine').hidden = !where;
   }
 
+  const to = free ? null : addTarget();
+  if (session.addTo && !to) { delete session.addTo; saveSession(); }   // that photo was deleted
+  $('addBar').hidden = !to;
+  if (to) {
+    const n = photos.filter(p => sameDefect(p, to)).reduce((m, p) => Math.max(m, p.shot || 1), 1) + 1;
+    $('addText').textContent = 'Next photo: defect D' + pad2(to.defectNo) + ' ' + to.stepName + ', photo ' + n + '.';
+    $('fileName').textContent = namedFile(Object.assign({}, to, { shot: n }), to.stepName, 'jpg');
+    $('stepCount').textContent = 'Another photo of a defect';
+    $('stepName').textContent = 'D' + pad2(to.defectNo) + ' ' + to.stepName;
+  }
   const done = free ? [] : stepPhotos();
-  $('takenBar').hidden = !done.length;
+  $('takenBar').hidden = !done.length || !!to;
   if (done.length) $('takenText').textContent = plural(done.length, 'photo', 'photos') + ' saved for this shot. Another one is kept as an extra.';
 
   // The bar shows the shots of the current sample in the current stage.
@@ -1045,6 +1078,7 @@ $('fileCam').addEventListener('change', async e => {
   catch (err) { $('shootMsg').textContent = err.message || 'That photo was not saved. Try again.'; }
   finally { e.target.value = ''; setBusy(false); }
 });
+$('addCancel').addEventListener('click', () => { if (session) { delete session.addTo; saveSession(); renderShoot(true); } });
 $('prevBtn').addEventListener('click', () => { if (session && session.stepIndex > 0) { session.stepIndex--; saveSession(); renderShoot(true); } });
 $('skipBtn').addEventListener('click', () => {
   if (!session) return;
@@ -1073,14 +1107,14 @@ document.addEventListener('visibilitychange', () => {
 let namerRec = null, namerFresh = false;
 const extOf = n => n.split('.').pop();
 // The file name a photo would get with the given name. Only the name part changes; number, sample and stage stay.
-function namedFile(rec, name) {
-  const base = rec.defectNo ? defectBase(rec.testId, rec.sampleNo || null, rec.stageCode || '', rec.defectNo, name || DEFECT_DEFAULT)
+function namedFile(rec, name, ext) {
+  const base = rec.defectNo ? defectBase(rec.testId, rec.sampleNo || null, rec.stageCode || '', rec.defectNo, name || DEFECT_DEFAULT) + (rec.shot > 1 ? '_' + rec.shot : '')
     : freeName(rec.testId, rec.freeNo, name || 'Photo');
-  return base + '.' + extOf(rec.fileName);
+  return base + '.' + (ext || extOf(rec.fileName));
 }
 function namerFileText() {
   const t = $('namerName').value.trim();
-  $('namerFile').textContent = 'File: ' + namedFile(namerRec, namerRec.defectNo && t ? listedName(t, defects.names) : t);
+  $('namerFile').textContent = 'File: ' + namedFile(namerRec, t ? listedName(t, defects.names) : t);
   const typed = $('namerName').value.trim().toLowerCase();
   for (const b of $('namerPicks').querySelectorAll('.pick:not(.other)')) b.setAttribute('aria-pressed', String(b.dataset.name.toLowerCase() === typed));
 }
@@ -1101,21 +1135,22 @@ function openNamer(rec, fresh) {
   namerRec = rec; namerFresh = fresh;
   const d = !!rec.defectNo;
   const tag = 'D' + pad2(rec.defectNo);
-  $('namerTitle').textContent = d ? (fresh ? 'Defect ' + tag + ' saved. What is it?' : 'Name and note for defect ' + tag)
+  $('namerTitle').textContent = d ? (fresh ? (rec.shot > 1 ? 'Defect ' + tag + ', photo ' + rec.shot + ' saved.' : 'Defect ' + tag + ' saved. What is it?') : 'Name and note for defect ' + tag)
     : (fresh ? 'Photo saved. Give it a name.' : 'Name and note for this photo');
   const img = $('namerImg');
   if (rec.thumb) { img.src = urlFor(rec.thumb); img.hidden = false; } else img.hidden = true;
-  $('namerPicks').hidden = !d;
-  if (d) fillPicks();
-  $('namerNameLabel').textContent = d ? 'Name (pick one above or type your own)' : 'Photo name';
+  // The quick-pick names are offered for photos with no guide too (Brent, 12 Dec).
+  fillPicks(); $('namerPicks').hidden = false;
+  $('namerNameLabel').textContent = 'Name (pick one above or type your own)';
   $('namerName').maxLength = d ? 40 : 60;
-  $('namerVoice').hidden = !d;
+  // Another photo of this defect: only while shooting, for a defect of the open test.
+  $('namerMore').hidden = !(d && !$('v-shoot').hidden && session && session.testId === rec.testId);
   $('namerName').value = rec.stepName === (d ? DEFECT_DEFAULT : 'Photo') ? '' : rec.stepName;
   $('namerNote').value = rec.note || '';
   namerFileText();
   $('namer').hidden = false;
-  // For a defect the keyboard stays down so the quick-pick names are in reach.
-  if (d) { const first = $('namerPicks').querySelector('.pick'); if (first) first.focus(); } else $('namerName').focus();
+  // The keyboard stays down so the quick-pick names are in reach.
+  const first = $('namerPicks').querySelector('.pick'); if (first) first.focus();
 }
 async function closeNamer() {
   $('namer').hidden = true; namerRec = null;
@@ -1133,29 +1168,49 @@ function useDefectName(name, before) {
   }
   saveDefects();
 }
+// When the last photo of a named defect is deleted, its name no longer counts as a use.
+async function uncountIfLast(rec) {
+  if (rec.freeNo && defects.names.includes(rec.stepName)) { useDefectName(DEFECT_DEFAULT, rec.stepName); return; }
+  if (!rec.defectNo || rec.stepName === DEFECT_DEFAULT) return;
+  if (!(await DB.byTest(rec.testId)).some(p => sameDefect(p, rec))) useDefectName(DEFECT_DEFAULT, rec.stepName);
+}
 $('namerName').addEventListener('input', namerFileText);
-$('namerForm').addEventListener('submit', async e => {
-  e.preventDefault();
+async function saveNamer(more) {
   const rec = namerRec; if (!rec) return;
   const d = !!rec.defectNo;
   const before = { stepName: rec.stepName, note: rec.note, fileName: rec.fileName };
-  let name = $('namerName').value.trim() || (d ? DEFECT_DEFAULT : 'Photo');
-  if (d) name = listedName(name, defects.names);
+  const typed = $('namerName').value.trim();
+  const name = typed ? listedName(typed, defects.names) : (d ? DEFECT_DEFAULT : 'Photo');
   rec.stepName = name; rec.note = $('namerNote').value.trim();
   rec.fileName = namedFile(rec, name);
   try { await DB.put(rec); }
   catch (err) { Object.assign(rec, before); $('namerFile').textContent = 'The name could not be stored. The photo itself is still saved as ' + rec.fileName + '.'; return; }
-  if (d) useDefectName(name, before.stepName);
+  if (d && name !== before.stepName) {
+    // The name belongs to the defect, so its other photos follow (D01_Crush_2 with D01_Crush). Notes stay per photo.
+    for (const p of (await DB.byTest(rec.testId)).filter(p => p.id !== rec.id && sameDefect(p, rec))) {
+      p.stepName = name; p.fileName = namedFile(p, name);
+      try { await DB.put(p); } catch (err) { /* that photo keeps its old name; it is still stored */ }
+      const mine = photos.find(x => x.id === p.id); if (mine) Object.assign(mine, { stepName: p.stepName, fileName: p.fileName });
+    }
+    useDefectName(name, before.stepName);   // a defect counts once, however many photos it has
+  } else if (!d && name !== before.stepName) {
+    // Photos with no guide count a listed name, but a name typed there is not added to the defect list.
+    const listed = n => defects.names.includes(n);
+    useDefectName(listed(name) ? name : DEFECT_DEFAULT, listed(before.stepName) ? before.stepName : DEFECT_DEFAULT);
+  }
+  if (more && session) { session.addTo = rec.id; saveSession(); }
   const fresh = namerFresh;
   await closeNamer();
-  if (fresh && !$('v-shoot').hidden) flash(rec);
-});
+  if (fresh && !more && !$('v-shoot').hidden) flash(rec);
+}
+$('namerForm').addEventListener('submit', e => { e.preventDefault(); saveNamer(false); });
+$('namerMore').addEventListener('click', () => saveNamer(true));
 $('namerDelete').addEventListener('click', async () => {
   const rec = namerRec; if (!rec) return;
   if (!await ask('Delete ' + rec.fileName + ' from this app?', 'Delete photo')) return;
   await DB.del(rec.id);
   photos = photos.filter(p => p.id !== rec.id);
-  if (rec.defectNo && rec.stepName !== DEFECT_DEFAULT) useDefectName(DEFECT_DEFAULT, rec.stepName);   // its use no longer counts
+  await uncountIfLast(rec);
   await closeNamer();
 });
 
@@ -1210,7 +1265,7 @@ async function renderReview() {
     del.addEventListener('click', async () => {
       if (!await ask('Delete ' + p.fileName + ' from this app?', 'Delete photo')) return;
       await DB.del(p.id);
-      if (p.defectNo && p.stepName !== DEFECT_DEFAULT) useDefectName(DEFECT_DEFAULT, p.stepName);   // its use no longer counts
+      await uncountIfLast(p);
       setStatus(''); renderReview();
     });
     box.append(fn, m1, m2);

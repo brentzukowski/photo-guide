@@ -13,7 +13,7 @@ The full app is parked. See `docs/next-steps.md`.
 
 - Photo guides: your own shot lists, one shot per line. One generic starter list is included.
 - Samples and stages: set how many samples a test has; split a guide into stages with lines like `# DRP After drops`, and mark optional shots with `*`. Files are named `TEST-01042-002_DRP_03_Front.jpg`, and each sample gets its own folder on export. One sample with no stages is named as before.
-- Defect button: during a guided test, take as many defect photos as needed. Pick a name (Crush, Tear, Scuff...) or type one, and add an optional note. Files are named `TEST-01042-002_DRP_D04_Crush.jpg`. The names you use most move to the top; edit the list on the Photo guides screen.
+- Defect button: during a guided test, take as many defect photos as needed. Pick a name (Crush, Tear, Scuff...) or type one, add an optional note, and add more photos of the same defect (`_2`, `_3`). Files are named `TEST-01042-002_DRP_D04_Crush.jpg`. The names you use most move to the top; edit the list on the Photo guides screen.
 - No guide: take a photo, then name it and add an optional note. For inspections that follow no set order. Files are numbered `X01`, `X02` in the order taken: `T-1042_X01_Corner-crush.jpg`.
 - Two camera modes: **Live view** (shot name stays on screen) and **Phone camera** (opens the normal camera app).
 - Automatic file names. An extra photo of the same shot gets `_2`, `_3`.

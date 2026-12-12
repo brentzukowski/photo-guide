@@ -19,7 +19,7 @@ One item per chat. Sizes: S = small, M = medium, L = large.
 
 ## Waiting on Brent
 
-1. OK (or changes) for the v0.4.0 pull request, and decisions D25 and D26 in `decisions.md`.
+1. OK (or changes) for the v0.4.0 pull request.
 2. Hand tests in the hand-test Sheet, including the new v0.4.0 rows.
 3. Note anything that annoyed him in real use; it feeds item 7.
 

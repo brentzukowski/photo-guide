@@ -12,9 +12,10 @@ Build item 3. Defect photos can be taken at any time during a guided test, as ma
 - **Review:** defects are listed after their sample and stage shots ("Sample 1, PRE Before, Defect D01: Crush"), with a Name and note button to change them later. They never count as missing shots.
 - **Export:** defects go in their sample folder. Photo log columns are unchanged; a defect row has `D04` in shot_no, its name in shot_name and the note in note.
 - **Defect names editor** on the Photo guides screen: one name per line, Save names, and Starter list to go back to D21's list. Changing the list never renames photos already taken.
-- Not offered in "No guide: name each photo" mode, where every photo is named anyway (D26).
+- **Another photo of the same defect** (Brent, 12 Dec): "Save, then another photo of this defect" on the defect sheet. The tag shows "D02 Tear" and the next photo, from any button, is saved as `..._D02_Tear_2.jpg`, then `_3`. Cancel goes back to the guided shot. Renaming any photo of a defect renames all its photos; each photo keeps its own note. A defect counts once toward "most used", however many photos it has.
+- **"No guide" mode** has no Defect button, because every photo is named anyway (D26). Its naming sheet now offers the same quick-pick names (Brent, 12 Dec). A picked name counts as a use; a name typed there is not added to the defect list.
 - **Old data still opens** (rule 12): tests, photos and guides from v0.2.0 and v0.3.0. A damaged or missing defect list falls back to the starter list.
-- 134 automated checks pass (38 new, including one that loads v0.3.0 data). Old expected values changed only for the version (0.3.0 to 0.4.0).
+- 149 automated checks pass (53 new, including one that loads v0.3.0 data). Old expected values changed only for the version (0.3.0 to 0.4.0).
 
 ## 0.3.0 (2026-12-12): samples and stages
 
