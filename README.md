@@ -5,13 +5,14 @@ walks you through each shot. Every photo is named and grouped by the test ID.
 
 `T-1042_03_Before-back.jpg` = test ID, shot number, shot name.
 
-**State:** proof v0.2.0 (3 Dec 2026). Built to answer two questions on a real phone:
+**State:** v0.3.0 (12 Dec 2026), samples and stages added to proof v0.2.0. Built to answer two questions on a real phone:
 is the photo quality good enough, and can photos be saved straight into a named folder?
 The full app is parked. See `docs/next-steps.md`.
 
 ## What it does
 
 - Photo guides: your own shot lists, one shot per line. One generic starter list is included.
+- Samples and stages: set how many samples a test has; split a guide into stages with lines like `# DRP After drops`, and mark optional shots with `*`. Files are named `TEST-01042-002_DRP_03_Front.jpg`, and each sample gets its own folder on export. One sample with no stages is named as before.
 - No guide: take a photo, then name it and add an optional note. For inspections that follow no set order. Files are numbered `X01`, `X02` in the order taken: `T-1042_X01_Corner-crush.jpg`.
 - Two camera modes: **Live view** (shot name stays on screen) and **Phone camera** (opens the normal camera app).
 - Automatic file names. An extra photo of the same shot gets `_2`, `_3`.

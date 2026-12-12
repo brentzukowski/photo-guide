@@ -69,9 +69,9 @@ try {
 
   // 1. one version number everywhere
   const swVersion = /const VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1];
-  check('version: page title shows 0.2.0', (await page.title()) === 'Photo Guide v0.2.0');
-  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.2.0' && swVersion === '0.2.0');
-  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.2.0');
+  check('version: page title shows 0.3.0', (await page.title()) === 'Photo Guide v0.3.0');
+  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.3.0' && swVersion === '0.3.0');
+  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.3.0');
 
   // 2. naming rules (expected names written by hand)
   const names = await page.evaluate(() => { const g = window.photoGuide; return [
@@ -176,9 +176,9 @@ try {
   let unzipOk = false; try { execFileSync('unzip', ['-tq', zipPath]); unzipOk = true; } catch (e) { unzipOk = false; }
   check('zip: passes the standard unzip integrity test', unzipOk);
   const csv = z.csv.replace(/^﻿/, '').trim().split('\r\n');
-  check('photo log: header row as designed', csv[0] === '"test_id","guide","shot_no","shot_name","extra_no","file_name","taken_local_time","camera","width_px","height_px","bytes","note","tool"');
-  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.2.0, created by Brent"')));
-  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","Pallet load, before and after (starter)","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.2.0, created by Brent"'), csv[5]);
+  check('photo log: header row as designed', csv[0] === '"test_id","sample_id","guide","stage_code","stage_name","shot_no","shot_name","extra_no","file_name","taken_local_time","camera","width_px","height_px","bytes","note","tool"');
+  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.3.0, created by Brent"')));
+  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.3.0, created by Brent"'), csv[5]);
 
   // 10. save to a folder. The picker itself cannot be driven by a script, so it is pointed at a
   //     private browser folder; everything after the picker is the real code.
@@ -297,11 +297,184 @@ try {
   check('named photos: naming and renaming never touch the photo itself', z2.hashes['N-9/N-9_X01_Corner-crush-left.jpg'] === sampleHash && z2.hashes['N-9/N-9_X02_Label-scuff.jpg'] === sampleHash);
   const csv2 = z2.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('named photos: the log carries the X number, the name and the note', csv2.length === 3 &&
-    csv2[1].startsWith('"N-9","Named photos (no guide)","X01","Corner crush, left","1","N-9_X01_Corner-crush-left.jpg",') &&
-    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.2.0, created by Brent"') &&
-    csv2[2].startsWith('"N-9","Named photos (no guide)","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.2.0, created by Brent"'), csv2[1]);
+    csv2[1].startsWith('"N-9","","Named photos (no guide)","","","X01","Corner crush, left","1","N-9_X01_Corner-crush-left.jpg",') &&
+    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.3.0, created by Brent"') &&
+    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.3.0, created by Brent"'), csv2[1]);
   await page.click('#finishTest');
   await page.waitForSelector('#v-home:not([hidden])');
+
+  // ======== v0.3.0: samples and stages. Fresh browser storage, so the checks above are not disturbed.
+  const ctx2 = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, acceptDownloads: true, permissions: ['camera'] });
+  const p2 = await ctx2.newPage();
+  p2.on('pageerror', e => problems.push('pageerror (2): ' + e.message));
+  p2.on('console', m => { if (m.type() === 'error') problems.push('console (2): ' + m.text()); });
+  const t2 = sel => p2.locator(sel).innerText();
+  const names2 = () => p2.locator('#photoList .fname').allInnerTexts();
+  const waitFile = name => p2.waitForFunction(n => document.getElementById('fileName').textContent === n, name);
+  const zipOf = async () => {
+    const [d] = await Promise.all([p2.waitForEvent('download'), p2.click('#saveZip')]);
+    const zp = path.join(OUT, 'v3-' + d.suggestedFilename()); await d.saveAs(zp);
+    return JSON.parse(execFileSync('python3', ['-I', path.join(ROOT, 'tests', 'verify_zip.py'), zp], { encoding: 'utf8' }));
+  };
+  await p2.goto(BASE);
+  await p2.waitForSelector('#v-home:not([hidden])');
+
+  // 15. stage codes and names (expected values worked out by hand from the rules in D19, D20, D22)
+  const codes = await p2.evaluate(() => ['Before', 'After drops', 'After vibration', 'Drop 12', 'Conditioning', 'Pré-test', '!!!', 'After drop 1 to 3 at 23 C', 'x'].map(window.photoGuide.autoCode));
+  check('stage codes: made from the name when a # line has none', same(codes, ['BEF', 'AD', 'AV', 'D12', 'CON', 'PT', 'STG', 'AD1T3', 'X']), JSON.stringify(codes));
+  const parsed = await p2.evaluate(() => {
+    const P = (t, f) => window.photoGuide.parseGuide(t.split('\n'), f === undefined ? 2 : f);
+    const brief = pg => ({ staged: pg.staged, shots: pg.shots, optional: pg.optional, errors: pg.errors,
+      stages: pg.stages.map(st => [st.code, st.name, st.auto, st.shots.map(x => (x.optional ? '*' : '') + x.name).join('|')]) });
+    return {
+      plan: brief(P('# PRE Before\nFront\nBack\nTop\n# DRP After drops\nFront\nBack\nTop\n* Bottom')),
+      noCodes: brief(P('# Before\nFront\n# After drops\nFront\n# After drops\nTop')),
+      clash: brief(P('# After drops\nA\n# AD Assembly\nB')),
+      codeOnly: brief(P('#PRE\nFront\n# UV exposure\nFront')),
+      above: P('Front\n# PRE Before\nBack').errors,
+      empty: P('# PRE Before\n# DRP After drops\nFront').errors,
+      twice: P('# AD One\nA\n# AD Two\nB').errors,
+      big: P(Array.from({ length: 100 }, (_, i) => 'Shot ' + i).join('\n')).errors,
+      old: brief(P('# Label\nFront\n* Top', null))
+    };
+  });
+  check('guide lines: the plan example reads as 2 stages, 7 shots, 1 optional', same(parsed.plan, { staged: true, shots: 7, optional: 1, errors: [],
+    stages: [['PRE', 'Before', false, 'Front|Back|Top'], ['DRP', 'After drops', false, 'Front|Back|Top|*Bottom']] }), JSON.stringify(parsed.plan));
+  check('guide lines: stages with no code get BEF, AD, then AD2 for a repeat', same(parsed.noCodes.stages.map(s => s[0] + ' ' + s[2]), ['BEF true', 'AD true', 'AD2 true']), JSON.stringify(parsed.noCodes.stages));
+  check('guide lines: a typed code wins over a made one (AD typed, After drops gets AD2)', same(parsed.clash.stages.map(s => s[0] + ' ' + s[1]), ['AD2 After drops', 'AD Assembly']));
+  check('guide lines: a code on its own is also the name; a short capital word is read as a code', same(parsed.codeOnly.stages.map(s => s[0] + '|' + s[1]), ['PRE|PRE', 'UV|exposure']));
+  check('guide lines: shots above the first stage are refused', same(parsed.above, ['1 shot is above the first # stage line. Move it under a stage.']), JSON.stringify(parsed.above));
+  check('guide lines: a stage with no shots is refused', same(parsed.empty, ['Stage PRE Before has no shots. Add at least one under it.']), JSON.stringify(parsed.empty));
+  check('guide lines: two stages with one code are refused', same(parsed.twice, ['Two stages use the code AD. Each stage needs its own code.']));
+  check('guide lines: still at most 99 shots without stages', same(parsed.big, ['A guide can hold up to 99 shots. This one has 100.']));
+  check('guide lines: a guide saved before v0.3.0 reads every line as a shot, as it did', same(parsed.old, { staged: false, shots: 3, optional: 0, errors: [], stages: [['', '', false, '# Label|Front|* Top']] }), JSON.stringify(parsed.old));
+  const nm = await p2.evaluate(() => { const g = window.photoGuide; return [
+    g.shotBase('TEST-01042', 2, 'DRP', 3, 'Front', 1), g.shotBase('TEST-01042', null, 'DRP', 3, 'Front', 1),
+    g.shotBase('TEST-01042', 12, '', 1, 'Top', 2), g.shotBase('TEST-01042', 100, 'PRE', 10, 'Label, close-up', 1),
+    g.shotBase('T-1042', null, '', 3, 'Front', 1), g.sampleId('TEST-01042', 7), g.sampleId('TEST-01042', null)
+  ]; });
+  check('names: sample suffix is 3 digits, stage code after it, one sample and no stage as today', same(nm, [
+    'TEST-01042-002_DRP_03_Front', 'TEST-01042_DRP_03_Front', 'TEST-01042-012_01_Top_2', 'TEST-01042-100_PRE_10_Label-close-up',
+    'T-1042_03_Front', 'TEST-01042-007', 'TEST-01042']), JSON.stringify(nm));
+
+  // 16. guide editor with stages and an optional shot
+  await p2.click('#editGuides'); await p2.waitForSelector('#v-guides:not([hidden])');
+  await p2.click('#gNew');
+  await p2.fill('#gName', 'Stage demo');
+  await p2.fill('#gSteps', 'Front\n# PRE Before\nBack');
+  check('editor: explains a shot above the first stage', (await t2('#gCount')).endsWith('1 shot is above the first # stage line. Move it under a stage.'), await t2('#gCount'));
+  await p2.click('#gSave');
+  check('editor: will not save a guide with a problem', (await t2('#gStatus')).startsWith('Not saved. 1 shot is above'));
+  await p2.fill('#gSteps', '# PRE Before\nFront\nBack\n# After drops\nFront\n* Bottom');
+  check('editor: shows stages, codes and the first file name before saving', (await t2('#gCount')) === '2 stages, 4 shots (1 optional). Stage codes: PRE Before; AD After drops (code made from the name). The first file would be named TESTID_PRE_01_Front.jpg.', await t2('#gCount'));
+  await p2.screenshot({ path: path.join(OUT, '12-guide-stages.png') });
+  await p2.click('#gSave');
+  await p2.waitForFunction(() => document.getElementById('gStatus').textContent.startsWith('Guide saved'));
+  await p2.click('#gBack'); await p2.waitForSelector('#v-home:not([hidden])');
+
+  // 17. two samples, two stages, phone camera
+  await p2.selectOption('#guideSel', { label: 'Stage demo (2 stages, 4 shots)' });
+  check('home: shows the stage codes of the chosen guide', (await t2('#guideNote')) === 'Stage codes used in the file names: PRE Before; AD After drops (code made from the name).');
+  await p2.fill('#testId', 'TEST-01042');
+  await p2.fill('#samples', '0');
+  check('samples: 0 is refused', (await t2('#idNote')) === 'Samples must be a whole number from 1 to 999.');
+  await p2.click('#startBtn');
+  check('samples: the test does not start with a wrong count', await p2.locator('#v-home').isVisible());
+  await p2.fill('#samples', '2');
+  check('home: first file name and sample folders shown before starting', (await t2('#idNote')) === 'Files are named TEST-01042-001_PRE_01_Front.jpg and grouped under TEST-01042, with a folder for each sample (TEST-01042-001 to TEST-01042-002).', await t2('#idNote'));
+  await p2.locator('input[name="mode"][value="app"]').check({ force: true });
+  await p2.click('#startBtn');
+  await waitFile('TEST-01042-001_PRE_01_Front.jpg');
+  check('shooting: tag shows sample ID, sample and stage', (await t2('#slateId')) === 'TEST-01042-001' && (await t2('#stageLine')) === 'Sample 1 of 2 · PRE Before' && (await t2('#stepCount')) === 'Shot 1 of 2');
+  check('shooting: the bar shows the 2 shots of this sample and stage', (await p2.locator('#bar i').count()) === 2);
+  await p2.screenshot({ path: path.join(OUT, '13-shoot-sample-stage.png') });
+  await p2.setInputFiles('#fileCam', samplePath); await waitFile('TEST-01042-001_PRE_02_Back.jpg');
+  await p2.setInputFiles('#fileCam', samplePath); await waitFile('TEST-01042-002_PRE_01_Front.jpg');
+  check('shooting: after sample 1 the same stage moves on to sample 2', (await t2('#slateId')) === 'TEST-01042-002' && (await t2('#stageLine')) === 'Sample 2 of 2 · PRE Before');
+  await p2.setInputFiles('#fileCam', samplePath); await waitFile('TEST-01042-002_PRE_02_Back.jpg');
+  await p2.click('#skipBtn'); await waitFile('TEST-01042-001_AD_01_Front.jpg');
+  check('shooting: then the next stage starts again at sample 1', (await t2('#stageLine')) === 'Sample 1 of 2 · AD After drops');
+  await p2.setInputFiles('#fileCam', samplePath); await waitFile('TEST-01042-001_AD_02_Bottom.jpg');
+  check('shooting: an optional shot says so', (await t2('#stepCount')) === 'Shot 2 of 2, optional' && (await t2('#stepName')) === 'Bottom');
+  await p2.reload(); await p2.waitForSelector('#v-shoot:not([hidden])'); await waitFile('TEST-01042-001_AD_02_Bottom.jpg');
+  check('reload: reopens at the same sample, stage and shot', (await t2('#stageLine')) === 'Sample 1 of 2 · AD After drops' && (await t2('#stepCount')) === 'Shot 2 of 2, optional');
+  await p2.click('#skipBtn'); await waitFile('TEST-01042-002_AD_01_Front.jpg');
+  await p2.setInputFiles('#fileCam', samplePath); await waitFile('TEST-01042-002_AD_02_Bottom.jpg');
+  check('shooting: the last shot offers Review instead of Skip', (await t2('#skipBtn')) === 'Review');
+  await p2.setInputFiles('#fileCam', samplePath);
+  await p2.waitForSelector('#v-review:not([hidden])');
+  await p2.waitForFunction(() => document.querySelectorAll('#photoList li').length === 6);
+  const v3files = ['TEST-01042-001_PRE_01_Front.jpg', 'TEST-01042-001_PRE_02_Back.jpg', 'TEST-01042-001_AD_01_Front.jpg',
+    'TEST-01042-002_PRE_01_Front.jpg', 'TEST-01042-002_AD_01_Front.jpg', 'TEST-01042-002_AD_02_Bottom.jpg'];
+  check('review: six photos, named and listed sample by sample', same(await names2(), v3files), JSON.stringify(await names2()));
+  check('review: missing list skips optional shots and names sample and stage', (await t2('#revMissing')) === '1 shot has no photo yet: Sample 2, PRE 2 Back.', await t2('#revMissing'));
+  check('review: each photo says its sample and stage', (await p2.locator('#photoList li').nth(5).innerText()).includes('Sample 2, AD After drops, 2. Bottom (optional)'));
+  check('review: says there is a folder per sample', (await t2('#folderNote')) === 'Save to a folder makes a folder named TEST-01042 inside the one you pick, with a folder for each sample in it.');
+  await p2.screenshot({ path: path.join(OUT, '14-review-samples.png') });
+
+  const z3 = await zipOf();
+  check('zip: one subfolder per sample, log at the top (Python zipfile)', z3.bad === null && same(z3.names,
+    v3files.map(n => 'TEST-01042/' + n.slice(0, 14) + '/' + n).concat('TEST-01042/TEST-01042_photo-log.csv')), JSON.stringify(z3.names));
+  check('zip: every photo inside is byte-for-byte the original', v3files.every(n => z3.hashes['TEST-01042/' + n.slice(0, 14) + '/' + n] === sampleHash));
+  const csv3 = z3.csv.replace(/^﻿/, '').trim().split('\r\n');
+  check('photo log: sample and stage columns filled in', csv3.length === 7 &&
+    csv3[1].startsWith('"TEST-01042","TEST-01042-001","Stage demo","PRE","Before","1","Front","1","TEST-01042-001_PRE_01_Front.jpg",') &&
+    csv3[6].startsWith('"TEST-01042","TEST-01042-002","Stage demo","AD","After drops","2","Bottom","1","TEST-01042-002_AD_02_Bottom.jpg",'), csv3[6]);
+
+  await p2.evaluate(() => { window.showDirectoryPicker = async () => navigator.storage.getDirectory(); });
+  await p2.click('#saveFolder');
+  await p2.waitForFunction(() => document.getElementById('revStatus').textContent.startsWith('Saved 6 photos and a photo log'));
+  const tree = await p2.evaluate(async () => {
+    const walk = async d => { const o = {}; for await (const [n, h] of d.entries()) o[n] = h.kind === 'directory' ? await walk(h) : (await h.getFile()).size; return o; };
+    return walk(await (await navigator.storage.getDirectory()).getDirectoryHandle('TEST-01042'));
+  });
+  const sz = fs.statSync(samplePath).size;
+  check('folder: TEST-01042 holds a folder per sample and the log', same(Object.keys(tree).sort(), ['TEST-01042-001', 'TEST-01042-002', 'TEST-01042_photo-log.csv']) &&
+    same(Object.keys(tree['TEST-01042-001']).sort(), v3files.slice(0, 3).sort()) && same(Object.keys(tree['TEST-01042-002']).sort(), v3files.slice(3).sort()) &&
+    v3files.every(n => tree[n.slice(0, 14)][n] === sz), JSON.stringify(tree));
+  await p2.click('#saveFolder');
+  await p2.waitForSelector('#dlg:not([hidden])');
+  check('folder: asks before replacing, counting files in the sample folders', (await t2('#dlgMsg')) === '7 files with the same name are already in the TEST-01042 folder. Replace them?');
+  await p2.click('#dlgCancel');
+  await p2.click('#finishTest'); await p2.waitForSelector('#v-home:not([hidden])');
+  await p2.selectOption('#guideSel', { label: 'No guide: name each photo' });
+  check('samples: not used for photos with no guide', await p2.locator('#samples').isDisabled());
+
+  // 18. data saved by v0.2.0 still opens: an old guide (one line starts with #, one with *), a test open at shot 2, one photo
+  const b64 = fs.readFileSync(samplePath).toString('base64');
+  await p2.evaluate(async b => {
+    const steps = ['# Label', 'Front', '* Top'];
+    localStorage.setItem('pg.guides.v1', JSON.stringify([{ id: 'g-old', name: 'Old guide', steps }]));
+    localStorage.setItem('pg.session.v1', JSON.stringify({ testId: 'OLD-1', guide: { id: 'g-old', name: 'Old guide', steps }, stepIndex: 1, startedAt: 1765500000000 }));
+    localStorage.setItem('pg.lastGuide.v1', JSON.stringify('g-old'));
+    const blob = new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))], { type: 'image/jpeg' });
+    const db = await new Promise((res, rej) => { const r = indexedDB.open('photo-guide'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    await new Promise((res, rej) => { const t = db.transaction('photos', 'readwrite'); t.objectStore('photos').add({ testId: 'OLD-1', guideName: 'Old guide', blob, thumb: null, takenAt: Date.now() - 60000, mode: 'camera-app', width: 1600, height: 1200, bytes: blob.size, stepNo: 1, stepName: '# Label', shot: 1, fileName: 'OLD-1_01_Label.jpg' }); t.oncomplete = res; t.onerror = () => rej(t.error); });
+    db.close();
+  }, b64);
+  await p2.goto(BASE); await p2.reload(); await p2.waitForSelector('#v-home:not([hidden])');
+  check('old data: the open test is offered at the same shot', (await t2('#resumeText')) === 'Test OLD-1 is open at shot 2 of 3.', await t2('#resumeText'));
+  check('old data: the old guide is listed with 3 shots', (await p2.locator('#guideSel option').first().innerText()) === 'Old guide (3 shots)');
+  await p2.click('#resumeBtn'); await waitFile('OLD-1_02_Front.jpg');
+  check('old data: shot 2 of 3, no sample or stage line, shot 1 shown as done', (await t2('#stepCount')) === 'Shot 2 of 3' && await p2.locator('#stageLine').isHidden() &&
+    (await p2.locator('#bar i').count()) === 3 && (await p2.locator('#bar i.done').count()) === 1);
+  await p2.setInputFiles('#fileCam', samplePath); await waitFile('OLD-1_03_Top.jpg');
+  check('old data: a line starting with * stays an ordinary shot in an old guide', (await t2('#stepName')) === '* Top' && (await t2('#stepCount')) === 'Shot 3 of 3');
+  await p2.setInputFiles('#fileCam', samplePath);
+  await p2.waitForSelector('#v-review:not([hidden])');
+  await p2.waitForFunction(() => document.querySelectorAll('#photoList li').length === 3);
+  check('old data: names follow the v0.2.0 pattern, nothing missing', same(await names2(), ['OLD-1_01_Label.jpg', 'OLD-1_02_Front.jpg', 'OLD-1_03_Top.jpg']) && await p2.locator('#revMissing').isHidden());
+  const z4 = await zipOf();
+  check('old data: zip has no sample folders and the old photo is untouched', z4.bad === null && same(z4.names, ['OLD-1/OLD-1_01_Label.jpg', 'OLD-1/OLD-1_02_Front.jpg', 'OLD-1/OLD-1_03_Top.jpg', 'OLD-1/OLD-1_photo-log.csv']) &&
+    z4.hashes['OLD-1/OLD-1_01_Label.jpg'] === sampleHash, JSON.stringify(z4.names));
+  const csv4 = z4.csv.replace(/^﻿/, '').trim().split('\r\n');
+  check('old data: its log row has empty sample and stage columns', csv4[1].startsWith('"OLD-1","","Old guide","","","1","# Label","1","OLD-1_01_Label.jpg",'), csv4[1]);
+  await p2.click('#finishTest'); await p2.waitForSelector('#v-home:not([hidden])');
+  await p2.click('#editGuides'); await p2.waitForSelector('#v-guides:not([hidden])');
+  check('old data: the editor warns before an old guide is read the new way', (await t2('#gOld')).startsWith('This guide was saved before stages existed') &&
+    (await t2('#gCount')) === '1 stage, 2 shots (1 optional). Stage codes: LAB Label (code made from the name). The first file would be named TESTID_LAB_01_Front.jpg.', await t2('#gCount'));
+  check('old data: opening the editor changes nothing stored', (await p2.evaluate(() => localStorage.getItem('pg.guides.v1'))) === JSON.stringify([{ id: 'g-old', name: 'Old guide', steps: ['# Label', 'Front', '* Top'] }]));
+  await ctx2.close();
 
   // 14. works with no signal after the first visit
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
@@ -309,7 +482,7 @@ try {
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   server.closeAllConnections(); server.close(); await new Promise(r => setTimeout(r, 200));
   let offlineOk = false;
-  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.2.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
+  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.3.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
   check('offline: the app and saved tests open with the web server switched off', offlineOk);
 
   check('no script errors during the whole run', problems.length === 0, problems.join(' || '));
