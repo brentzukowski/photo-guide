@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.10.0 (2026-12-12): share guides as a file
+
+Build item 6. No file name, number or stored data changed; guides from older versions are read as before.
+
+- **Share this guide** (guide editor) and **Share all guides** (Setup) make a plain text guides file: `guide_Drop-test.txt` for one guide, `guides_2026-12-12.txt` for all. On the phone it opens the share sheet (email, chat, Drive); where there is none, it is saved to Downloads. Only saved guides are shared: with unsaved changes the editor asks you to save first.
+- **The file is readable anywhere** (D35): a short heading, then `=== GUIDE: name` and the guide's lines exactly as typed in the editor. A guide saved before v0.3.0 is marked `=== GUIDE, OLD:` so its lines keep reading as plain shots (D24). Text, not JSON, because Android Chrome's share sheet accepts .txt files but not .json.
+- **Add guides from a file** (Setup) shows a new Add guides screen with every guide in the file, its stage codes, numbered shots and first file name, before anything is added. Then one button: Add 2 guides.
+  - A guide you already have, with the same shots, is not added again.
+  - A different guide with a name you already use is added as "Name (2)". Your guide is never changed or replaced.
+  - A guide with problems (no name, a stage with no shots) is shown with the reason and not added.
+  - A text file with no `=== GUIDE` line (a shot list typed in Notepad) is read as one guide named after the file.
+  - Files that are not text, empty, or over 256 KB are refused with a reason. File text is only ever shown as text (rule 5).
+- **Fixed:** START-HERE and next-steps still said v0.9.0 was waiting for OK; it was merged 12 Dec.
+- 253 automated checks pass (23 new, with hand-written expected file text, counts and messages). Changed old checks: the version (0.9.0 to 0.10.0) in the title, page, offline worker, home screen and photo log maker line. Every expected file name, count and log value is as it was.
+
 ## 0.9.0 (2026-12-12): progress grid, guide editor and Setup screen in the new look
 
 Redesign step 3 of 3 (Brent's pivot to look, flow and usability, 12 Dec). No file name, number or stored data changed.

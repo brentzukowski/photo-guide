@@ -101,9 +101,9 @@ try {
 
   // 1. one version number everywhere
   const swVersion = /const VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1];
-  check('version: page title shows 0.9.0', (await page.title()) === 'Photo Guide v0.9.0');
-  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.9.0' && swVersion === '0.9.0');
-  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.9.0');
+  check('version: page title shows 0.10.0', (await page.title()) === 'Photo Guide v0.10.0');
+  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.10.0' && swVersion === '0.10.0');
+  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.10.0');
 
   // 2. naming rules (expected names written by hand)
   const names = await page.evaluate(() => { const g = window.photoGuide; return [
@@ -231,8 +231,8 @@ try {
   check('zip: passes the standard unzip integrity test', unzipOk);
   const csv = z.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: header row as designed', csv[0] === '"test_id","sample_id","guide","stage_code","stage_name","shot_no","shot_name","extra_no","file_name","taken_local_time","camera","width_px","height_px","bytes","note","tool"');
-  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.9.0, created by Brent"')));
-  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.9.0, created by Brent"'), csv[5]);
+  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.10.0, created by Brent"')));
+  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.10.0, created by Brent"'), csv[5]);
 
   // 10. save to a folder. The picker itself cannot be driven by a script, so it is pointed at a
   //     private browser folder; everything after the picker is the real code.
@@ -362,8 +362,8 @@ try {
   const csv2 = z2.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('named photos: the log carries the X number, the name and the note', csv2.length === 3 &&
     csv2[1].startsWith('"N-9","","Named photos (no guide)","","","X01","Corner crush, left","1","N-9_X01_Corner-crush-left.jpg",') &&
-    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.9.0, created by Brent"') &&
-    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.9.0, created by Brent"'), csv2[1]);
+    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.10.0, created by Brent"') &&
+    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.10.0, created by Brent"'), csv2[1]);
   await finishAnyway(page);
   await page.waitForSelector('#v-home:not([hidden])');
 
@@ -710,7 +710,7 @@ try {
   check('zip: defect photos are byte-for-byte the originals', appDefects.every(n => z5.hashes['TEST-01042/' + n.slice(0, 14) + '/' + n] === sampleHash));
   const csv5 = z5.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: the defect row has D01, its name and its note', csv5[2].startsWith('"TEST-01042","TEST-01042-001","Defect demo","PRE","Before","D01","Crush","1","TEST-01042-001_PRE_D01_Crush.jpg",') &&
-    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.9.0, created by Brent"') && csv5.length === 8, csv5[2]);
+    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.10.0, created by Brent"') && csv5.length === 8, csv5[2]);
 
   await openPhoto(p3, 4); await p3.click('#psDelete');
   await p3.waitForSelector('#dlg:not([hidden])');
@@ -1053,13 +1053,117 @@ try {
     same(await p5.evaluate(() => JSON.parse(localStorage.getItem('pg.open.v1')).map(x => [x.testId, x.stepIndex, x.startedAt])), [['TEST-A', 1, 1765500000000]]));
   await ctx5.close();
 
+  // ======== v0.10.0: share guides as a file (item 6, D35). Fresh browser storage, clock fixed at 12 Dec 2026 09:30.
+  const ctx6 = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, acceptDownloads: true, permissions: ['camera'] });
+  const p6 = await ctx6.newPage();
+  p6.on('pageerror', e => problems.push('pageerror (6): ' + e.message));
+  p6.on('console', m => { if (m.type() === 'error') problems.push('console (6): ' + m.text()); });
+  const t6 = sel => p6.locator(sel).innerText();
+  await p6.clock.setFixedTime(new Date(2026, 11, 12, 9, 30, 0));
+  await p6.goto(BASE); await p6.waitForSelector('#v-home:not([hidden])');
+  const seeded = [
+    { id: 'g-drop', name: 'Drop test', steps: ['# PRE Before', 'Front', '* Top', '# DRP After drops', 'Front'], format: 2 },
+    { id: 'g-old', name: 'Old guide', steps: ['# Label', 'Front', '* Top'] }
+  ];
+  await p6.evaluate(g => localStorage.setItem('pg.guides.v1', JSON.stringify(g)), seeded);
+  await p6.reload(); await p6.waitForSelector('#v-home:not([hidden])');
+  await p6.click('#setupBtn'); await p6.waitForSelector('#v-setup:not([hidden])');
+  const fileOf = async (pg, click) => { const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click(click)]); const f = path.join(OUT, dl.suggestedFilename()); await dl.saveAs(f); return { name: dl.suggestedFilename(), text: fs.readFileSync(f, 'utf8') }; };
+  const all = await fileOf(p6, '#gShareAll');
+  // Written by hand: heading, then each guide's marker and its lines; the old guide (no format) is marked OLD.
+  const allText = 'Photo Guide guides file. Made with Photo Guide v0.10.0 on 2026-12-12 09:30. Created by Brent.\r\n' +
+    'To use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n' +
+    '=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n\r\n' +
+    '=== GUIDE, OLD: Old guide\r\n# Label\r\nFront\r\n* Top\r\n';
+  check('share: all guides go in one dated text file', all.name === 'guides_2026-12-12.txt' && all.text === allText, all.name + ' ' + JSON.stringify(all.text));
+  check('share: says where the file went (no share sheet on this test browser)', (await t6('#gsStatus')) === 'Saved guides_2026-12-12.txt to Downloads. Send it from there.', await t6('#gsStatus'));
+  await p6.screenshot({ path: path.join(OUT, '30-setup-share-guides.png'), fullPage: true });
+  await p6.locator('#guideList .gitem', { hasText: 'Drop test' }).click(); await p6.waitForSelector('#v-guides:not([hidden])');
+  const one = await fileOf(p6, '#gShare');
+  check('share: one guide from the editor, named after the guide', one.name === 'guide_Drop-test.txt' &&
+    one.text === 'Photo Guide guides file. Made with Photo Guide v0.10.0 on 2026-12-12 09:30. Created by Brent.\r\nTo use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n', JSON.stringify(one));
+  await p6.fill('#gSteps', '# PRE Before\nFront');
+  let dlNow = false; p6.once('download', () => { dlNow = true; });
+  await p6.click('#gShare'); await p6.waitForTimeout(300);
+  check('share: unsaved changes are not shared, it asks to save first', !dlNow && (await t6('#gStatus')) === 'Save your changes first, then share. Sharing sends the saved guide.');
+    await p6.fill('#gSteps', '# PRE Before\nFront\n* Top\n# DRP After drops\nFront');
+  await p6.click('#gBack'); await p6.waitForSelector('#v-setup:not([hidden])');
+  await p6.click('#gNew'); await p6.waitForSelector('#v-guides:not([hidden])');
+  check('share: a new, unsaved guide has no Share button', await p6.locator('#gShare').isHidden());
+  await p6.click('#gBack'); await p6.waitForSelector('#v-setup:not([hidden])');
+  check('share: sharing changes nothing stored', (await p6.evaluate(() => localStorage.getItem('pg.guides.v1'))) === JSON.stringify(seeded));
+  await ctx6.close();
+
+  // Another phone: starts with only the starter guide and adds the shared file.
+  const ctx7 = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, permissions: ['camera'] });
+  const p7 = await ctx7.newPage();
+  p7.on('pageerror', e => problems.push('pageerror (7): ' + e.message));
+  p7.on('console', m => { if (m.type() === 'error') problems.push('console (7): ' + m.text()); });
+  const t7 = sel => p7.locator(sel).innerText();
+  const stored7 = () => p7.evaluate(() => localStorage.getItem('pg.guides.v1'));
+  await p7.goto(BASE); await p7.waitForSelector('#v-home:not([hidden])');
+  await p7.click('#setupBtn'); await p7.waitForSelector('#v-setup:not([hidden])');
+  const addFile = async (name, text) => { await p7.setInputFiles('#gFile', { name, mimeType: 'text/plain', buffer: Buffer.from(text, 'utf8') }); };
+  await addFile('guides_2026-12-12.txt', allText); await p7.waitForSelector('#v-import:not([hidden])');
+  // Drop test: 2 stages, shots Front, Top (optional), Front = 3 shots, 1 optional. Old guide: every line a shot = 3 shots.
+  check('add: every guide in the file is shown before anything is added', same(await p7.locator('#iList h2').allInnerTexts(), ['Drop test', 'Old guide']) &&
+    same(await p7.locator('#iList .imeta').allInnerTexts(), ['2 stages, 3 shots (1 optional). Will be added.', '3 shots. Will be added.']) &&
+    (await t7('#iAdd')) === 'Add 2 guides' && (await t7('#iFrom')) === 'From guides_2026-12-12.txt: 2 guides. Check them below. Nothing is added until you tap the button at the bottom.',
+    JSON.stringify(await p7.locator('#iList .imeta').allInnerTexts()));
+  check('add: the preview shows stage codes and numbered shots', same(await p7.locator('#iList .icard').nth(0).locator('.pcode').allInnerTexts(), ['PRE', 'DRP']) &&
+    same(await p7.locator('#iList .icard').nth(1).locator('.pshots li').allInnerTexts(), ['01\n# Label', '02\nFront', '03\n* Top']));
+  check('add: an old guide keeps reading every line as a shot, and says so', (await p7.locator('#iList .icard').nth(1).locator('.inote').innerText()).startsWith('Saved before stages existed'));
+  check('add: nothing is stored while the file is shown', (await stored7()) === null);
+  await p7.screenshot({ path: path.join(OUT, '31-add-guides-from-file.png'), fullPage: true });
+  await p7.click('#iAdd'); await p7.waitForSelector('#v-setup:not([hidden])');
+  check('add: says what was added', (await t7('#gsStatus')) === 'Added 2 guides: Drop test, Old guide.', await t7('#gsStatus'));
+  const after7 = JSON.parse(await stored7());
+  check('add: guides arrive exactly as shared; the old one keeps its old reading (no format)', after7.length === 3 && after7[0].id === 'starter-pallet' &&
+    same(after7.slice(1).map(g => [g.name, g.steps, 'format' in g ? g.format : 'none']), [['Drop test', seeded[0].steps, 2], ['Old guide', seeded[1].steps, 'none']]) &&
+    new Set(after7.map(g => g.id)).size === 3, JSON.stringify(after7));
+  check('add: the new guides are listed in Setup and on New test', same(await p7.locator('#guideList .gmeta').allInnerTexts(), ['13 shots', '2 stages, 3 shots: PRE, DRP', '3 shots']), JSON.stringify(await p7.locator('#guideList .gmeta').allInnerTexts()));
+  // The same file again: both already there with the same shots.
+  await addFile('guides_2026-12-12.txt', allText); await p7.waitForSelector('#v-import:not([hidden])');
+  check('add: the same guides twice are not added again', same(await p7.locator('#iList .inote').allInnerTexts(), ['Not added: you already have this guide, with the same shots.', 'Not added: you already have this guide, with the same shots.']) &&
+    (await t7('#iAdd')) === 'Nothing to add' && await p7.locator('#iAdd').isDisabled(), JSON.stringify(await p7.locator('#iList .inote').allInnerTexts()));
+  await p7.click('#iBack'); await p7.waitForSelector('#v-setup:not([hidden])');
+  check('add: Back adds nothing and says so', (await t7('#gsStatus')) === 'Nothing was added.' && (await stored7()) === JSON.stringify(after7));
+  // A hand-made file: a name clash, a name with HTML, a stage with no shots, and a guide with no name.
+  await addFile('mixed.txt', 'notes at the top are ignored\n=== GUIDE: Drop test\nFront\nBack\n=== guide: <img src=x onerror="window.__xss2=1">\nShot A\n=== GUIDE: Broken\n# PRE Before\n=== GUIDE:\nFront\n');
+  await p7.waitForSelector('#v-import:not([hidden])');
+  check('add: a clash keeps yours and adds theirs as "(2)"; broken ones are not added', same(await p7.locator('#iList h2').allInnerTexts(), ['Drop test (2)', '<img src=x onerror="window.__xss2=1">', 'Broken', '(no name)']) &&
+    same(await p7.locator('#iList .inote').allInnerTexts(), [
+      'You already have a guide called "Drop test" with different shots. Yours is not changed; this one is added as "Drop test (2)".',
+      // Broken has a stage with no shots and no shots at all: the editor gives both messages for the same lines.
+      'Not added: Stage PRE Before has no shots. Add at least one under it. Add at least one shot.',
+      'Not added: this guide has no name after "=== GUIDE:".']) && (await t7('#iAdd')) === 'Add 2 guides',
+    JSON.stringify(await p7.locator('#iList .inote').allInnerTexts()));
+  check('add: file text is shown as text, never run as HTML', (await p7.locator('#iList img').count()) === 0 && (await p7.evaluate(() => window.__xss2)) === undefined);
+  await p7.click('#iAdd'); await p7.waitForSelector('#v-setup:not([hidden])');
+  const after7b = JSON.parse(await stored7());
+  check('add: your own guide is unchanged after a clash', same(after7b.slice(0, 3), after7) && same(after7b.slice(3).map(g => [g.name, g.steps, g.format]), [['Drop test (2)', ['Front', 'Back'], 2], ['<img src=x onerror="window.__xss2=1">', ['Shot A'], 2]]), JSON.stringify(after7b.slice(3)));
+  // A text file typed in Notepad, with no marker: one guide named after the file. Back adds nothing.
+  await addFile('Box check.txt', '﻿Front\r\n\r\n* Back\r\n'); await p7.waitForSelector('#v-import:not([hidden])');
+  check('add: a plain list of shots is one guide named after the file, and says so', same(await p7.locator('#iList h2').allInnerTexts(), ['Box check']) &&
+    (await t7('#iList .imeta')) === '2 shots (1 optional). Will be added.' && (await t7('#iList .inote')).startsWith('The file has no guide name in it'));
+  await p7.click('#iBack'); await p7.waitForSelector('#v-setup:not([hidden])');
+  check('add: nothing stored after Back', (await stored7()) === JSON.stringify(after7b));
+  await addFile('photo.txt', 'abc\u0000def'); await p7.waitForFunction(() => document.getElementById('gsStatus').textContent.startsWith('Not read'));
+  check('add: a file that is not text is refused with a reason', (await t7('#gsStatus')) === 'Not read: photo.txt is not a text file.' && await p7.locator('#v-setup').isVisible());
+  await addFile('empty.txt', '\n  \n'); await p7.waitForFunction(() => document.getElementById('gsStatus').textContent.includes('empty.txt'));
+  check('add: an empty file is refused with a reason', (await t7('#gsStatus')) === 'Not read: empty.txt has no guides or shots in it.');
+  await p7.setInputFiles('#gFile', { name: 'big.txt', mimeType: 'text/plain', buffer: Buffer.alloc(256 * 1024 + 1, 65) });
+  await p7.waitForFunction(() => document.getElementById('gsStatus').textContent.includes('big.txt'));
+  check('add: a file over 256 KB is refused', (await t7('#gsStatus')) === 'Not read: big.txt is larger than a guides file can be (256 KB).' && (await stored7()) === JSON.stringify(after7b));
+  await ctx7.close();
+
   // 14. works with no signal after the first visit
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload(); await page.waitForSelector('#v-home:not([hidden])');
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   server.closeAllConnections(); server.close(); await new Promise(r => setTimeout(r, 200));
   let offlineOk = false;
-  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.9.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
+  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.10.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
   check('offline: the app and saved tests open with the web server switched off', offlineOk);
 
   check('no script errors during the whole run', problems.length === 0, problems.join(' || '));

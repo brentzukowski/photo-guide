@@ -1,9 +1,9 @@
 # Start here
 
-**Current state (12 Dec 2026):** v0.9.0 (redesign step 3: progress grid, guide editor with live preview, Setup
-screen) is in a pull request waiting for Brent's OK. v0.7.0 and v0.8.0 (steps 1 and 2) were merged 12 Dec and are
-live. With R3 the redesign (Brent's 12 Dec pivot) is built. Next: build item 6, share guides as a file. The
-full-app plan is in `full-app-plan.md`.
+**Current state (12 Dec 2026):** v0.10.0 (item 6: share guides as a plain text file, and add guides from a
+file after seeing them) is in a pull request waiting for Brent's OK. The redesign (v0.7.0 to v0.9.0) was merged
+12 Dec and is live. Next: item 7, tidy, once Brent has notes from real use. The full-app plan is in
+`full-app-plan.md`.
 
 ## What this is
 
