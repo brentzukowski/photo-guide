@@ -1,0 +1,13 @@
+# Later (ideas, not scheduled)
+
+| Idea | Where it came from |
+|------|--------------------|
+| Scan the test ID from a barcode or QR label | Brent, 3 Dec |
+| Example photo per shot (taken by Brent) to show what "good" looks like | Setup chat, 11 Dec |
+| Ghost overlay: faded "before" photo over the live camera to line up the "after" shot | Setup chat, 11 Dec |
+| File name builder: choose which parts appear and in what order | Setup chat, 11 Dec |
+| Repeat blocks in guides (one stage per drop, set the count at test start) | Setup chat, 11 Dec |
+| Report-ready PDF photo sheet per test, with captions and notes | 3 Dec |
+| Optional stamp of test ID and shot name on a copy of the photo (originals untouched) | 3 Dec |
+| Volume button as shutter (needs a native Android app) | Setup chat, 11 Dec |
+| Native Android app, only if the web app falls short on quality or saving | 3 Dec, cheap on Pixel 8 |

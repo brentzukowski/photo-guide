@@ -1,0 +1,83 @@
+# Full app plan
+
+## Goal
+
+Keep a LOT of test photos organized in real time, so nothing is renamed or sorted by hand after a test.
+User friendly, customizable per test, and never overwhelming on the shooting screen.
+
+## Brent's answers (11 Dec 2026)
+
+- Main priority: many photos, organized as they are taken. Super organized, user friendly, customizable,
+  because tests differ a lot in number and type of photos.
+- IT is not a concern: work photos are taken on his personal phone, with permission (work provides none).
+- Phone: Android, Pixel 8.
+- No typical photo count: most photos are of defects, and how many depends on the test, the damage and how
+  detailed the report must be.
+- He has used v0.2.0 on real tests: "pretty darn good". Wants it streamlined, with more functions, but not
+  overwhelming.
+
+## Design
+
+**Structure:** test → sample → stage → shot. A test can have several samples (units) and stages (for example
+Before, After conditioning, After drops, After vibration). A test with one sample and no stages works and is
+named exactly as today.
+
+**A guide is a short skeleton.** It lists the stages and the few shots always taken. Defect photos come on top,
+as many as needed, so the guide never has to predict the damage.
+
+**Guide editor stays plain text.** One shot per line as now. A line starting with `#` starts a stage: a short code, then the full name. An
+optional `*` marks a shot optional. Example:
+
+```
+# PRE Before
+Front
+Back
+Top
+# DRP After drops
+Front
+Back
+Top
+* Bottom
+```
+
+**Defect button.** On the shooting screen at any time. Shoot, then pick a name from an editable quick-pick list
+(crushed corner, puncture, tear, product shift...) or type one, plus an optional typed or spoken note. Filed under
+the current sample and stage, numbered D01, D02...
+
+**Names** (D19, Brent OKed 11 Dec: test ID kept in every name, short stage codes, aim under about 40 characters):
+
+| Case | Example |
+|------|---------|
+| One sample, no stages (today) | `T-1042_03_Front.jpg` (unchanged) |
+| Samples and stages | `TEST-01042-002_DRP_03_Front.jpg` |
+| Defect | `TEST-01042-002_DRP_D04_Crushed-corner.jpg` |
+| Free mode | `T-1042_X01_Corner-crush.jpg` (unchanged) |
+
+**Folders on export:** `TEST-01042/` with a subfolder per sample (`TEST-01042-002/`) when there is more than one, plus the photo log CSV.
+
+**Progress grid:** samples × stages, showing done and missing shots. Tap any cell to jump there. A warning
+before finishing with required shots missing (never a block).
+
+**Open tests list:** the home screen lists every unfinished test with its progress, since conditioning can keep a
+test open for days.
+
+**Shooting screen budget:** shutter, Defect, and a small menu (grid, skip, review). Nothing else without
+Brent's OK (rule 11).
+
+**Defect quick-pick starter list** (D21, editable in the app, in this order):
+Crushed corner, Crushed edge, Panel buckle, Bulge, Dent, Puncture, Tear, Scuff, Split seam, Flap open,
+Tape failure, Strap or wrap failure, Moisture damage, Label damage, Load shift, Product shift, Product damage,
+Leak. "Other" lets him type any name.
+
+## Build order
+
+See `next-steps.md`. Structure comes first because names, folders, defects and the grid all hang off it.
+
+## Open questions
+
+1. ~~D19 naming~~: decided 11 Dec, short codes with test ID kept. Still open: what if a stage line has no code
+   (suggest: first 3 letters, shown before the test starts)? Brent's test IDs look like `TEST-#####`.
+2. ~~Sample numbering~~: decided 11 Dec (D20), suffix on the test ID, 3 digits: `TEST-01042-002`.
+3. ~~Quick-pick starter list~~: decided 11 Dec (D21), see below.
+4. Repeat blocks (for example one stage per drop, 17 drops): needed in the first full version, or can stages be
+   typed out?
