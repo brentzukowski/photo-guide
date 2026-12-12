@@ -103,9 +103,9 @@ try {
 
   // 1. one version number everywhere
   const swVersion = /const VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1];
-  check('version: page title shows 0.12.0', (await page.title()) === 'Photo Guide v0.12.0');
-  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.12.0' && swVersion === '0.12.0');
-  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.12.0');
+  check('version: page title shows 0.13.0', (await page.title()) === 'Photo Guide v0.13.0');
+  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.13.0' && swVersion === '0.13.0');
+  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.13.0');
 
   // 2. naming rules (expected names written by hand)
   const names = await page.evaluate(() => { const g = window.photoGuide; return [
@@ -233,8 +233,8 @@ try {
   check('zip: passes the standard unzip integrity test', unzipOk);
   const csv = z.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: header row as designed', csv[0] === '"test_id","sample_id","guide","stage_code","stage_name","shot_no","shot_name","extra_no","file_name","taken_local_time","camera","width_px","height_px","bytes","note","tool"');
-  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.12.0, created by Brent"')));
-  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.12.0, created by Brent"'), csv[5]);
+  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.13.0, created by Brent"')));
+  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.13.0, created by Brent"'), csv[5]);
 
   // 10. save to a folder. The picker itself cannot be driven by a script, so it is pointed at a
   //     private browser folder; everything after the picker is the real code.
@@ -364,8 +364,8 @@ try {
   const csv2 = z2.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('named photos: the log carries the X number, the name and the note', csv2.length === 3 &&
     csv2[1].startsWith('"N-9","","Named photos (no guide)","","","X01","Corner crush, left","1","N-9_X01_Corner-crush-left.jpg",') &&
-    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.12.0, created by Brent"') &&
-    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.12.0, created by Brent"'), csv2[1]);
+    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.13.0, created by Brent"') &&
+    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.13.0, created by Brent"'), csv2[1]);
   await finishAnyway(page);
   await page.waitForSelector('#v-home:not([hidden])');
 
@@ -712,7 +712,7 @@ try {
   check('zip: defect photos are byte-for-byte the originals', appDefects.every(n => z5.hashes['TEST-01042/' + n.slice(0, 14) + '/' + n] === sampleHash));
   const csv5 = z5.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: the defect row has D01, its name and its note', csv5[2].startsWith('"TEST-01042","TEST-01042-001","Defect demo","PRE","Before","D01","Crush","1","TEST-01042-001_PRE_D01_Crush.jpg",') &&
-    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.12.0, created by Brent"') && csv5.length === 8, csv5[2]);
+    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.13.0, created by Brent"') && csv5.length === 8, csv5[2]);
 
   await openPhoto(p3, 4); await p3.click('#psDelete');
   await p3.waitForSelector('#dlg:not([hidden])');
@@ -1073,7 +1073,7 @@ try {
   const fileOf = async (pg, click) => { const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click(click)]); const f = path.join(OUT, dl.suggestedFilename()); await dl.saveAs(f); return { name: dl.suggestedFilename(), text: fs.readFileSync(f, 'utf8') }; };
   const all = await fileOf(p6, '#gShareAll');
   // Written by hand: heading, then each guide's marker and its lines; the old guide (no format) is marked OLD.
-  const allText = 'Photo Guide guides file. Made with Photo Guide v0.12.0 on 2026-12-12 09:30. Created by Brent.\r\n' +
+  const allText = 'Photo Guide guides file. Made with Photo Guide v0.13.0 on 2026-12-12 09:30. Created by Brent.\r\n' +
     'To use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n' +
     '=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n\r\n' +
     '=== GUIDE, OLD: Old guide\r\n# Label\r\nFront\r\n* Top\r\n';
@@ -1083,7 +1083,7 @@ try {
   await p6.locator('#guideList .gitem', { hasText: 'Drop test' }).click(); await p6.waitForSelector('#v-guides:not([hidden])');
   const one = await fileOf(p6, '#gShare');
   check('share: one guide from the editor, named after the guide', one.name === 'guide_Drop-test.txt' &&
-    one.text === 'Photo Guide guides file. Made with Photo Guide v0.12.0 on 2026-12-12 09:30. Created by Brent.\r\nTo use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n', JSON.stringify(one));
+    one.text === 'Photo Guide guides file. Made with Photo Guide v0.13.0 on 2026-12-12 09:30. Created by Brent.\r\nTo use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n', JSON.stringify(one));
   await p6.fill('#gSteps', '# PRE Before\nFront');
   let dlNow = false; p6.once('download', () => { dlNow = true; });
   await p6.click('#gShare'); await p6.waitForTimeout(300);
@@ -1253,7 +1253,7 @@ try {
   check('photo log: =SUM(A1) and +Guide F get an apostrophe; test ID, numbers and file name unchanged',
     z8.bad === null && same(z8.names, ['F-1/F-1_01_SUMA1.jpg', 'F-1/F-1_photo-log.csv']) &&
     csv8[1].startsWith('"F-1","","\'+Guide F","","","1","\'=SUM(A1)","1","F-1_01_SUMA1.jpg",') &&
-    csv8[1].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.12.0, created by Brent"'), csv8[1]);
+    csv8[1].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.13.0, created by Brent"'), csv8[1]);
 
   // A10. a photo renamed after a folder save: saving again says the old file was left in the folder
   await p8.evaluate(() => { window.showDirectoryPicker = async () => navigator.storage.getDirectory(); });
@@ -1487,6 +1487,150 @@ try {
   await p10.click('#setupBtn').catch(() => {});
   await ctx10.close();
 
+  // 32. ghost overlay (W2): on an "after" shot the matching "before" photo shows faintly over the live view.
+  // Guide: PRE Front, Back; DRP Front, * Top, back (small b on purpose); 2 samples. Shots in order (D23):
+  // 0 PRE-1 Front, 1 PRE-1 Back, 2 PRE-2 Front, 3 PRE-2 Back, 4 DRP-1 Front, 5 DRP-1 Top, 6 DRP-1 back, 7 DRP-2 Front, 8 DRP-2 Top, 9 DRP-2 back.
+  // The before photos are stored exactly as v0.12.0 stored them (rule 12), each a plain colour so it can be told apart:
+  // PRE-1 Front magenta (and an extra, _2, blue), PRE-1 Back cyan, PRE-2 Back yellow, plus a PRE-1 defect named Front (never a ghost).
+  // Sample 2 has no PRE Front. The synthetic camera picture is green with almost no red or blue (measured: means R 2.6, G 126, B 0).
+  const solid = async (r, g, b) => (await sharp({ create: { width: 640, height: 480, channels: 3, background: { r, g, b } } }).jpeg({ quality: 90 }).toBuffer());
+  const colours = { magenta: await solid(255, 0, 255), blue: await solid(0, 0, 255), cyan: await solid(0, 255, 255), yellow: await solid(255, 255, 0), red: await solid(255, 0, 0) };
+  const ctx11 = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, permissions: ['camera'] });
+  const p11 = await ctx11.newPage();
+  p11.on('pageerror', e => problems.push('pageerror (11): ' + e.message));
+  p11.on('console', m => { if (m.type() === 'error') problems.push('console (11): ' + m.text()); });
+  const t11 = sel => p11.locator(sel).innerText();
+  await p11.goto(BASE); await p11.waitForSelector('#v-home:not([hidden])');
+  const gSteps = ['# PRE Before', 'Front', 'Back', '# DRP After drops', 'Front', '* Top', 'back'];
+  const seed11 = [
+    ['magenta', 1, 1, 'Front', 1, 0, 'GH-1-001_PRE_01_Front.jpg'], ['blue', 1, 1, 'Front', 2, 0, 'GH-1-001_PRE_01_Front_2.jpg'],
+    ['cyan', 1, 2, 'Back', 1, 0, 'GH-1-001_PRE_02_Back.jpg'], ['red', 1, 501, 'Front', 1, 1, 'GH-1-001_PRE_D01_Front.jpg'],
+    ['yellow', 2, 2, 'Back', 1, 0, 'GH-1-002_PRE_02_Back.jpg']
+  ].map(([c, sample, stepNo, stepName, shot, defectNo, fileName]) => ({ b64: colours[c].toString('base64'), sample, stepNo, stepName, shot, defectNo, fileName }));
+  await p11.evaluate(async ({ steps, seed }) => {
+    const guide = { id: 'g-ghost', name: 'Ghost demo', steps, format: 2 };
+    localStorage.setItem('pg.guides.v1', JSON.stringify([guide]));
+    localStorage.setItem('pg.session.v1', JSON.stringify({ testId: 'GH-1', guide, samples: 2, stepIndex: 0, startedAt: 1765500000000 }));
+    const db = await new Promise((res, rej) => { const r = indexedDB.open('photo-guide'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    await new Promise((res, rej) => {
+      const t = db.transaction('photos', 'readwrite'), s = t.objectStore('photos');
+      seed.forEach((x, i) => {
+        const blob = new Blob([Uint8Array.from(atob(x.b64), c => c.charCodeAt(0))], { type: 'image/jpeg' });
+        const rec = { testId: 'GH-1', guideName: 'Ghost demo', stepNo: x.stepNo, stepName: x.stepName, shot: x.shot, fileName: x.fileName, blob, thumb: blob, takenAt: 1765500000000 + i * 1000,
+          mode: 'camera-app', width: 640, height: 480, bytes: blob.size, note: '', sampleNo: x.sample, sampleId: 'GH-1-00' + x.sample, stageNo: 1, stageCode: 'PRE', stageName: 'Before' };
+        if (x.defectNo) rec.defectNo = x.defectNo;
+        s.add(rec);
+      });
+      t.oncomplete = res; t.onerror = () => rej(t.error);
+    });
+    db.close();
+  }, { steps: gSteps, seed: seed11 });
+  await p11.reload(); await p11.waitForSelector('#v-home:not([hidden])');
+  const file11 = async n => { await p11.waitForFunction(t => document.getElementById('fileName').textContent === t, n); };
+  // What the ghost shows: the stored photo it names (by its record), and the colour of its middle as drawn on a canvas.
+  // (The page's own safety rules block fetch() of picture addresses, so the picture is read back by drawing it.)
+  const picOf = (id) => p11.evaluate(async id => {
+    const i = document.getElementById(id);
+    if (!i.getAttribute('src')) return null;
+    if (!i.complete || !i.naturalWidth) await new Promise(r => { i.onload = r; i.onerror = r; });
+    const c = document.createElement('canvas'); c.width = 8; c.height = 8;
+    const x = c.getContext('2d'); x.drawImage(i, 0, 0, 8, 8);
+    const d = x.getImageData(4, 4, 1, 1).data; return [d[0], d[1], d[2]];
+  }, id);
+  const ghost11 = async () => {
+    const g = await p11.evaluate(async () => {
+      const g = document.getElementById('ghost'), b = document.getElementById('ghostBtn');
+      let file = null;
+      if (g.dataset.id) {
+        const db = await new Promise((res, rej) => { const r = indexedDB.open('photo-guide'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+        const rec = await new Promise((res, rej) => { const q = db.transaction('photos').objectStore('photos').get(Number(g.dataset.id)); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+        db.close(); file = rec ? rec.fileName : null;
+      }
+      return { shown: !g.hidden && getComputedStyle(g).display !== 'none', btn: b.hidden ? null : b.textContent, pressed: b.getAttribute('aria-pressed'), file };
+    });
+    g.rgb = await picOf('ghost');
+    return g;
+  };
+  // Plain colours, JPEG-rounded: each channel within 40 of the colour drawn.
+  const RGB = { magenta: [255, 0, 255], cyan: [0, 255, 255], yellow: [255, 255, 0] };
+  const isColour = (rgb, c) => !!rgb && rgb.every((v, i) => Math.abs(v - RGB[c][i]) <= 40);
+  const shows = (g, c, file) => g.shown && g.file === file && isColour(g.rgb, c);
+  const skip11 = async (n, name) => { for (let i = 0; i < n; i++) await p11.click('#skipBtn'); await file11(name); };
+
+  await p11.click('#openList .keep'); await file11('GH-1-001_PRE_01_Front_3.jpg');
+  await p11.waitForFunction(() => { const v = document.getElementById('video'); return v.videoWidth > 0 && !document.getElementById('shutter').disabled; });
+  let g11 = await ghost11();
+  check('ghost: none on a first-stage shot', !g11.shown && g11.btn === null, JSON.stringify([g11.shown, g11.btn]));
+  await skip11(4, 'GH-1-001_DRP_01_Front.jpg');
+  g11 = await ghost11();
+  check('ghost: DRP Front of sample 1 shows its PRE Front photo (the first one, not the extra _2, not the defect named Front)', shows(g11, 'magenta', 'GH-1-001_PRE_01_Front.jpg') && g11.btn === 'Before (PRE): shown' && g11.pressed === 'true', JSON.stringify(g11));
+  const look11 = await p11.evaluate(() => { const g = document.getElementById('ghost'), v = document.getElementById('video'), cs = getComputedStyle(g);
+    const gr = g.getBoundingClientRect(), vr = v.getBoundingClientRect(); return { op: cs.opacity, fit: cs.objectFit, pe: cs.pointerEvents, g: [gr.left, gr.top, gr.width, gr.height], v: [vr.left, vr.top, vr.width, vr.height], vw: v.videoWidth, vh: v.videoHeight }; });
+  // Where the camera picture sits on screen, worked out here: the video box scaled to fit (contain), centred.
+  const k11 = Math.min(look11.v[2] / look11.vw, look11.v[3] / look11.vh), w11 = look11.vw * k11, h11 = look11.vh * k11;
+  const want11 = [look11.v[0] + (look11.v[2] - w11) / 2, look11.v[1] + (look11.v[3] - h11) / 2, w11, h11];
+  check('ghost: faint (40%), cropped to fill, taps go through to the camera', look11.op === '0.4' && look11.fit === 'cover' && look11.pe === 'none', JSON.stringify(look11));
+  check('ghost: covers exactly the camera picture on screen', look11.g.every((x, i) => Math.abs(x - want11[i]) < 1), JSON.stringify([look11.g, want11]));
+  // On screen the ghost tints the green camera picture: the middle of the camera area has clearly more red than the camera gives.
+  await p11.waitForFunction(() => { const g = document.getElementById('ghost'); return g.complete && g.naturalWidth > 0; });
+  const box11 = await p11.locator('#ghost').boundingBox();
+  const scr11 = await p11.screenshot({ clip: { x: box11.x + box11.width * 0.4, y: box11.y + box11.height * 0.4, width: box11.width * 0.2, height: box11.height * 0.2 } });
+  const sst11 = (await sharp(scr11).stats()).channels.map(c => c.mean);
+  check('ghost: visible on screen (red mean over 60 where the camera gives about 3)', sst11[0] > 60 && sst11[2] > 60, JSON.stringify(sst11.map(x => x.toFixed(1))));
+  await p11.screenshot({ path: path.join(OUT, '41-ghost-overlay.png') });
+  await p11.click('#shutter'); await file11('GH-1-001_DRP_02_Top.jpg');
+  const saved11 = await p11.evaluate(async () => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open('photo-guide'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const all = await new Promise((res, rej) => { const q = db.transaction('photos').objectStore('photos').getAll(); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+    db.close();
+    const p = all.find(x => x.stageCode === 'DRP');
+    return { names: all.filter(x => x.testId === 'GH-1').map(x => x.fileName), type: p ? p.blob.type : null, bytes: p ? Array.from(new Uint8Array(await p.blob.arrayBuffer())) : null };
+  });
+  const pst11 = saved11.bytes ? (await sharp(Buffer.from(saved11.bytes)).stats()).channels.map(c => c.mean) : [999, 999, 999];
+  check('ghost: the saved photo is the camera picture only (red and blue means under 20, as the camera gives)', pst11[0] < 20 && pst11[2] < 20 && pst11[1] > 60, JSON.stringify(pst11.map(x => x.toFixed(1))) + ' ' + JSON.stringify(saved11.names));
+  g11 = await ghost11();
+  check('ghost: none for DRP Top (no PRE Top photo)', !g11.shown && g11.btn === null);
+  await skip11(1, 'GH-1-001_DRP_03_back.jpg');
+  g11 = await ghost11();
+  check('ghost: DRP back matches PRE Back (capitals ignored)', shows(g11, 'cyan', 'GH-1-001_PRE_02_Back.jpg'), JSON.stringify(g11));
+
+  // Hide it: one tap, remembered after a reload; tap again to show. Only the new pg.ghost.v1 key is written.
+  await p11.click('#ghostBtn');
+  g11 = await ghost11();
+  check('ghost: tap hides it and the button says so', !g11.shown && g11.btn === 'Before (PRE): hidden' && g11.pressed === 'false' && (await p11.evaluate(() => localStorage.getItem('pg.ghost.v1'))) === '"off"', JSON.stringify(g11.btn));
+  await p11.click('#moreBtn'); await p11.click('#moreHome'); await p11.waitForSelector('#v-home:not([hidden])');
+  await p11.reload(); await p11.waitForSelector('#v-home:not([hidden])');
+  await p11.click('#openList .keep'); await file11('GH-1-001_DRP_03_back.jpg');
+  g11 = await ghost11();
+  check('ghost: still hidden after a reload', !g11.shown && g11.btn === 'Before (PRE): hidden');
+  await p11.click('#ghostBtn');
+  g11 = await ghost11();
+  check('ghost: tap again shows it and clears the setting', shows(g11, 'cyan', 'GH-1-001_PRE_02_Back.jpg') && (await p11.evaluate(() => localStorage.getItem('pg.ghost.v1'))) === null);
+
+  await skip11(1, 'GH-1-002_DRP_01_Front.jpg');
+  g11 = await ghost11();
+  check('ghost: sample 2 never borrows sample 1\'s photo (no PRE Front for sample 2, so none)', !g11.shown && g11.btn === null);
+  await skip11(2, 'GH-1-002_DRP_03_back.jpg');
+  g11 = await ghost11();
+  check('ghost: sample 2 DRP back shows sample 2\'s own PRE Back', shows(g11, 'yellow', 'GH-1-002_PRE_02_Back.jpg'), JSON.stringify(g11));
+
+  // Phone camera: no live view, so the before photo is shown in the panel instead, with a line saying so.
+  await setMode(p11, 'app');
+  const app11 = await p11.evaluate(async () => { const i = document.getElementById('appThumb'); return { shown: !i.hidden, text: document.getElementById('appText').textContent, btn: document.getElementById('ghostBtn').hidden, ghost: document.getElementById('ghost').hidden }; });
+  check('ghost: phone camera shows the before photo in the panel, no overlay', app11.shown && isColour(await picOf('appThumb'), 'yellow') && app11.btn && app11.ghost &&
+    app11.text === 'Tap the round button. Your camera app opens, and the photo comes back here already named. Above: the PRE photo of this shot, to match its angle.', app11.text);
+  await setMode(p11, 'live');
+
+  // Nothing stored changed: the five old photos keep their names, the one new photo is named as before (D19, D20); same database.
+  // The new photo's ending follows the picture the camera gave, as since v0.2.0 (the test browser's camera gives PNG stills).
+  const ext11 = { 'image/png': 'png', 'image/jpeg': 'jpg' }[saved11.type];
+  check('ghost: photo names unchanged, the new photo named as always', same(saved11.names, ['GH-1-001_PRE_01_Front.jpg', 'GH-1-001_PRE_01_Front_2.jpg', 'GH-1-001_PRE_02_Back.jpg', 'GH-1-001_PRE_D01_Front.jpg', 'GH-1-002_PRE_02_Back.jpg', 'GH-1-001_DRP_01_Front.' + ext11]), JSON.stringify(saved11.names));
+  const dbs11 = await p11.evaluate(async () => (await indexedDB.databases()).map(d => d.name + ' v' + d.version).sort());
+  check('ghost: same databases as v0.12.0 (photo-guide v1, backup folder v1)', same(dbs11, ['photo-guide v1', 'photo-guide-backup v1']), JSON.stringify(dbs11));
+  const keys11 = await p11.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('pg.')).sort());
+  check('ghost: no settings key added while it is shown (pg.ghost.v1 only exists while hidden)', !keys11.includes('pg.ghost.v1') && keys11.every(k => knownKeys.includes(k)), JSON.stringify(keys11));
+  await ctx11.close();
+
   // 14. works with no signal after the first visit
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload(); await page.waitForSelector('#v-home:not([hidden])');
@@ -1502,7 +1646,7 @@ try {
   slowMs = 0;
   server.closeAllConnections(); server.close(); await new Promise(r => setTimeout(r, 200));
   let offlineOk = false;
-  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.12.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
+  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.13.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
   check('offline: the app and saved tests open with the web server switched off', offlineOk);
 
   check('no script errors during the whole run', problems.length === 0, problems.join(' || '));

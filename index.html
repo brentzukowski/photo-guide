@@ -7,7 +7,7 @@
 <!-- The browser itself blocks any call to another site: this page may only load its own files, and show photos
      made on the phone (blob:). Inline script and style are this one file's own code (audit S4). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Photo Guide v0.12.0</title>
+<title>Photo Guide v0.13.0</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
@@ -185,6 +185,10 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 .stage video{width:100%;height:100%;object-fit:contain;background:#141917}
 .pane{padding:1.5rem;text-align:center;color:var(--on-mat-soft);max-width:26rem}
 .pane img{max-width:100%;max-height:38vh;border-radius:8px;display:block;margin:0 auto .8rem}
+/* Ghost overlay (W2): the "before" photo, faint, over the live view. On screen only; never in the saved photo. */
+.ghost{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.4;pointer-events:none}
+.ghostbtn{position:absolute;top:.5rem;right:.5rem;min-height:44px;padding:.3rem .8rem;border-radius:999px;border:1.5px solid var(--on-mat-soft);background:rgba(11,13,12,.7);color:var(--on-mat);font:600 .85rem var(--body);cursor:pointer}
+.ghostbtn[aria-pressed="true"]{border-color:var(--blade)}
 .cam-msg{position:absolute;inset:auto 1rem 1rem;background:rgba(11,13,12,.85);border:1.5px solid var(--blade);border-radius:10px;padding:.8rem 1rem;color:var(--on-mat)}
 .last{display:flex;align-items:center;gap:.6rem;margin:.45rem .5rem 0;padding:.35rem;background:rgba(238,245,241,.09);border-radius:12px}
 .last img{width:48px;height:48px;object-fit:cover;border-radius:8px;flex:none;background:#141917}
@@ -398,6 +402,8 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
   </div>
   <div class="stage">
     <video id="video" playsinline autoplay muted></video>
+    <img class="ghost" id="ghost" alt="" aria-hidden="true" hidden>
+    <button type="button" class="ghostbtn" id="ghostBtn" aria-pressed="true" hidden></button>
     <div class="pane" id="appPane" hidden>
       <img id="appThumb" alt="" hidden>
       <p id="appText"></p>
@@ -682,7 +688,7 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 (() => {
 'use strict';
 
-const VERSION = '0.12.0';
+const VERSION = '0.13.0';
 // Only used when a live-view video frame is saved because the browser gave no full photo.
 const JPEG_QUALITY = 0.92;
 const MAX_STEPS = 99;      // shots in a guide with no stages, or in one stage (2-digit shot number)
@@ -691,7 +697,8 @@ const MAX_SAMPLES = 999;   // sample number is 3 digits (D20)
 const GUIDE_FORMAT = 2;    // guides saved from v0.3.0 on: lines starting # are stages, * marks an optional shot
 // session: the test on the shooting screen (as before v0.6.0). open: the other open tests (v0.6.0 on).
 // guidesAside (v0.11.0 on): saved guides that could not be read, kept as they were (never deleted).
-const K = { guides: 'pg.guides.v1', session: 'pg.session.v1', open: 'pg.open.v1', mode: 'pg.mode.v1', lastGuide: 'pg.lastGuide.v1', defects: 'pg.defects.v1', guidesAside: 'pg.guides.aside.v1' };
+// ghost (v0.13.0 on): 'off' once the ghost overlay is hidden; with no value it is shown.
+const K = { guides: 'pg.guides.v1', session: 'pg.session.v1', open: 'pg.open.v1', mode: 'pg.mode.v1', lastGuide: 'pg.lastGuide.v1', defects: 'pg.defects.v1', guidesAside: 'pg.guides.aside.v1', ghost: 'pg.ghost.v1' };
 const MODE_LABEL = { 'live-still': 'live view, full photo', 'live-frame': 'live view, video frame', 'camera-app': 'phone camera' };
 // A generic starter list written for this tool. It is not taken from any test standard.
 const STARTER = [{
@@ -1600,16 +1607,77 @@ function renderShoot(keepCam) {
     if (!(keepCam && stream)) startCam();
   } else {
     stopCam(); camMsg('');
-    const last = done[done.length - 1];
+    // With no photo for this shot yet, the "before" photo (W2) is shown instead, to match its angle.
+    const ref = done.length || to ? null : ghostOf();
+    const last = done[done.length - 1] || ref;
     const img = $('appThumb');
     if (!(last && last.thumb)) showPic(img, null);
     else if (img.dataset.id !== String(last.id)) { showPic(img, last.thumb); img.dataset.id = String(last.id); } else img.hidden = false;
     if (!(last && last.thumb)) delete img.dataset.id;
     $('appText').textContent = free ? 'Tap the round button. Your camera app opens, then you name the photo here.'
       : done.length ? 'Tap the round button to add another photo for this shot.' : 'Tap the round button. Your camera app opens, and the photo comes back here already named.';
+    if (ref) $('appText').textContent += ' Above: the ' + ref.stageCode + ' photo of this shot, to match its angle.';
   }
+  renderGhost();
   setBusy(busy);
 }
+// ---------- ghost overlay (W2): on an "after" shot, the matching "before" photo shows faintly over the live view,
+// so the same angle can be lined up. It is a picture on the screen only. The shutter takes the camera's own image
+// (grabLive), so the saved photo never contains it, and no photo, name or number changes.
+// The before photo: same test and sample, same shot name (capitals ignored), from the earliest earlier stage that
+// has one; within that stage the same shot number first, then the first photo (not an extra).
+function ghostOf(sess = session, list = photos) {
+  if (!sess || sess.free || addTarget(sess, list)) return null;
+  const s = stepNow(sess);
+  if (!s || !s.stage.code || !(s.stageNo > 1)) return null;
+  const name = s.name.trim().toLowerCase();
+  const rank = p => [p.stageNo, p.stepNo === s.no ? 0 : 1, p.stepNo, p.shot || 1];
+  const before = (a, b) => { const x = rank(a), y = rank(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] < y[i]; return false; };
+  let best = null;
+  for (const p of list) {
+    if (p.freeNo || p.defectNo || !p.stageCode || !(p.stageNo < s.stageNo)) continue;
+    if ((p.sampleNo || null) !== s.sample || p.testId !== sess.testId) continue;
+    if (String(p.stepName || '').trim().toLowerCase() !== name || !p.blob) continue;
+    if (!best || before(p, best)) best = p;
+  }
+  return best;
+}
+const ghostShown = () => store.get(K.ghost, 'on') !== 'off';
+let ghostUrl = null, ghostId = null;
+function renderGhost() {
+  const img = $('ghost'), btn = $('ghostBtn');
+  const rec = mode === 'live' && session && !$('v-shoot').hidden ? ghostOf() : null;
+  if (!rec) {
+    img.hidden = true; btn.hidden = true;
+    if (ghostUrl) { img.removeAttribute('src'); URL.revokeObjectURL(ghostUrl); ghostUrl = null; ghostId = null; }
+    return;
+  }
+  if (ghostId !== rec.id) {
+    if (ghostUrl) URL.revokeObjectURL(ghostUrl);
+    ghostUrl = URL.createObjectURL(rec.blob); ghostId = rec.id;
+    img.src = ghostUrl; img.dataset.id = String(rec.id);
+  }
+  const on = ghostShown();
+  img.hidden = !on;
+  btn.hidden = false;
+  btn.setAttribute('aria-pressed', String(on));
+  btn.textContent = 'Before (' + rec.stageCode + '): ' + (on ? 'shown' : 'hidden');
+  btn.setAttribute('aria-label', (on ? 'Hide' : 'Show') + ' the faint ' + rec.stageCode + ' photo of this shot over the camera');
+  placeGhost();
+}
+// The ghost covers exactly the part of the screen where the camera picture is, cropped from its centre the same
+// way, so a 4:3 photo lines up with a 16:9 live view. Before the camera has a picture it fills the camera area.
+function placeGhost() {
+  const img = $('ghost'), v = $('video');
+  const W = v.clientWidth, H = v.clientHeight, vw = v.videoWidth, vh = v.videoHeight;
+  if (!vw || !vh || !W || !H) { img.style.cssText = ''; return; }
+  const k = Math.min(W / vw, H / vh), w = vw * k, h = vh * k;
+  img.style.cssText = 'inset:auto;left:' + ((W - w) / 2) + 'px;top:' + ((H - h) / 2) + 'px;width:' + w + 'px;height:' + h + 'px';
+}
+$('ghostBtn').addEventListener('click', () => { if (ghostShown()) store.set(K.ghost, 'off'); else store.del(K.ghost); renderGhost(); });
+$('video').addEventListener('loadedmetadata', placeGhost);
+$('video').addEventListener('resize', placeGhost);
+window.addEventListener('resize', placeGhost);
 $('shutter').addEventListener('click', async () => {
   if (busy || !session) return;
   const sess = session;

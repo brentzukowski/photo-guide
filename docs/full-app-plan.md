@@ -66,6 +66,11 @@ test open for days.
 **Shooting screen budget** (D31, v0.7.0): Defect, shutter, Skip in one row; Back a shot, Review, More below; the tag
 opens the grid. Nothing else without Brent's OK (rule 11).
 
+**Ghost overlay** (D41, v0.13.0): on a shot in stage 2 or later, the same sample's photo of the same shot from the
+earliest earlier stage shows at 40% over the live view, to line up the after photo with the before one. A small
+"Before (PRE): shown" button on the camera view hides it (to confirm with Brent, rule 11). On screen only; the saved
+photo is the camera's picture alone.
+
 **Defect quick-pick starter list** (D21, revised 11 Dec: broad categories, the photo shows the detail):
 Crush, Deformation (bulge, buckle, dent), Puncture, Tear, Scuff, Opening (seam, tape, flap), Shift (product or load),
 Product damage, then Other to type a name. Typed names are remembered and offered next time; the most used
