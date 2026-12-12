@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.0 (2026-12-12): progress grid, guide editor and Setup screen in the new look
+
+Redesign step 3 of 3 (Brent's pivot to look, flow and usability, 12 Dec). No file name, number or stored data changed.
+
+- **Setup is now its own screen** (it was a small sheet): Camera (Live view / Phone camera), **Photo guides** listed one per row with their stages and shot count ("2 stages, 4 shots: PRE, AD"), a **New guide** button, and **Defect names** (moved here from the guide screen). Tap a guide to edit it. Edit guides on the New test screen opens Setup, and Back returns to New test.
+- **Guide editor** in the same look: name and shot lines on a white tag, Save guide fixed at the bottom, Delete this guide as a small link (asks first, as before). The guide picker on the editor is gone; pick a guide from the Setup list.
+- **Live preview** under the editor: as you type, each stage shows its code chip, name, numbered shots, an "optional" mark and its first file name. Problems are outlined in red in place (a shot above the first stage, a stage with no shots, a repeated code). Typed text is shown as plain text only (rule 5).
+- **Leaving the editor with unsaved changes asks first** (D34). After saving, Back asks nothing.
+- **Progress grid** in the same look: back arrow and test ID header, a key (All done, Started, Not started, You are here), the chosen box's shots on a white tag with Missing in red and the current shot outlined, and **Next missing shot** fixed at the bottom.
+- **Fixed:** START-HERE and next-steps still said v0.8.0 was waiting for OK; it was merged 12 Dec.
+- 230 automated checks pass (12 new, with hand-worked preview text and stage codes). Changed old checks: the version (0.8.0 to 0.9.0); test steps open the Setup screen (not a sheet) to set the camera, reach the guide editor and defect names through Setup, and open an old guide from the Setup list; the Setup check now looks for the guide list and defect names instead of the old "Guides and defect names" button. Every expected file name, count, editor message and log value is as it was.
+
 ## 0.8.0 (2026-12-12): new home and review screens
 
 Redesign step 2 of 3 (Brent's pivot to look, flow and usability, 12 Dec). No file name, number or stored data changed.
