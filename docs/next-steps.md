@@ -1,42 +1,39 @@
 # Next steps
 
-**Current state (3 Dec 2026):** proof v0.2.0 is in the public repo `brentzukowski/photo-guide` and passes
-52 automated checks. Hosting is not switched on yet. The full app is parked on the Now Board
-(Work-adjacent). Project setup docs and a hand-test Sheet are not made yet; they belong to the setup
-chat if the project is swapped in.
+**Current state (11 Dec 2026):** web app v0.2.0 is live and Brent has used it on real tests. Project set up
+(rules, plan, decisions, hand-test Sheet). Next build: item 2.
+
+## Build order
+
+One item per chat. Sizes: S = small, M = medium, L = large.
+
+| # | Item | Size | Model + effort | Waits on Brent? |
+|---|------|------|----------------|-----------------|
+| 1 | Project setup: docs, plan, hand-test Sheet | S | Opus, medium | Done 11 Dec |
+| 2 | Test structure: samples and stages; guide editor `#` stage lines and `*` optional shots; new names and sample subfolders; old tests and guides still open | L | Opus, high | Yes: OK D16, D19 and plan questions 1 and 2 first |
+| 3 | Defect button with editable quick-pick names and optional note, filed under current sample and stage | M | Opus, medium | Yes: plan question 3 (starter names) |
+| 4 | Progress grid: samples × stages, jump to any shot, warning before finishing with required shots missing | M | Opus, medium | No |
+| 5 | Open tests list on the home screen with progress | S | Opus, medium | No |
+| 6 | Share guides as a file (export and import, shown before it is added) | S | Opus, medium | No |
+| 7 | Tidy: README for the new features, remove the IT section, shooting-screen polish from Brent's notes | S | Sonnet, medium | Yes: his notes from real use |
+| 8 | Next feature from `later.md`, chosen by Brent (repeat blocks, PDF photo sheet or label scan are the likely ones) | M | Opus, medium | Yes: his pick |
 
 ## Waiting on Brent
 
-1. **Switch hosting on.** Repo Settings, Pages, Source: Deploy from a branch, Branch: main and / (root), Save.
-   Claude could not do this: the setting is blocked from its side.
-2. **Hand tests on the phone** (below), once the page is live.
+1. OK or change the plan's design and open questions in `full-app-plan.md` (D16 to D19).
+2. Hand tests H1 to H5 in the hand-test Sheet, for anything he has not checked yet on real use.
+3. Note anything that annoyed him in real use; it feeds items 2 and 7.
 
-## Hand tests (only Brent can do these)
+## Hand tests
 
-| # | Steps | Expected |
-|---|-------|----------|
-| H1 | Take the same shot in Live view and in Phone camera, a few in a row. Open Review. Compare the pixel size listed and zoom into both. | You can say which mode is sharp and quick enough. Live view says "live view, full photo", not "video frame". |
-| H2 | Start a test with "No guide: name each photo". Take 3 photos, name two, add a note to one. | Naming with the phone keyboard is quick enough to use during an inspection. Names and note show in Review. |
-| H3 | Review, Save to a folder. Pick or make a folder such as Pictures/Photo Guide. | A folder named after the test ID appears there with the named photos and the log. |
-| H4 | Review, Download zip. Open it from Downloads. | One zip named after the test ID, photos inside with the right names. |
-| H5 | In Phone camera mode take 3 shots, lock the phone for a minute, reopen. Then try airplane mode and the home-screen icon. | The test reopens at the same shot with the earlier photos. The app opens with no signal. |
+Sheet: [Photo Guide hand test](https://claude.ai/artifact/PpzP5jtMAKraA6fSkdJfuM). Each build adds its rows there.
 
-## If the project is swapped in
+## Parked
 
-1. Setup chat (dev-project-setup): rules, decisions, hand-test Sheet. Size S. Sonnet, medium.
-2. Fix whatever the hand tests show. Size S to M. Opus, medium.
+- Native Android app: only if the web app falls short on photo quality or saving. Public default: web app.
 
-## Later (ideas, not scheduled)
+## Done (newest first)
 
-- Scan the test ID from a barcode or QR label.
-- Named photos in the middle of a guided test, without leaving the guide.
-- Notes on guided shots too.
-- Guide editor: reorder, copy, share guides as a file.
-- Report-ready photo sheet (PDF) per test, with the notes.
-- Optional stamp of test ID and shot name on a copy of the photo (originals stay untouched).
-- A native Android app, only if the web version cannot reach the photo quality or folder saving needed.
-
-## Done
-
+- 2026-12-11: project setup (docs, plan, hand-test Sheet).
 - 2026-12-03: v0.2.0, name-each-photo mode with optional note.
 - 2026-12-03: proof v0.1.0 built, tested and uploaded.

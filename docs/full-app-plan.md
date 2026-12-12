@@ -1,0 +1,78 @@
+# Full app plan
+
+## Goal
+
+Keep a LOT of test photos organized in real time, so nothing is renamed or sorted by hand after a test.
+User friendly, customizable per test, and never overwhelming on the shooting screen.
+
+## Brent's answers (11 Dec 2026)
+
+- Main priority: many photos, organized as they are taken. Super organized, user friendly, customizable,
+  because tests differ a lot in number and type of photos.
+- IT is not a concern: work photos are taken on his personal phone, with permission (work provides none).
+- Phone: Android, Pixel 8.
+- No typical photo count: most photos are of defects, and how many depends on the test, the damage and how
+  detailed the report must be.
+- He has used v0.2.0 on real tests: "pretty darn good". Wants it streamlined, with more functions, but not
+  overwhelming.
+
+## Design
+
+**Structure:** test → sample → stage → shot. A test can have several samples (units) and stages (for example
+Before, After conditioning, After drops, After vibration). A test with one sample and no stages works and is
+named exactly as today.
+
+**A guide is a short skeleton.** It lists the stages and the few shots always taken. Defect photos come on top,
+as many as needed, so the guide never has to predict the damage.
+
+**Guide editor stays plain text.** One shot per line as now. A line starting with `#` starts a stage. An
+optional `*` marks a shot optional. Example:
+
+```
+# Before
+Front
+Back
+Top
+# After drops
+Front
+Back
+Top
+* Bottom
+```
+
+**Defect button.** On the shooting screen at any time. Shoot, then pick a name from an editable quick-pick list
+(crushed corner, puncture, tear, product shift...) or type one, plus an optional typed or spoken note. Filed under
+the current sample and stage, numbered D01, D02...
+
+**Proposed names** (D19, Brent to OK):
+
+| Case | Example |
+|------|---------|
+| One sample, no stages (today) | `T-1042_03_Front.jpg` (unchanged) |
+| Samples and stages | `T-1042_S2_After-drops_03_Front.jpg` |
+| Defect | `T-1042_S2_After-drops_D04_Crushed-corner.jpg` |
+| Free mode | `T-1042_X01_Corner-crush.jpg` (unchanged) |
+
+**Folders on export:** `T-1042/` with a subfolder per sample when there is more than one, plus the photo log CSV.
+
+**Progress grid:** samples × stages, showing done and missing shots. Tap any cell to jump there. A warning
+before finishing with required shots missing (never a block).
+
+**Open tests list:** the home screen lists every unfinished test with its progress, since conditioning can keep a
+test open for days.
+
+**Shooting screen budget:** shutter, Defect, and a small menu (grid, skip, review). Nothing else without
+Brent's OK (rule 11).
+
+## Build order
+
+See `next-steps.md`. Structure comes first because names, folders, defects and the grid all hang off it.
+
+## Open questions
+
+1. D19 naming: OK as proposed? Should stage names be shortened in file names (for example `Drops` not
+   `After-drops`)?
+2. Should samples be numbered only (S1, S2) or allow a typed sample ID?
+3. Quick-pick defect names: starter list from Brent's own words, or the generic list above?
+4. Repeat blocks (for example one stage per drop, 17 drops): needed in the first full version, or can stages be
+   typed out?
