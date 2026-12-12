@@ -7,7 +7,7 @@
 <!-- The browser itself blocks any call to another site: this page may only load its own files, and show photos
      made on the phone (blob:). Inline script and style are this one file's own code (audit S4). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Photo Guide v0.14.0</title>
+<title>Photo Guide v0.14.1</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
@@ -141,7 +141,9 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 .thumb .ntag{position:absolute;right:6px;bottom:6px;background:rgba(11,13,12,.8);color:var(--on-mat);font-size:.72rem;font-weight:600;padding:.15rem .45rem;border-radius:999px}
 .thumb .cap{display:block;font-size:.84rem;font-weight:500;line-height:1.25;margin-top:.3rem;overflow-wrap:anywhere}
 .thumb .cno{font-family:var(--mono);color:var(--fg-soft)}
-#folderNote{margin:0 0 1rem}
+#folderNote,#revBk,#driveNote{margin:0 0 .7rem}
+#bkStatus:empty{display:none}
+#psMeta,#psSize{margin-top:.15rem}
 .menu{display:grid;gap:.5rem;margin-top:.9rem}
 .menu .btn{width:100%}
 .sheet .btn.danger{color:var(--alarm);border-color:rgba(185,58,31,.5)}
@@ -706,7 +708,7 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 (() => {
 'use strict';
 
-const VERSION = '0.14.0';
+const VERSION = '0.14.1';
 // Only used when a live-view video frame is saved because the browser gave no full photo.
 const JPEG_QUALITY = 0.92;
 const MAX_STEPS = 99;      // shots in a guide with no stages, or in one stage (2-digit shot number)
