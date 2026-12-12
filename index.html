@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17503f">
-<title>Photo Guide v0.9.0</title>
+<title>Photo Guide v0.10.0</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
@@ -296,6 +296,21 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 .perr{font-size:.85rem;font-weight:600;color:#ffd9cf;margin-top:.35rem}
 .dangerlink{align-self:flex-start;color:#ffd9cf;margin:.6rem 0 1rem -.5rem}
 .editor .dock .status{margin-top:0}
+/* share and add guides as a file (item 6) */
+.gfile{margin-top:.6rem}
+.gfile .btn{flex:1 1 12rem}
+.gedit{margin-top:1.2rem}
+.ilist{display:grid;gap:1rem;margin-bottom:1rem}
+.icard{background:rgba(0,0,0,.2);border-radius:14px;padding:.85rem .9rem}
+.icard.skip{opacity:.75}
+.icard h2{margin:0;font-size:1.25rem;overflow-wrap:anywhere}
+.icard .imeta{font-size:.86rem;color:var(--fg-soft);margin-top:.15rem;overflow-wrap:anywhere}
+.icard .inote{font-size:.9rem;font-weight:600;margin-top:.5rem;overflow-wrap:anywhere}
+.icard .inote.ok{color:var(--fg)}
+.icard .inote.bad{color:#ffd9cf}
+.icard .gpreview{margin-top:.7rem}
+.icard .pstage{background:rgba(0,0,0,.18)}
+#iAdd:disabled{opacity:.6}
 .dlg-box p{font-size:1.05rem;overflow-wrap:anywhere}
 </style>
 </head>
@@ -486,6 +501,13 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     New guide
   </button>
+  <div class="actions gfile">
+    <button type="button" class="btn" id="gImport">Add guides from a file</button>
+    <button type="button" class="btn" id="gShareAll">Share all guides</button>
+  </div>
+  <input type="file" id="gFile" accept=".txt,text/plain" hidden>
+  <p class="hint">A guides file is a plain text file. Share it by email, chat or Drive, and add it on another phone with Add guides from a file. You see every guide in it before anything is added.</p>
+  <p class="status" id="gsStatus" role="status"></p>
 
   <h2>Defect names</h2>
   <div class="tag">
@@ -520,10 +542,28 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
   <p class="hint ptop">How the guide reads as you type. Nothing is saved until you tap Save guide.</p>
   <div class="gpreview" id="gPreview" aria-live="polite"></div>
   <p class="hint" id="gCount"></p>
+  <div class="actions gedit">
+    <button type="button" class="btn" id="gShare">Share this guide</button>
+  </div>
   <button type="button" class="btn plain dangerlink" id="gDelete">Delete this guide</button>
   <div class="dock">
     <p class="status" id="gStatus" role="status"></p>
     <button type="button" class="btn primary newbtn" id="gSave">Save guide</button>
+  </div>
+</section>
+
+<section id="v-import" class="view editor importv" hidden>
+  <header class="mast sub">
+    <button type="button" class="iconbtn back" id="iBack" aria-label="Back to Setup">
+      <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <h1>Add guides</h1>
+  </header>
+  <p class="hint ptop" id="iFrom"></p>
+  <div id="iList" class="ilist"></div>
+  <div class="dock">
+    <p class="status" id="iStatus" role="status"></p>
+    <button type="button" class="btn primary newbtn" id="iAdd">Add guides</button>
   </div>
 </section>
 
@@ -613,7 +653,7 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 (() => {
 'use strict';
 
-const VERSION = '0.9.0';
+const VERSION = '0.10.0';
 // Only used when a live-view video frame is saved because the browser gave no full photo.
 const JPEG_QUALITY = 0.92;
 const MAX_STEPS = 99;      // shots in a guide with no stages, or in one stage (2-digit shot number)
@@ -979,7 +1019,7 @@ document.addEventListener('keydown', e => {
 });
 
 // ---------- routing: one screen at a time, phone back button works
-const VIEWS = { '': 'v-home', new: 'v-new', shoot: 'v-shoot', review: 'v-review', setup: 'v-setup', guides: 'v-guides', grid: 'v-grid' };
+const VIEWS = { '': 'v-home', new: 'v-new', shoot: 'v-shoot', review: 'v-review', setup: 'v-setup', guides: 'v-guides', grid: 'v-grid', import: 'v-import' };
 const SHEETS = ['revMore', 'photoSheet'];
 function go(name) {
   if (location.hash.replace(/^#/, '') === name) route(); else location.hash = name;
@@ -1000,6 +1040,7 @@ async function route() {
   else if (name === 'review') await renderReview();
   else if (name === 'setup') renderSetup();
   else if (name === 'guides') renderGuides();
+  else if (name === 'import') { if (pending) renderImport(); else { go('setup'); return; } }
   else if (name === 'grid') { photos = await DB.byTest(session.testId); gridSel = null; renderGrid(); }
 }
 window.addEventListener('hashchange', route);
@@ -1995,6 +2036,7 @@ $('deleteTest').addEventListener('click', async () => {
 // ---------- Setup (R3): camera, the list of guides, defect names
 function renderSetup() {
   setModeRadios('mode'); $('modeNote').textContent = modeNote();
+  $('gsStatus').textContent = setupMsg; setupMsg = '';
   const ul = $('guideList'); ul.textContent = '';
   for (const g of guides) {
     const pg = guideInfo(g);
@@ -2030,6 +2072,7 @@ function renderGuides(keepStatus) {
   $('gOld').hidden = !old;
   $('gOld').textContent = old ? 'This guide was saved before stages existed, so for now its lines starting with # or * are ordinary shots. If you save it, those lines become stage lines and optional marks, as counted below.' : '';
   $('gDelete').hidden = !g;
+  $('gShare').parentNode.hidden = !g;
   if (!keepStatus) $('gStatus').textContent = '';
   updateGCount();
 }
@@ -2048,10 +2091,10 @@ function updateGCount() {
 }
 // Live preview (R3): each stage with its code and numbered shots, as the shooting screen will show them.
 // Typed text is only ever set as text, never as HTML (rule 5).
-function renderPreview(pg) {
-  const box = $('gPreview'); box.textContent = '';
+// Also used to show each guide in a file before it is added (item 6), with that guide's own lines.
+function renderPreview(pg, lines, box) {
+  lines = lines || gLines(); box = box || $('gPreview'); box.textContent = '';
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
-  const lines = gLines();
   if (!lines.length) { box.appendChild(el('p', 'pempty', 'Type a shot on each line above and it shows here.')); return; }
   // Shots typed above the first stage line belong to no stage: shown first, marked as a problem.
   if (pg.staged) {
@@ -2139,12 +2182,158 @@ $('dReset').addEventListener('click', () => {
   $('dStatus').textContent = 'Starter list filled in. Tap Save names to use it.';
 });
 
+// ---------- share guides as a file (item 6, D35)
+// A guides file is plain text, so it can be read anywhere and shared from the phone like a note:
+//   lines before the first marker are a heading and are ignored when the file is read;
+//   "=== GUIDE: name" starts a guide, its lines follow exactly as typed in the editor;
+//   "=== GUIDE, OLD: name" is a guide saved before v0.3.0, where every line is a shot (D24, rule 5).
+// A text file with no marker is read as one guide, named after the file.
+const GUIDE_MARK = /^===\s*GUIDE(,\s*OLD)?:(.*)$/i;
+const MAX_FILE_BYTES = 256 * 1024;
+const MAX_FILE_GUIDES = 50;
+const MAX_GUIDE_NAME = 80;
+let setupMsg = '';
+let pending = null;   // a file being checked before its guides are added: { from, items }
+const dateStamp = ms => localStamp(ms).slice(0, 10);
+function guidesText(list, ms) {
+  const out = ['Photo Guide guides file. Made with Photo Guide v' + VERSION + ' on ' + localStamp(ms).slice(0, 16) + '. Created by Brent.',
+    'To use it: open Photo Guide, tap Setup, then Add guides from a file.', ''];
+  for (const g of list) {
+    out.push('=== GUIDE' + (g.format === GUIDE_FORMAT ? '' : ', OLD') + ': ' + g.name);
+    for (const l of g.steps) { const t = String(l).trim(); if (t) out.push(t); }
+    out.push('');
+  }
+  return out.join('\r\n');
+}
+const guideFileName = (list, ms) => list.length === 1 ? 'guide_' + (slug(list[0].name, 40) || 'guide') + '.txt' : 'guides_' + dateStamp(ms) + '.txt';
+// Reads a guides file into a list of { name, steps, format } and the problems with the file as a whole.
+function readGuidesText(text, fileName) {
+  const lines = String(text).replace(/^﻿/, '').split(/\r?\n/);
+  const found = [];
+  let cur = null;
+  for (const raw of lines) {
+    const m = GUIDE_MARK.exec(raw.trim());
+    if (m) { cur = { name: m[2].trim(), steps: [], format: m[1] ? undefined : GUIDE_FORMAT }; found.push(cur); continue; }
+    const t = raw.trim();
+    if (cur && t) cur.steps.push(t);
+  }
+  if (!found.length) {
+    const steps = lines.map(l => l.trim()).filter(Boolean);
+    if (steps.length) found.push({ name: stripExt(String(fileName || '')).trim() || 'Guide from a file', steps, format: GUIDE_FORMAT, fromName: true });
+  }
+  return found;
+}
+// Checks each guide in a file against the saved guides. Nothing is changed here.
+// state: add (added as it is), renamed (added under a new name, shown), same (already saved, skipped), bad (not added).
+function checkImport(found) {
+  const names = new Set(guides.map(g => g.name.toLowerCase()));
+  const sameAs = (a, b) => a.name.toLowerCase() === b.name.toLowerCase() && (a.format === GUIDE_FORMAT) === (b.format === GUIDE_FORMAT) &&
+    a.steps.map(x => String(x).trim()).filter(Boolean).join('\n') === b.steps.join('\n');
+  const items = [];
+  found.forEach((f, i) => {
+    const it = { name: f.name, steps: f.steps, format: f.format, notes: [], state: 'add' };
+    if (i >= MAX_FILE_GUIDES) { it.state = 'bad'; it.notes.push('Not added: a file can hold up to ' + MAX_FILE_GUIDES + ' guides.'); items.push(it); return; }
+    if (f.fromName) it.notes.push('The file has no guide name in it, so the guide is named after the file. You can rename it in the editor.');
+    if (!it.name) { it.state = 'bad'; it.notes.push('Not added: this guide has no name after "=== GUIDE:".'); }
+    else if (it.name.length > MAX_GUIDE_NAME) { it.name = it.name.slice(0, MAX_GUIDE_NAME).trim(); it.notes.push('The name was longer than ' + MAX_GUIDE_NAME + ' characters, so it is cut to: ' + it.name); }
+    it.pg = parseGuide(it.steps, it.format);
+    if (it.state === 'add' && it.pg.errors.length) { it.state = 'bad'; it.notes.push('Not added: ' + it.pg.errors.join(' ')); }
+    if (it.state === 'add') {
+      const have = guides.find(g => sameAs(g, it)) || items.find(x => x.state !== 'bad' && sameAs(x, it));
+      if (have) { it.state = 'same'; it.notes.push('Not added: you already have this guide, with the same shots.'); }
+      else if (names.has(it.name.toLowerCase())) {
+        const base = it.name.slice(0, MAX_GUIDE_NAME - 5).trim();
+        let n = 2; while (names.has((base + ' (' + n + ')').toLowerCase())) n++;
+        it.notes.push('You already have a guide called "' + it.name + '" with different shots. Yours is not changed; this one is added as "' + base + ' (' + n + ')".');
+        it.name = base + ' (' + n + ')'; it.state = 'renamed';
+      }
+    }
+    if ((it.state === 'add' || it.state === 'renamed') && it.format !== GUIDE_FORMAT && it.steps.some(l => /^[#*]/.test(l))) it.notes.push('Saved before stages existed, so its lines starting with # or * stay ordinary shots, as on the phone it came from. Saving it in the editor turns them into stages and optional marks.');
+    if (it.state === 'add' || it.state === 'renamed') names.add(it.name.toLowerCase());
+    items.push(it);
+  });
+  return items;
+}
+const addable = items => items.filter(x => x.state === 'add' || x.state === 'renamed');
+function renderImport() {
+  const { from, items } = pending;
+  const n = addable(items).length;
+  $('iFrom').textContent = 'From ' + from + ': ' + plural(items.length, 'guide', 'guides') + '. Check them below. Nothing is added until you tap the button at the bottom.';
+  const box = $('iList'); box.textContent = '';
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  for (const it of items) {
+    const ok = it.state === 'add' || it.state === 'renamed';
+    const card = box.appendChild(el('div', 'icard' + (ok ? '' : ' skip')));
+    card.appendChild(el('h2', '', it.name || '(no name)'));
+    card.appendChild(el('p', 'imeta', (it.pg.staged ? plural(it.pg.stages.length, 'stage', 'stages') + ', ' : '') + plural(it.pg.shots, 'shot', 'shots') +
+      (it.pg.optional ? ' (' + it.pg.optional + ' optional)' : '') + (ok ? '. Will be added.' : '.')));
+    for (const t of it.notes) card.appendChild(el('p', 'inote ' + (ok ? 'ok' : 'bad'), t));
+    renderPreview(it.pg, it.steps, card.appendChild(el('div', 'gpreview')));
+  }
+  $('iAdd').disabled = !n;
+  $('iAdd').textContent = n ? 'Add ' + plural(n, 'guide', 'guides') : 'Nothing to add';
+  $('iStatus').textContent = '';
+}
+// Share sheet where the phone offers one for text files (Android Chrome), otherwise a download.
+async function shareText(text, name, st) {
+  const blob = new Blob([text], { type: 'text/plain' });
+  let file = null;
+  try { file = new File([blob], name, { type: 'text/plain' }); } catch (e) { file = null; }
+  if (file && navigator.canShare && navigator.share) {
+    let can = false;
+    try { can = navigator.canShare({ files: [file] }); } catch (e) { can = false; }
+    if (can) {
+      try { await navigator.share({ files: [file], title: name }); st.textContent = 'Shared ' + name + '.'; return; }
+      catch (e) { if (e && e.name === 'AbortError') { st.textContent = 'Not shared.'; return; } }
+    }
+  }
+  download(blob, name);
+  st.textContent = 'Saved ' + name + ' to Downloads. Send it from there.';
+}
+$('gShareAll').addEventListener('click', () => {
+  const now = Date.now();
+  shareText(guidesText(guides, now), guideFileName(guides, now), $('gsStatus'));
+});
+$('gShare').addEventListener('click', () => {
+  const g = guides.find(x => x.id === gEditing); if (!g) return;
+  if (gDirty()) { $('gStatus').textContent = 'Save your changes first, then share. Sharing sends the saved guide.'; return; }
+  const now = Date.now();
+  shareText(guidesText([g], now), guideFileName([g], now), $('gStatus'));
+});
+$('gImport').addEventListener('click', () => { $('gFile').value = ''; $('gFile').click(); });
+$('gFile').addEventListener('change', async () => {
+  const f = $('gFile').files && $('gFile').files[0], st = $('gsStatus');
+  if (!f) return;
+  if (f.size > MAX_FILE_BYTES) { st.textContent = 'Not read: ' + f.name + ' is larger than a guides file can be (256 KB).'; return; }
+  let text = '';
+  try { text = await f.text(); } catch (e) { st.textContent = 'Not read: this phone could not open ' + f.name + '.'; return; }
+  if (/\u0000/.test(text)) { st.textContent = 'Not read: ' + f.name + ' is not a text file.'; return; }
+  const found = readGuidesText(text, f.name);
+  if (!found.length) { st.textContent = 'Not read: ' + f.name + ' has no guides or shots in it.'; return; }
+  pending = { from: f.name, items: checkImport(found) };
+  go('import');
+});
+$('iAdd').addEventListener('click', () => {
+  if (!pending) return;
+  const list = addable(pending.items), stamp = Date.now().toString(36);
+  list.forEach((it, i) => {
+    const g = { id: 'g' + stamp + (list.length > 1 ? '-' + (i + 1) : ''), name: it.name, steps: it.steps.slice() };
+    if (it.format === GUIDE_FORMAT) g.format = GUIDE_FORMAT;
+    guides.push(g);
+  });
+  const kept = store.set(K.guides, guides);
+  setupMsg = (kept ? 'Added ' : 'Added for now, but this browser would not keep them for next time: ') + plural(list.length, 'guide', 'guides') + ': ' + list.map(x => x.name).join(', ') + '.';
+  pending = null;
+  go('setup');
+});
+$('iBack').addEventListener('click', () => { pending = null; setupMsg = 'Nothing was added.'; go('setup'); });
+
 // ---------- start
 // gridSummary: per sample and stage, [sample, stage code, required done, required, all done, all, defect photos], then the missing count.
 // openSummary: the open tests list line for one test, from its saved session and photos.
 const openSummary = (sess, list) => { const i = openInfo(sess, list); return { text: i.text, pct: i.pct, when: i.when }; };
 const gridSummary = (sess, list) => { const pr = progressOf(planOf(sess), list); return { cells: [...pr.cells.values()].map(c => [c.sample, c.stage.code, c.reqDone, c.req, c.allDone, c.all, c.defects]), missing: pr.missing.length }; };
-window.photoGuide = { VERSION, cleanId, cleanStep, baseName, shotBase, sampleId, defectBase, orderPicks, cleanNames, autoCode, parseGuide, gridSummary, openSummary, crc32, buildZip };   // read-only handle for the automated tests
+window.photoGuide = { VERSION, cleanId, cleanStep, baseName, shotBase, sampleId, defectBase, orderPicks, cleanNames, autoCode, parseGuide, gridSummary, openSummary, crc32, buildZip, guidesText, readGuidesText };   // read-only handle for the automated tests
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
