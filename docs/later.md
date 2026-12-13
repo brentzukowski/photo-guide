@@ -23,4 +23,4 @@
 | Before/after images for a whole test in one tap, as a "before-after" folder in Save to a folder, Zip and Send to Drive | W3, 12 Dec |
 | Before/after image: test ID or sample in the caption, or a pair for a defect photo (pick its before photo by hand) | W3, 12 Dec |
 | Ghost a photo from another test (an earlier test of the same product) in "No guide" mode: "not yet, maybe later" | W4 planning, 12 Dec |
-| Markup extras: box, short text label, colour choice, pinch to zoom while drawing, markup on non-defect and "No guide" photos | Defect markup build, 13 Dec |
+| Markup extras: box, short text label, colour choice, pinch to zoom while drawing | Defect markup build, 13 Dec |
