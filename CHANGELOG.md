@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.16.0 (2026-12-13): mark up defect photos
+
+Draw on a defect photo so the defect stands out in a report (D45). No photo, file name, number or stored settings key changed, the photo log keeps its columns, and the photo database is unchanged (still version 1); everything saved by older versions opens as before.
+
+- **Mark up.** In Review, tap a defect photo, then **Mark up**. The photo fills the screen. Tools: **Arrow** (drag from where it starts to the defect; the head is where you lift your finger), **Circle** (drag across the defect for an oval round it), **Pen** (draw with one finger), and **Undo**. A tap is not a mark. **Save marked copy** saves it; **Cancel** asks first if there are unsaved marks.
+- **The photo never changes (D6).** The marks go on a new copy at the photo's full size (JPEG, quality 92%), named after the photo plus `_marked`: `TEST-01042-002_DRP_D04_Crush_marked.jpg`. It is kept in the app with the photo, with the marks, so **Edit markup** brings them back to undo or add to. **Remove marked copy** (after a question) takes it away. Renaming the defect renames its copy.
+- **Look.** One bold red (#FF1F1F) with a thin white edge, so marks show on brown, white and red packaging. Line width 0.8% of the photo's longer side (32 px on a 4032 x 3024 photo); white edge 40% of that on each side. Arrow head sides 5 line widths, 28 degrees each side.
+- **Where the copy goes.** Right after its photo in Zip, Save to a folder, the backup folder and Send to Drive. The photo log gives it its own row under the photo, same columns: its file name, time, size and bytes, and "marked copy of <photo>" in the camera column. Deleting the photo deletes its copy (the question says so). Review shows a red **Marked** tag on the thumbnail.
+- Defect photos only for now (including a defect's `_2`, `_3` photos).
+- Automated checks: 363 before, 401 now (38 new, with hand-worked pixel positions, line widths and file lists). Changed old checks: the version (0.15.0 to 0.16.0) only.
+
 ## 0.15.0 (2026-12-12): ghost overlay and before and after image with no guide
 
 Weekend feature W4 (D43, D44). No file name, X number, stored settings key or saved photo changed, and the photo database is unchanged (still version 1); everything saved by older versions opens as before.

@@ -7,7 +7,7 @@
 <!-- The browser itself blocks any call to another site: this page may only load its own files, and show photos
      made on the phone (blob:). Inline script and style are this one file's own code (audit S4). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Photo Guide v0.15.0</title>
+<title>Photo Guide v0.16.0</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
@@ -158,6 +158,25 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 .gtile .cno{display:block;font:600 .8rem var(--mono);margin-top:.25rem}
 .gtile .cap{display:block;font-size:.82rem;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .psnote{margin-top:.4rem;overflow-wrap:anywhere}
+.thumb .mtag{position:absolute;right:0;top:0;background:#ff1f1f;color:#fff;font-size:.72rem;font-weight:700;padding:.3rem .45rem;border-radius:0 0 0 8px}
+#psMarked{font-size:.9rem;overflow-wrap:anywhere}
+/* Markup screen (v0.16.0): the whole screen, dark, so the photo is as big as it can be. */
+.mark{position:fixed;inset:0;z-index:12;background:#0b0d0c;color:var(--on-mat);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.mark-head{padding:.6rem .9rem .3rem}
+.mark-head .sheet-title{font:700 1.35rem/1.1 var(--display);font-stretch:condensed;margin:0}
+.mark-head .fname{margin:.15rem 0 0;font-size:.82rem;color:var(--on-mat-soft);overflow-wrap:anywhere}
+.mark-area{flex:1 1 auto;min-height:0;position:relative}
+#markCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.mark-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem;padding:.55rem .9rem 0}
+.mark-tools .btn{min-height:52px;color:var(--on-mat);border-color:rgba(238,245,241,.3);padding:.4rem .3rem;font-size:.98rem}
+.mark-tools .btn[aria-pressed="true"]{background:#ff1f1f;border-color:#ff1f1f;color:#fff}
+.mark-tools .btn:disabled{opacity:.4}
+.mark .hint{color:var(--on-mat-soft);margin:.45rem .9rem 0;font-size:.85rem;min-height:1.2em}
+.mark .actions{padding:0 .9rem .8rem;margin-top:.5rem}
+.mark .actions .btn{color:var(--on-mat);border-color:rgba(238,245,241,.35)}
+.mark .actions .btn.primary{color:var(--ink)}
+.mark .actions .btn.danger{color:#ffb4a3;border-color:rgba(255,180,163,.45)}
+.mark .actions .btn:disabled{opacity:.45}
 .notice{border:1.5px solid var(--blade);border-radius:10px;padding:.9rem 1rem;margin-bottom:1.25rem}
 .notice .actions{margin-top:.75rem}
 .notice.bk{display:flex;align-items:center;gap:.8rem;padding:.6rem .6rem .6rem 1rem}
@@ -676,7 +695,9 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
     <p class="hint" id="psMeta"></p>
     <p class="hint" id="psSize"></p>
     <p class="psnote" id="psNote" hidden></p>
+    <p class="psnote" id="psMarked" hidden></p>
     <div class="actions">
+      <button type="button" class="btn" id="psMark" hidden>Mark up</button>
       <button type="button" class="btn" id="psPair" hidden>Before and after image</button>
       <button type="button" class="btn" id="psName" hidden>Name and note</button>
       <button type="button" class="btn danger" id="psDelete">Delete</button>
@@ -698,6 +719,26 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
       <button type="button" class="btn" id="pairSave" disabled>Save to Downloads</button>
       <button type="button" class="btn primary" id="pairClose">Close</button>
     </div>
+  </div>
+</div>
+
+<div class="mark" id="markSheet" role="dialog" aria-modal="true" aria-labelledby="markTitle" hidden>
+  <div class="mark-head">
+    <p class="sheet-title" id="markTitle">Mark up</p>
+    <p class="fname" id="markFile"></p>
+  </div>
+  <div class="mark-area" id="markArea"><canvas id="markCanvas" aria-label="The photo. Draw on it with one finger."></canvas></div>
+  <div class="mark-tools" role="group" aria-label="Drawing tool">
+    <button type="button" class="btn" data-tool="arrow" aria-pressed="true">Arrow</button>
+    <button type="button" class="btn" data-tool="circle" aria-pressed="false">Circle</button>
+    <button type="button" class="btn" data-tool="pen" aria-pressed="false">Pen</button>
+    <button type="button" class="btn" id="markUndo" disabled>Undo</button>
+  </div>
+  <p class="hint" role="status" id="markStatus"></p>
+  <div class="actions">
+    <button type="button" class="btn" id="markCancel">Cancel</button>
+    <button type="button" class="btn danger" id="markRemove" hidden>Remove marked copy</button>
+    <button type="button" class="btn primary" id="markSave" disabled>Save marked copy</button>
   </div>
 </div>
 
@@ -727,7 +768,7 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 (() => {
 'use strict';
 
-const VERSION = '0.15.0';
+const VERSION = '0.16.0';
 // Only used when a live-view video frame is saved because the browser gave no full photo.
 const JPEG_QUALITY = 0.92;
 const MAX_STEPS = 99;      // shots in a guide with no stages, or in one stage (2-digit shot number)
@@ -1126,12 +1167,13 @@ $('dlgCancel').addEventListener('click', () => dlgDone && dlgDone(false));
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (dlgDone) dlgDone(false); else if (namerRec) closeNamer(); else if (!$('more').hidden) $('more').hidden = true;
+  else if (!$('markSheet').hidden) markCancel();
   else for (const id of SHEETS) $(id).hidden = true;
 });
 
 // ---------- routing: one screen at a time, phone back button works
 const VIEWS = { '': 'v-home', new: 'v-new', shoot: 'v-shoot', review: 'v-review', setup: 'v-setup', guides: 'v-guides', grid: 'v-grid', import: 'v-import' };
-const SHEETS = ['revMore', 'photoSheet', 'pairSheet', 'pickSheet'];
+const SHEETS = ['revMore', 'photoSheet', 'pairSheet', 'pickSheet', 'markSheet'];
 function go(name) {
   if (location.hash.replace(/^#/, '') === name) route(); else location.hash = name;
 }
@@ -1142,6 +1184,7 @@ async function route() {
   if (name === 'grid' && session.free) name = 'shoot';
   if (name === 'review' && !review.testId) { if (session) review.testId = session.testId; else name = ''; }
   if (name !== 'shoot') { stopCam(); releaseWake(); $('more').hidden = true; }
+  if (typeof closeMark === 'function' && !$('markSheet').hidden) closeMark(false);
   for (const id of SHEETS) $(id).hidden = true;
   for (const k in VIEWS) $(VIEWS[k]).hidden = (k !== name);
   window.scrollTo(0, 0);
@@ -2032,7 +2075,7 @@ $('namerAddNote').addEventListener('click', () => { setQuick(false); $('namerNot
 $('namerSkip').addEventListener('click', () => saveNamer(false));
 $('namerDelete').addEventListener('click', async () => {
   const rec = namerRec; if (!rec) return;
-  if (!await ask('Delete ' + rec.fileName + ' from this app?' + BK.note(rec), 'Delete photo')) return;
+  if (!await ask('Delete ' + rec.fileName + ' from this app?' + markNote(rec) + BK.note(rec), 'Delete photo')) return;
   await DB.del(rec.id);
   photos = photos.filter(p => p.id !== rec.id);
   BK.sync(rec.testId);
@@ -2106,6 +2149,7 @@ async function renderReview() {
     if (p.thumb) { const im = document.createElement('img'); im.src = urlFor(p.thumb); im.alt = ''; pic.appendChild(im); }
     else { const no = document.createElement('span'); no.className = 'noimg'; no.textContent = 'No preview'; pic.appendChild(no); }
     if (p.defectNo) { const d = document.createElement('span'); d.className = 'dtag'; d.setAttribute('aria-hidden', 'true'); d.textContent = photoNo(p); pic.appendChild(d); }
+    if (p.marked) { const m = document.createElement('span'); m.className = 'mtag'; m.setAttribute('aria-hidden', 'true'); m.textContent = 'Marked'; pic.appendChild(m); }
     if (p.note) { const n = document.createElement('span'); n.className = 'ntag'; n.setAttribute('aria-hidden', 'true'); n.textContent = 'Note'; pic.appendChild(n); }
     const cap = document.createElement('span'); cap.className = 'cap'; cap.setAttribute('aria-hidden', 'true');
     const no = document.createElement('span'); no.className = 'cno'; no.textContent = photoNo(p) + (p.shot > 1 ? '_' + p.shot : '');
@@ -2113,7 +2157,7 @@ async function renderReview() {
     // The full file name and details are read out by a screen reader (and found by the automated checks).
     const full = document.createElement('span'); full.className = 'vh';
     const fn = document.createElement('span'); fn.className = 'fname'; fn.textContent = p.fileName;
-    full.append(fn, '. ' + photoWhat(p) + '.' + (p.note ? ' Note: ' + p.note : ''));
+    full.append(fn, '. ' + photoWhat(p) + '.' + (p.marked ? ' Marked copy: ' + markedName(p) + '.' : '') + (p.note ? ' Note: ' + p.note : ''));
     b.append(pic, cap, full);
     b.addEventListener('click', () => openPhoto(p));
     li.appendChild(b); grp.ul.appendChild(li);
@@ -2130,6 +2174,9 @@ function openPhoto(p) {
   $('psSize').textContent = photoSize(p);
   $('psNote').textContent = p.note ? 'Note: ' + p.note : ''; $('psNote').hidden = !p.note;
   $('psName').hidden = !(p.freeNo || p.defectNo);
+  $('psMark').hidden = !canMark(p);
+  $('psMark').textContent = p.marked ? 'Edit markup' : 'Mark up';
+  $('psMarked').textContent = p.marked ? 'Marked copy: ' + markedName(p) : ''; $('psMarked').hidden = !p.marked;
   $('psPair').hidden = p.freeNo ? !freeOthers(p, review.list || []).length : !pairBefore(p, review.list || []);
   $('photoSheet').hidden = false;
   $('psClose').focus();
@@ -2138,13 +2185,228 @@ $('psClose').addEventListener('click', () => { $('photoSheet').hidden = true; ps
 $('psName').addEventListener('click', () => { const p = psRec; $('photoSheet').hidden = true; psRec = null; if (p) openNamer(p, false); });
 $('psDelete').addEventListener('click', async () => {
   const p = psRec; if (!p) return;
-  if (!await ask('Delete ' + p.fileName + ' from this app?' + BK.note(p), 'Delete photo')) return;
+  if (!await ask('Delete ' + p.fileName + ' from this app?' + markNote(p) + BK.note(p), 'Delete photo')) return;
   $('photoSheet').hidden = true; psRec = null;
   await DB.del(p.id);
   BK.sync(p.testId);
   await uncountIfLast(p);
   setStatus(''); renderReview();
 });
+// ---------- markup (v0.16.0, D45): draw an arrow, a circle or a freehand line on a defect photo, so the defect stands
+// out in a report. The photo itself is never changed (D6). The marks are drawn onto a copy, kept with the photo and
+// named after it with _marked: TEST-01042-002_DRP_D04_Crush_marked.jpg. The copy goes with the photo into Zip, Save
+// to a folder, the backup folder and Send to Drive, and the photo log lists it on its own row under the photo. The marks are
+// kept too, so the markup can be changed later; a renamed defect's copy takes the new name. One bold red, with a thin
+// white edge so it shows on dark and on red packaging.
+const canMark = p => !!(p && p.defectNo && p.blob);
+const markedName = p => stripExt(p.fileName) + '_marked.jpg';
+const markedCount = list => list.filter(p => p.marked).length;
+const markNote = p => p.marked ? ' Its marked copy goes too.' : '';
+// "3 photos, 1 marked copy and a photo log" (files left out of a share are not counted).
+function whatSaved(list, left) {
+  const out = new Set(left || []);
+  const n = list.filter(p => !out.has(p.fileName)).length, m = list.filter(p => p.marked && !out.has(markedName(p))).length;
+  return plural(n, 'photo', 'photos') + (m ? ', ' + plural(m, 'marked copy', 'marked copies') : '') + ' and a photo log';
+}
+const MARK_RED = '#ff1f1f', MARK_EDGE = '#ffffff';
+// Line width = 0.8% of the photo's longer side (at least 4 px), so marks look the same on any photo size:
+// 4032 x 3024 gives 32 px; 1600 x 1200 gives 13 px. The white edge adds 40% of that width on each side.
+const markWidth = (w, h) => Math.max(4, Math.round(Math.max(w, h) * 0.008));
+const markEdge = lw => Math.round(lw * 0.4);
+// Arrow head: two sides of 5 line widths (at most 40% of the arrow's length), 28 degrees either side of the line.
+function arrowHead(a, b, lw) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+  const L = Math.min(lw * 5, len * 0.4), ang = Math.atan2(dy, dx), s = 28 * Math.PI / 180;
+  return [b, [b[0] - L * Math.cos(ang - s), b[1] - L * Math.sin(ang - s)], [b[0] - L * Math.cos(ang + s), b[1] - L * Math.sin(ang + s)]];
+}
+// Draws the marks in photo pixels; the caller sets any scaling first. Pass 1 draws the white edge, pass 2 the red.
+function drawMarks(g, shapes, lw) {
+  const ed = markEdge(lw);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const [colour, w] of [[MARK_EDGE, lw + ed * 2], [MARK_RED, lw]]) {
+    g.strokeStyle = colour; g.fillStyle = colour; g.lineWidth = w;
+    for (const sh of shapes) {
+      const [a, b] = [sh.pts[0], sh.pts[sh.pts.length - 1]];
+      g.beginPath();
+      if (sh.tool === 'circle') {
+        g.ellipse((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) / 2, Math.abs(b[1] - a[1]) / 2, 0, 0, Math.PI * 2);
+        g.stroke();
+      } else if (sh.tool === 'arrow') {
+        const h = arrowHead(a, b, lw), back = [(h[1][0] + h[2][0]) / 2, (h[1][1] + h[2][1]) / 2];
+        g.moveTo(a[0], a[1]); g.lineTo(back[0], back[1]); g.stroke();
+        g.beginPath(); g.moveTo(h[0][0], h[0][1]); g.lineTo(h[1][0], h[1][1]); g.lineTo(h[2][0], h[2][1]); g.closePath(); g.fill(); g.stroke();
+      } else {
+        g.moveTo(sh.pts[0][0], sh.pts[0][1]);
+        for (const q of sh.pts.slice(1)) g.lineTo(q[0], q[1]);
+        if (sh.pts.length === 1) g.lineTo(a[0] + 0.01, a[1]);
+        g.stroke();
+      }
+    }
+  }
+}
+// The marked copy: the photo at its own full size with the marks on top, a new JPEG (quality as the camera photos).
+async function markedImage(blob, shapes) {
+  const bmp = await createImageBitmap(blob);
+  try {
+    const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+    const g = c.getContext('2d');
+    g.drawImage(bmp, 0, 0);
+    drawMarks(g, shapes, markWidth(bmp.width, bmp.height));
+    const out = await new Promise(res => c.toBlob(res, 'image/jpeg', JPEG_QUALITY));
+    c.width = c.height = 0;
+    if (!out) throw new Error('no image');
+    return out;
+  } finally { bmp.close(); }
+}
+
+let mk = null;   // { rec, bmp, base (photo drawn at screen size), shapes, tool, drawing, fit: { s, ox, oy }, dirty }
+const MARK_TOOL_HINT = { arrow: 'Drag from where the arrow starts to the defect.', circle: 'Drag across the defect to put an oval round it.', pen: 'Draw with one finger.' };
+async function openMark(p) {
+  if (!canMark(p)) return;
+  $('photoSheet').hidden = true; psRec = null;
+  mk = { rec: p, bmp: null, base: null, shapes: p.marked && Array.isArray(p.marked.shapes) ? p.marked.shapes.map(s => ({ tool: s.tool, pts: s.pts.map(q => q.slice()) })) : [], tool: 'arrow', drawing: null, fit: null, dirty: false };
+  const mine = mk;
+  $('markFile').textContent = 'Marked copy: ' + markedName(p);
+  $('markRemove').hidden = !p.marked;
+  $('markStatus').textContent = 'Opening the photo.';
+  markTool('arrow'); markButtons();
+  $('markSheet').hidden = false;
+  try { mine.bmp = await createImageBitmap(p.blob); }
+  catch (err) { if (mk === mine) $('markStatus').textContent = 'This photo could not be opened for markup (' + ((err && err.name) || 'error') + '). It is not changed.'; return; }
+  if (mk !== mine) { mine.bmp.close(); return; }
+  mine.lw = markWidth(mine.bmp.width, mine.bmp.height);
+  $('markStatus').textContent = MARK_TOOL_HINT.arrow;
+  markLayout();
+}
+// Fits the photo in the drawing area (never cropped) and draws it once at screen size; marks are drawn over it.
+function markLayout() {
+  if (!mk || !mk.bmp) return;
+  const cv = $('markCanvas'), r = $('markArea').getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
+  const s = Math.min(cv.width / mk.bmp.width, cv.height / mk.bmp.height);
+  mk.fit = { s, ox: (cv.width - mk.bmp.width * s) / 2, oy: (cv.height - mk.bmp.height * s) / 2, dpr };
+  const b = document.createElement('canvas'); b.width = cv.width; b.height = cv.height;
+  const g = b.getContext('2d'); g.imageSmoothingQuality = 'high';
+  g.drawImage(mk.bmp, mk.fit.ox, mk.fit.oy, mk.bmp.width * s, mk.bmp.height * s);
+  mk.base = b;
+  markDraw();
+}
+let markFrame = 0;
+function markDraw() {
+  markFrame = 0;
+  if (!mk || !mk.base) return;
+  const cv = $('markCanvas'), g = cv.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, cv.width, cv.height);
+  g.drawImage(mk.base, 0, 0);
+  g.setTransform(mk.fit.s, 0, 0, mk.fit.s, mk.fit.ox, mk.fit.oy);
+  drawMarks(g, mk.drawing ? mk.shapes.concat(mk.drawing) : mk.shapes, mk.lw);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+}
+const markSoon = () => { if (!markFrame) markFrame = requestAnimationFrame(markDraw); };
+function markTool(t) {
+  if (mk) mk.tool = t;
+  for (const b of document.querySelectorAll('#markSheet [data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === t));
+  if (mk && mk.bmp) $('markStatus').textContent = MARK_TOOL_HINT[t];
+}
+function markButtons() {
+  const n = mk ? mk.shapes.length : 0;
+  $('markUndo').disabled = !n;
+  $('markSave').disabled = !n || !mk.dirty;
+}
+// Screen point to photo pixels, kept inside the photo.
+function markPoint(e) {
+  const cv = $('markCanvas'), r = cv.getBoundingClientRect(), f = mk.fit;
+  const x = ((e.clientX - r.left) * f.dpr - f.ox) / f.s, y = ((e.clientY - r.top) * f.dpr - f.oy) / f.s;
+  return [Math.round(Math.min(mk.bmp.width, Math.max(0, x))), Math.round(Math.min(mk.bmp.height, Math.max(0, y)))];
+}
+const markCv = $('markCanvas');
+markCv.addEventListener('pointerdown', e => {
+  if (!mk || !mk.bmp || !e.isPrimary || mk.drawing) return;
+  e.preventDefault();
+  try { markCv.setPointerCapture(e.pointerId); } catch (err) { /* still works without */ }
+  const q = markPoint(e);
+  mk.drawing = { tool: mk.tool, pts: [q, q.slice()] };
+  if (mk.tool === 'pen') mk.drawing.pts = [q];
+  mk.pid = e.pointerId;
+  markSoon();
+});
+markCv.addEventListener('pointermove', e => {
+  if (!mk || !mk.drawing || e.pointerId !== mk.pid) return;
+  const q = markPoint(e), pts = mk.drawing.pts;
+  if (mk.drawing.tool === 'pen') {
+    const last = pts[pts.length - 1];
+    if (Math.hypot(q[0] - last[0], q[1] - last[1]) >= mk.lw / 3) pts.push(q);
+  } else pts[1] = q;
+  markSoon();
+});
+function markEnd(e) {
+  if (!mk || !mk.drawing || e.pointerId !== mk.pid) return;
+  const d = mk.drawing; mk.drawing = null; mk.pid = null;
+  if (e.type === 'pointerup') {
+    const q = markPoint(e);
+    if (d.tool === 'pen') { const last = d.pts[d.pts.length - 1]; if (q[0] !== last[0] || q[1] !== last[1]) d.pts.push(q); } else d.pts[1] = q;
+    // A tap or a tiny drag is not a mark (less than 3 line widths across).
+    const xs = d.pts.map(p => p[0]), ys = d.pts.map(p => p[1]);
+    if (Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) >= mk.lw * 3) { mk.shapes.push(d); mk.dirty = true; }
+  }
+  markButtons(); markSoon();
+}
+markCv.addEventListener('pointerup', markEnd);
+markCv.addEventListener('pointercancel', markEnd);
+for (const b of document.querySelectorAll('#markSheet [data-tool]')) b.addEventListener('click', () => markTool(b.dataset.tool));
+$('markUndo').addEventListener('click', () => { if (!mk || !mk.shapes.length) return; mk.shapes.pop(); mk.dirty = true; markButtons(); markSoon(); });
+window.addEventListener('resize', () => { if (mk && !$('markSheet').hidden) markLayout(); });
+function closeMark(back) {
+  const m = mk; mk = null;
+  if (m && m.bmp) m.bmp.close();
+  if (markFrame) { cancelAnimationFrame(markFrame); markFrame = 0; }
+  const cv = $('markCanvas'); cv.width = cv.height = 1;
+  $('markSheet').hidden = true;
+  if (back && m) openPhoto(m.rec);
+}
+async function markCancel() {
+  if (!mk) { $('markSheet').hidden = true; return; }
+  if (mk.dirty && !await ask('Leave without saving these marks? The photo is not changed either way.', 'Leave')) return;
+  closeMark(true);
+}
+$('markCancel').addEventListener('click', markCancel);
+let markBusy = false;
+$('markSave').addEventListener('click', async () => {
+  if (!mk || !mk.shapes.length || markBusy) return;
+  markBusy = true;
+  const m = mk, rec = m.rec, old = rec.marked;
+  $('markSave').disabled = true; $('markStatus').textContent = 'Saving the marked copy.';
+  try {
+    const blob = await markedImage(rec.blob, m.shapes);
+    rec.marked = { blob, bytes: blob.size, at: Date.now(), w: m.bmp.width, h: m.bmp.height, shapes: m.shapes };
+    try { await DB.put(rec); }
+    catch (err) { if (old) rec.marked = old; else delete rec.marked; throw new Error('not stored'); }
+    BK.sync(rec.testId);
+    m.dirty = false;
+    closeMark(false);
+    await renderReview();
+    openPhoto((review.list || []).find(x => x.id === rec.id) || rec);
+    setStatus(markedName(rec) + ' saved. The photo itself is not changed.');
+  } catch (err) {
+    if (mk === m) { $('markStatus').textContent = 'The marked copy could not be saved (' + ((err && err.message) || 'error') + '). Storage may be full. The photo itself is not changed.'; markButtons(); }
+  } finally { markBusy = false; }
+});
+$('markRemove').addEventListener('click', async () => {
+  if (!mk || !mk.rec.marked) return;
+  const m = mk, rec = m.rec;
+  if (!await ask('Remove the marked copy ' + markedName(rec) + '? The photo itself stays as it is.' + (BK.dir && BK.done.has('m' + rec.id) ? ' Its copy in the backup folder goes too.' : ''), 'Remove')) return;
+  const old = rec.marked;
+  delete rec.marked;
+  try { await DB.put(rec); }
+  catch (err) { rec.marked = old; $('markStatus').textContent = 'The marked copy could not be removed. Nothing changed.'; return; }
+  BK.sync(rec.testId);
+  closeMark(false);
+  await renderReview();
+  openPhoto((review.list || []).find(x => x.id === rec.id) || rec);
+  setStatus(markedName(rec) + ' removed. The photo itself is not changed.');
+});
+$('psMark').addEventListener('click', () => { if (psRec) openMark(psRec); });
 // ---------- before/after image (W3, D42): the before photo on the left, this "after" photo on the right, each with a
 // caption strip under it (stage and shot name), as one new JPEG for pasting into a report. The two photos are only
 // read: nothing stored, named or numbered changes, and the new image is not kept in the app (make it again any time).
@@ -2333,7 +2595,13 @@ const safeCell = v => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? "'" + v
 function csvBlob(list) {
   const q = v => '"' + String(v == null ? '' : safeCell(v)).replace(/"/g, '""') + '"';
   const rows = [['test_id', 'sample_id', 'guide', 'stage_code', 'stage_name', 'shot_no', 'shot_name', 'extra_no', 'file_name', 'taken_local_time', 'camera', 'width_px', 'height_px', 'bytes', 'note', 'tool']];
-  for (const p of list) rows.push([p.testId, p.sampleId || '', p.guideName, p.stageCode || '', p.stageName || '', p.freeNo ? 'X' + pad2(p.freeNo) : p.defectNo ? 'D' + pad2(p.defectNo) : p.stepNo, p.stepName, p.shot, p.fileName, localStamp(p.takenAt), MODE_LABEL[p.mode] || p.mode, p.width, p.height, p.bytes, p.note || '', 'Photo Guide v' + VERSION + ', created by Brent']);
+  for (const p of list) {
+    const row = [p.testId, p.sampleId || '', p.guideName, p.stageCode || '', p.stageName || '', p.freeNo ? 'X' + pad2(p.freeNo) : p.defectNo ? 'D' + pad2(p.defectNo) : p.stepNo, p.stepName, p.shot, p.fileName, localStamp(p.takenAt), MODE_LABEL[p.mode] || p.mode, p.width, p.height, p.bytes, p.note || '', 'Photo Guide v' + VERSION + ', created by Brent'];
+    rows.push(row);
+    // A marked copy gets its own row right under its photo, same columns (v0.16.0, D45): its own file name, time,
+    // size and bytes, and in the camera column which photo it is a marked copy of. The note stays on the photo's row.
+    if (p.marked) rows.push(row.slice(0, 8).concat([markedName(p), localStamp(p.marked.at), 'marked copy of ' + p.fileName, p.marked.w || p.width, p.marked.h || p.height, p.marked.bytes, '', row[15]]));
+  }
   return new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n'], { type: 'text/csv' });
 }
 
@@ -2392,20 +2660,26 @@ function download(blob, name) {
 function exportEntries() {
   const id = review.testId, list = review.list;
   // Photos of a test with several samples go in one subfolder per sample (TEST-01042-002/); the log stays on top.
-  const entries = list.map(p => ({ name: (p.sampleId ? p.sampleId + '/' : '') + p.fileName, blob: p.blob, at: p.takenAt }));
+  const entries = [];
+  for (const p of list) {
+    const dir = p.sampleId ? p.sampleId + '/' : '';
+    entries.push({ name: dir + p.fileName, blob: p.blob, at: p.takenAt });
+    // A marked copy goes right after its photo, in the same folder (v0.16.0).
+    if (p.marked) entries.push({ name: dir + markedName(p), blob: p.marked.blob, at: p.marked.at });
+  }
   entries.push({ name: logName(id), blob: csvBlob(list), at: Date.now() });
   return entries;
 }
 $('saveZip').addEventListener('click', async () => {
   const id = review.testId, list = review.list;
   if (!list.length) return;
-  const total = list.reduce((n, p) => n + p.bytes, 0);
+  const total = list.reduce((n, p) => n + p.bytes + (p.marked ? p.marked.bytes : 0), 0);
   if (total > 3.5e9 || list.length > 60000) { setStatus('This test is too large for one zip file. Use Save to a folder.', true); return; }
   $('saveZip').disabled = true; setStatus('Building ' + id + '.zip.');
   try {
     const zip = await buildZip(exportEntries().map(e => ({ name: id + '/' + e.name, blob: e.blob, at: e.at })));
     download(zip, id + '.zip');
-    setStatus(id + '.zip is on its way to your Downloads: ' + plural(list.length, 'photo', 'photos') + ' and a photo log, ' + fmtMB(zip.size) + '.');
+    setStatus(id + '.zip is on its way to your Downloads: ' + whatSaved(list) + ', ' + fmtMB(zip.size) + '.');
   } catch (err) { setStatus('The zip was not made (' + ((err && err.name) || 'error') + '). Your photos are still in this app.', true); }
   finally { $('saveZip').disabled = false; }
 });
@@ -2447,7 +2721,7 @@ $('saveFolder').addEventListener('click', async () => {
     // folder, because saved files are never renamed or deleted (rule 13). Say so, so it is not a surprise (audit A10).
     const now = new Set(entries.map(e => e.name.toLowerCase())), lid = id.toLowerCase();
     const left = [...have].filter(n => !now.has(n) && n.split('/').pop().startsWith(lid) && /\.(jpe?g|png|webp|heic|heif)$/.test(n)).length;
-    setStatus('Saved ' + plural(list.length, 'photo', 'photos') + ' and a photo log to ' + root.name + '/' + id + '.' + (left
+    setStatus('Saved ' + whatSaved(list) + ' to ' + root.name + '/' + id + '.' + (left
       ? ' ' + plural(left, 'older photo file', 'older photo files') + ' in that folder ' + (left === 1 ? 'is' : 'are') + ' not in this save, for example a photo saved before it was renamed. ' + (left === 1 ? 'It was' : 'They were') + ' left as ' + (left === 1 ? 'it is.' : 'they are.') : ''));
   } catch (err) {
     setStatus('Saving to the folder stopped (' + ((err && err.name) || 'error') + '). Your photos are still in this app. Pick another folder, or use Zip.', true);
@@ -2570,25 +2844,38 @@ const BK = {
     for (const n of parts.slice(0, -1)) d = await d.getDirectoryHandle(n, { create });
     return d;
   },
-  async copyTest(testId) {
-    const list = await DB.byTest(testId), live = new Set(list.map(p => p.id));
-    let changed = false;
+  // What goes in the folder: each photo (listed under its photo id), and after it its marked copy if it has one
+  // (listed under "m" + the photo id, v0.16.0).
+  items(list) {
+    const out = [];
     for (const p of list) {
+      out.push({ key: p.id, parts: this.pathOf(p), blob: p.blob, bytes: p.bytes });
+      if (p.marked) out.push({ key: 'm' + p.id, parts: this.pathOf(p).slice(0, -1).concat(markedName(p)), blob: p.marked.blob, bytes: p.marked.bytes, at: p.marked.at });
+    }
+    return out;
+  },
+  async copyTest(testId) {
+    const list = await DB.byTest(testId), items = this.items(list), live = new Set(items.map(x => x.key));
+    let changed = false;
+    for (const x of items) {
       if (this.state !== 'on') return;
-      const parts = this.pathOf(p), path = parts.join('/'), old = this.done.get(p.id);
-      if (old && old.path === path) continue;
+      const parts = x.parts, path = parts.join('/'), old = this.done.get(x.key);
+      if (old && old.path === path && old.at === x.at) continue;
+      // Marked again under the same name: the earlier marked copy was this app's own, so it makes way for the new one.
+      if (old && old.path === path) await this.drop(old);
       const d = await this.dirFor(parts, true), name = parts[parts.length - 1];
       let there = null;
       try { there = await (await d.getFileHandle(name)).getFile(); } catch (e) { if (e && e.name !== 'NotFoundError' && e.name !== 'TypeMismatchError') throw e; }
-      if (there && there.size !== p.bytes) { this.clash.set(p.id, path); continue; }   // never overwritten (rule 10)
-      if (!there) { const w = await (await d.getFileHandle(name, { create: true })).createWritable(); await w.write(p.blob); await w.close(); }
-      this.clash.delete(p.id);
-      const rec = { path, bytes: p.bytes, testId };
-      await this.req('done', 'readwrite', s => s.put(rec, p.id)); this.done.set(p.id, rec);
+      if (there && there.size !== x.bytes) { this.clash.set(x.key, path); continue; }   // never overwritten (rule 10)
+      if (!there) { const w = await (await d.getFileHandle(name, { create: true })).createWritable(); await w.write(x.blob); await w.close(); }
+      this.clash.delete(x.key);
+      const rec = { path, bytes: x.bytes, testId };
+      if (x.at !== undefined) rec.at = x.at;
+      await this.req('done', 'readwrite', s => s.put(rec, x.key)); this.done.set(x.key, rec);
       changed = true;
       // Renamed in the app (a defect named after it was stored): the copy under the old name was this app's own,
       // and the same photo is now in the folder under its new name, so the old copy goes.
-      if (old) await this.drop(old);
+      if (old && old.path !== path) await this.drop(old);
     }
     // A photo deleted in the app (always after a question that says so): its copy goes too.
     for (const [id, d] of [...this.done]) if (d.testId === testId && !live.has(id)) {
@@ -2611,7 +2898,11 @@ const BK = {
     } catch (e) { if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) throw e; /* already gone */ }
   },
   // For the delete questions: says when the photo's copy in the backup folder goes too.
-  note(p) { return this.dir && this.done.has(p.id) ? ' Its copy in the backup folder goes too.' : ''; }
+  note(p) {
+    if (!this.dir) return '';
+    const n = (this.done.has(p.id) ? 1 : 0) + (this.done.has('m' + p.id) ? 1 : 0);
+    return n === 2 ? ' Both copies in the backup folder go too.' : n ? ' Its copy in the backup folder goes too.' : '';
+  }
 };
 const bkName = () => (BK.dir && BK.dir.name) || 'the backup folder';
 // Refreshes every place that shows the backup state; cheap, so it runs after each copy.
@@ -2679,7 +2970,7 @@ const SHARE_MAX_FILES = 10, SHARE_MAX_BYTES = 50 * 1024 * 1024;
 const SHARE_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', csv: 'text/csv' };
 const shareOK = () => !!(window.isSecureContext && navigator.share && navigator.canShare);
 let drive = null;   // { key, parts: [[File]], next, left: [names not shareable] }
-function driveKey(id, list) { return id + '|' + list.map(p => p.id + ':' + p.fileName).join('|'); }
+function driveKey(id, list) { return id + '|' + list.map(p => p.id + ':' + p.fileName + (p.marked ? ':m' + p.marked.at : '')).join('|'); }
 function drivePlan(id, list) {
   const files = [], left = [];
   const add = (blob, name) => {
@@ -2688,7 +2979,7 @@ function drivePlan(id, list) {
     files.push(new File([blob], name, { type }));
   };
   add(csvBlob(list), logName(id));
-  for (const p of list) add(p.blob, p.fileName);
+  for (const p of list) { add(p.blob, p.fileName); if (p.marked) add(p.marked.blob, markedName(p)); }
   const parts = [];
   for (let i = 0; i < files.length; i += SHARE_MAX_FILES) parts.push(files.slice(i, i + SHARE_MAX_FILES));
   return { key: driveKey(id, list), parts, next: 0, left };
@@ -2698,7 +2989,7 @@ function driveShow() {
   $('sendDrive').hidden = !show; $('driveNote').hidden = !show;
   if (!show) return;
   if (drive && drive.key !== driveKey(id, list)) drive = null;   // photos changed since: start again from part 1
-  const n = drive ? drive.parts.length : Math.ceil((list.length + 1) / SHARE_MAX_FILES);
+  const n = drive ? drive.parts.length : Math.ceil((list.length + markedCount(list) + 1) / SHARE_MAX_FILES);
   $('sendDrive').textContent = drive && drive.next > 0 && drive.next < n ? 'Send part ' + (drive.next + 1) + ' of ' + n : 'Send to Drive';
   $('driveNote').textContent = 'Send to Drive opens the share menu: pick Drive, then a folder named ' + id + '. ' +
     (n > 1 ? 'The phone sends up to 10 files at a time, so this test goes in ' + n + ' parts, one tap each; pick the same folder each time. ' : '') +
@@ -2722,7 +3013,7 @@ $('sendDrive').addEventListener('click', async () => {
   drive.next++;
   const left = drive.left.length ? ' Not sent (use Save to a folder for ' + (drive.left.length === 1 ? 'it' : 'them') + '): ' + drive.left.join(', ') + '.' : '';
   if (drive.next < n) setStatus('Part ' + drive.next + ' of ' + n + ' handed to the share menu. Tap Send part ' + (drive.next + 1) + ' of ' + n + ' for the rest.' + left);
-  else { setStatus((n > 1 ? 'All ' + n + ' parts' : id) + ' handed to the share menu: ' + plural(list.length - drive.left.filter(x => x !== logName(id)).length, 'photo', 'photos') + ' and the photo log.' + left); drive = null; }
+  else { setStatus((n > 1 ? 'All ' + n + ' parts' : id) + ' handed to the share menu: ' + whatSaved(list, drive.left).replace(/ and a photo log$/, ' and the photo log') + '.' + left); drive = null; }
   driveShow();
 });
 
