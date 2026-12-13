@@ -7,7 +7,7 @@
 <!-- The browser itself blocks any call to another site: this page may only load its own files, and show photos
      made on the phone (blob:). Inline script and style are this one file's own code (audit S4). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Photo Guide v0.16.1</title>
+<title>Photo Guide v0.17.0</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
@@ -159,7 +159,17 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 .gtile .cap{display:block;font-size:.82rem;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .psnote{margin-top:.4rem;overflow-wrap:anywhere}
 .thumb .mtag{position:absolute;right:0;top:0;background:#ff1f1f;color:#fff;font-size:.72rem;font-weight:700;padding:.3rem .45rem;border-radius:0 0 0 8px}
-#psMarked{font-size:.9rem;overflow-wrap:anywhere}
+#psMarked,#psStamped{font-size:.9rem;overflow-wrap:anywhere}
+/* Photo stamp (v0.17.0) */
+.thumb .stag{position:absolute;left:6px;bottom:6px;background:rgba(11,13,12,.8);color:#ffd400;font-size:.72rem;font-weight:700;padding:.15rem .45rem;border-radius:999px}
+.chk{display:flex;align-items:center;gap:.65rem;font-weight:600;margin:.5rem 0;min-height:44px;cursor:pointer}
+.chk input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--ink)}
+.chks{display:grid;grid-template-columns:1fr 1fr;gap:0 .8rem}
+.chks .chk{margin:0;font-weight:500}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--ink);margin:0}
+#stPreview{display:block;width:100%;height:auto;border-radius:10px;background:#0b0d0c;margin-bottom:.4rem}
+.seg.seg3{grid-template-columns:1fr 1fr 1fr}
+#stOwn[hidden]{display:none}
 /* Markup screen (v0.16.0): the whole screen, dark, so the photo is as big as it can be. */
 .mark{position:fixed;inset:0;z-index:12;background:#0b0d0c;color:var(--on-mat);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .mark-head{padding:.6rem .9rem .3rem}
@@ -494,7 +504,7 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
     <div class="dock-row">
       <button type="button" class="btn primary" id="saveFolder">Save to a folder</button>
       <button type="button" class="btn" id="saveZip">Zip</button>
-      <button type="button" class="iconbtn boxed" id="revMoreBtn" aria-label="More: keep shooting, finish test, delete photos">
+      <button type="button" class="iconbtn boxed" id="revMoreBtn" aria-label="More: keep shooting, finish test, stamps, delete photos">
         <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
       </button>
     </div>
@@ -557,6 +567,45 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
     </div>
     <p class="hint" id="bkHelp">Every photo is copied into this folder as soon as it is stored, in a folder named after the test ID (one per sample inside it), with the photo log. If this browser's storage is ever cleared, the copies stay. Nothing is sent anywhere. On Android, make a new folder in the picker (for example in Documents), because Downloads itself cannot be picked.</p>
     <p class="status" id="bkStatus" role="status"></p>
+  </div>
+
+  <h2>Photo stamp</h2>
+  <div class="tag" id="stampBox">
+    <canvas id="stPreview" width="960" height="720" role="img" aria-label="Preview: the stamp on a sample picture"></canvas>
+    <p class="hint">Preview on a sample picture. The stamp goes on a copy named like TEST-01042_PRE_01_Front_stamped.jpg. The photo itself is never changed.</p>
+    <label class="chk"><input type="checkbox" id="stAuto">Stamp new photos</label>
+    <p class="hint">You can turn the stamp on or off for each photo in Review: tap the photo.</p>
+    <fieldset>
+      <legend>What it shows</legend>
+      <div class="chks">
+        <label class="chk"><input type="checkbox" data-show="id">Test ID</label>
+        <label class="chk"><input type="checkbox" data-show="sample">Sample number</label>
+        <label class="chk"><input type="checkbox" data-show="shot">Stage and shot</label>
+        <label class="chk"><input type="checkbox" data-show="time">Date and time</label>
+        <label class="chk"><input type="checkbox" data-show="note">The photo's note</label>
+        <label class="chk"><input type="checkbox" data-show="own">Your own text</label>
+      </div>
+      <input type="text" id="stOwn" maxlength="60" aria-label="Your own text" placeholder="For example: Created by Brent" hidden>
+    </fieldset>
+    <label for="stSize">Text size: <span id="stSizeOut"></span></label>
+    <input type="range" id="stSize" min="2" max="8" step="0.5">
+    <label for="stBg">Background: <span id="stBgOut"></span></label>
+    <input type="range" id="stBg" min="0" max="100" step="10">
+    <p class="hint">Text size is a share of the photo's shorter side. Background 0% means no box (the text gets a thin edge so it still reads); 100% is a solid box.</p>
+    <label for="stPos">Where</label>
+    <select id="stPos"></select>
+    <fieldset>
+      <legend>Colour</legend>
+      <div class="seg seg3">
+        <label><input type="radio" name="stCol" value="white">White</label>
+        <label><input type="radio" name="stCol" value="black">Black</label>
+        <label><input type="radio" name="stCol" value="yellow">Yellow</label>
+      </div>
+    </fieldset>
+    <div class="actions">
+      <button type="button" class="btn" id="stReset">Starter look</button>
+    </div>
+    <p class="status" id="stStatus" role="status"></p>
   </div>
 
   <h2>Photo guides</h2>
@@ -682,6 +731,8 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
     <div class="menu">
       <button type="button" class="btn" id="keepShooting">Keep shooting</button>
       <button type="button" class="btn" id="finishTest">Finish test</button>
+      <button type="button" class="btn" id="stampAll">Stamp every photo</button>
+      <button type="button" class="btn" id="stampNone">Take the stamp off every photo</button>
       <button type="button" class="btn danger" id="deleteTest">Delete these photos</button>
       <button type="button" class="btn primary" id="revMoreClose">Close</button>
     </div>
@@ -696,6 +747,8 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
     <p class="hint" id="psSize"></p>
     <p class="psnote" id="psNote" hidden></p>
     <p class="psnote" id="psMarked" hidden></p>
+    <label class="chk" id="psStampRow" hidden><input type="checkbox" id="psStamp">Stamp this photo</label>
+    <p class="psnote" id="psStamped" hidden></p>
     <div class="actions">
       <button type="button" class="btn" id="psMark" hidden>Mark up</button>
       <button type="button" class="btn" id="psPair" hidden>Before and after image</button>
@@ -768,7 +821,7 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 (() => {
 'use strict';
 
-const VERSION = '0.16.1';
+const VERSION = '0.17.0';
 // Only used when a live-view video frame is saved because the browser gave no full photo.
 const JPEG_QUALITY = 0.92;
 const MAX_STEPS = 99;      // shots in a guide with no stages, or in one stage (2-digit shot number)
@@ -778,7 +831,7 @@ const GUIDE_FORMAT = 2;    // guides saved from v0.3.0 on: lines starting # are 
 // session: the test on the shooting screen (as before v0.6.0). open: the other open tests (v0.6.0 on).
 // guidesAside (v0.11.0 on): saved guides that could not be read, kept as they were (never deleted).
 // ghost (v0.13.0 on): 'off' once the ghost overlay is hidden; with no value it is shown.
-const K = { guides: 'pg.guides.v1', session: 'pg.session.v1', open: 'pg.open.v1', mode: 'pg.mode.v1', lastGuide: 'pg.lastGuide.v1', defects: 'pg.defects.v1', guidesAside: 'pg.guides.aside.v1', ghost: 'pg.ghost.v1' };
+const K = { guides: 'pg.guides.v1', session: 'pg.session.v1', open: 'pg.open.v1', mode: 'pg.mode.v1', lastGuide: 'pg.lastGuide.v1', defects: 'pg.defects.v1', guidesAside: 'pg.guides.aside.v1', ghost: 'pg.ghost.v1', stamp: 'pg.stamp.v1' };
 const MODE_LABEL = { 'live-still': 'live view, full photo', 'live-frame': 'live view, video frame', 'camera-app': 'phone camera' };
 // A generic starter list written for this tool. It is not taken from any test standard.
 const STARTER = [{
@@ -860,6 +913,21 @@ const DB = {
     await this.open();
     if (this.mem) return;   // the record in memory is the same object
     await this.write(s => s.put(rec));
+  },
+  // Changes one stored photo in a single step (read, change, write), so a change made elsewhere in the meantime
+  // (a new name, a note) is never written over. fn returns false to leave the photo as it is. Gives the photo, or null.
+  async update(id, fn) {
+    await this.open();
+    if (this.mem) { const r = this.mem.find(p => p.id === id); return r && fn(r) !== false ? r : null; }
+    return new Promise((res, rej) => {
+      const t = this.db.transaction('photos', 'readwrite'), s = t.objectStore('photos');
+      let out = null;
+      const g = s.get(id);
+      g.onsuccess = () => { const r = g.result; if (r && fn(r) !== false) { s.put(r); out = r; } };
+      t.oncomplete = () => res(out);
+      t.onerror = () => rej(t.error || new Error('write failed'));
+      t.onabort = () => rej(t.error || new Error('write cancelled'));
+    });
   },
   async del(id) {
     await this.open();
@@ -1539,6 +1607,7 @@ async function savePhoto(sess, blob, how, srcName, asDefect) {
   const here = sess === session;
   const list = here ? photos : await DB.byTest(sess.testId);
   const common = { testId: sess.testId, guideName: sess.guide.name, blob, thumb: info.thumb, takenAt: Date.now(), mode: how, width: info.w, height: info.h, bytes: blob.size };
+  if (stampSet.auto) common.stamp = true;   // v0.17.0: only stored when on, so other photos store what v0.16.1 did
   let rec, to = null;
   if (sess.free) {
     // Stored at once under a plain name, so nothing is lost if the phone closes the page before it is named.
@@ -1613,6 +1682,7 @@ function setBusy(b) {
 function afterSave(rec, sess) {
   buzz();
   BK.sync(sess.testId);   // the copy to the backup folder follows; the photo is already stored
+  if (rec.stamp) stampTest(sess.testId);   // the stamped copy is made after, in the background
   if (sess !== session || $('v-shoot').hidden) {
     // The shooting screen was left while the photo was being stored. It is kept; a guided shot still moves the
     // guide on, as it would have on the shooting screen. Nothing else opens.
@@ -2063,6 +2133,7 @@ async function saveNamerNow(more) {
     useDefectName(listed(name) ? name : DEFECT_DEFAULT, listed(before.stepName) ? before.stepName : DEFECT_DEFAULT);
   }
   if (name !== before.stepName) BK.sync(rec.testId);   // the backup copy takes the new name
+  stampTest(rec.testId);   // a stamp that shows the name or the note is made again
   if (more && session) { session.addTo = rec.id; saveSession(); }
   const fresh = namerFresh;
   await closeNamer();
@@ -2150,6 +2221,7 @@ async function renderReview() {
     else { const no = document.createElement('span'); no.className = 'noimg'; no.textContent = 'No preview'; pic.appendChild(no); }
     if (p.defectNo) { const d = document.createElement('span'); d.className = 'dtag'; d.setAttribute('aria-hidden', 'true'); d.textContent = photoNo(p); pic.appendChild(d); }
     if (p.marked) { const m = document.createElement('span'); m.className = 'mtag'; m.setAttribute('aria-hidden', 'true'); m.textContent = 'Marked'; pic.appendChild(m); }
+    if (p.stamp) { const t = document.createElement('span'); t.className = 'stag'; t.setAttribute('aria-hidden', 'true'); t.textContent = 'Stamp'; pic.appendChild(t); }
     if (p.note) { const n = document.createElement('span'); n.className = 'ntag'; n.setAttribute('aria-hidden', 'true'); n.textContent = 'Note'; pic.appendChild(n); }
     const cap = document.createElement('span'); cap.className = 'cap'; cap.setAttribute('aria-hidden', 'true');
     const no = document.createElement('span'); no.className = 'cno'; no.textContent = photoNo(p) + (p.shot > 1 ? '_' + p.shot : '');
@@ -2157,18 +2229,18 @@ async function renderReview() {
     // The full file name and details are read out by a screen reader (and found by the automated checks).
     const full = document.createElement('span'); full.className = 'vh';
     const fn = document.createElement('span'); fn.className = 'fname'; fn.textContent = p.fileName;
-    full.append(fn, '. ' + photoWhat(p) + '.' + (p.marked ? ' Marked copy: ' + markedName(p) + '.' : '') + (p.note ? ' Note: ' + p.note : ''));
+    full.append(fn, '. ' + photoWhat(p) + '.' + (p.marked ? ' Marked copy: ' + markedName(p) + '.' : '') + (p.stamp ? ' Stamped.' : '') + (p.note ? ' Note: ' + p.note : ''));
     b.append(pic, cap, full);
     b.addEventListener('click', () => openPhoto(p));
     li.appendChild(b); grp.ul.appendChild(li);
   }
+  // Stamped copies that are missing or out of date (a new name, note or stamp look) are made now, in the background.
+  if (list.some(p => !stampReady(p))) stampTest(id).then(n => { if (n && review.testId === id && !$('v-review').hidden && $('photoSheet').hidden) renderReview(); });
 }
 // One photo, bigger, with its details, Name and note (defects and named photos) and Delete.
 let psRec = null;
 function openPhoto(p) {
   psRec = p;
-  const img = $('psImg');
-  showPic(img, p.blob || p.thumb || null);
   $('psFile').textContent = p.fileName;
   $('psMeta').textContent = photoWhat(p);
   $('psSize').textContent = photoSize(p);
@@ -2178,6 +2250,7 @@ function openPhoto(p) {
   $('psMark').textContent = p.marked ? 'Edit markup' : 'Mark up';
   $('psMarked').textContent = p.marked ? 'Marked copy: ' + markedName(p) : ''; $('psMarked').hidden = !p.marked;
   $('psPair').hidden = p.freeNo ? !freeOthers(p, review.list || []).length : !pairBefore(p, review.list || []);
+  psStampShow(p);
   $('photoSheet').hidden = false;
   $('psClose').focus();
 }
@@ -2200,13 +2273,13 @@ $('psDelete').addEventListener('click', async () => {
 // white edge so it shows on dark and on red packaging.
 const canMark = p => !!(p && p.blob);   // every photo (v0.16.1: Brent wants it on every photo, not only defects)
 const markedName = p => stripExt(p.fileName) + '_marked.jpg';
-const markedCount = list => list.filter(p => p.marked).length;
-const markNote = p => p.marked ? ' Its marked copy goes too.' : '';
+const markNote = p => p.marked ? ' Its marked copy goes too.' : p.stamp && p.stamped ? ' Its stamped copy goes too.' : '';
 // "3 photos, 1 marked copy and a photo log" (files left out of a share are not counted).
 function whatSaved(list, left) {
   const out = new Set(left || []);
   const n = list.filter(p => !out.has(p.fileName)).length, m = list.filter(p => p.marked && !out.has(markedName(p))).length;
-  return plural(n, 'photo', 'photos') + (m ? ', ' + plural(m, 'marked copy', 'marked copies') : '') + ' and a photo log';
+  const st = list.filter(p => { const c = copyOf(p); return c && c.kind === 's' && !out.has(c.name); }).length;
+  return plural(n, 'photo', 'photos') + (m ? ', ' + plural(m, 'marked copy', 'marked copies') : '') + (st ? ', ' + plural(st, 'stamped copy', 'stamped copies') : '') + ' and a photo log';
 }
 const MARK_RED = '#ff1f1f', MARK_EDGE = '#ffffff';
 // Line width = 0.8% of the photo's longer side (at least 4 px), so marks look the same on any photo size:
@@ -2383,6 +2456,7 @@ $('markSave').addEventListener('click', async () => {
     try { await DB.put(rec); }
     catch (err) { if (old) rec.marked = old; else delete rec.marked; throw new Error('not stored'); }
     BK.sync(rec.testId);
+    if (rec.stamp) await stampTest(rec.testId);   // the stamp goes on the new marked copy
     m.dirty = false;
     closeMark(false);
     await renderReview();
@@ -2401,12 +2475,264 @@ $('markRemove').addEventListener('click', async () => {
   try { await DB.put(rec); }
   catch (err) { rec.marked = old; $('markStatus').textContent = 'The marked copy could not be removed. Nothing changed.'; return; }
   BK.sync(rec.testId);
+  if (rec.stamp) await stampTest(rec.testId);   // the stamped copy is made from the photo again
   closeMark(false);
   await renderReview();
   openPhoto((review.list || []).find(x => x.id === rec.id) || rec);
   setStatus(markedName(rec) + ' removed. The photo itself is not changed.');
 });
 $('psMark').addEventListener('click', () => { if (psRec) openMark(psRec); });
+// ---------- photo stamp (v0.17.0, D46): text such as the test ID, the shot and the time drawn on a copy of the photo,
+// for reports. The photo itself is never changed (D6). The copy is named after the photo with _stamped
+// (TEST-01042-002_DRP_03_Front_stamped.jpg) and goes next to it into Zip, Save to a folder, the backup folder and Send
+// to Drive, with its own photo-log row, as a marked copy does. A photo that is also marked up has one copy with both on
+// it, still named _marked. The look is set once in Setup; each photo is stamped or not (the "stamp" field, only stored
+// when on). The copy is made again by itself when what it shows changes (a new name or note, a new look).
+const STAMP_POS = { bl: 'Bottom left', br: 'Bottom right', tl: 'Top left', tr: 'Top right', bb: 'Bar along the bottom', tb: 'Bar along the top' };
+const STAMP_COL = { white: ['#ffffff', '#000000'], black: ['#000000', '#ffffff'], yellow: ['#ffd400', '#000000'] };   // [text, box]
+const STAMP_ITEMS = ['id', 'sample', 'shot', 'time', 'note', 'own'];
+const STAMP_DEF = { auto: false, show: { id: true, sample: false, shot: true, time: true, note: false, own: false }, own: '', size: 3, bg: 60, pos: 'bl', color: 'white' };
+const MAX_OWN = 60;
+// Settings come back checked: anything missing or out of range takes the starter value.
+function readStampSet() {
+  const o = store.get(K.stamp, null), d = STAMP_DEF, x = o && typeof o === 'object' ? o : {};
+  const num = (v, lo, hi, def, step) => typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v / step) * step)) : def;
+  const show = {};
+  for (const k of STAMP_ITEMS) show[k] = x.show && typeof x.show[k] === 'boolean' ? x.show[k] : d.show[k];
+  return { auto: x.auto === true, show, own: typeof x.own === 'string' ? x.own.slice(0, MAX_OWN) : '', size: num(x.size, 2, 8, d.size, 0.5),
+    bg: num(x.bg, 0, 100, d.bg, 10), pos: STAMP_POS[x.pos] ? x.pos : d.pos, color: STAMP_COL[x.color] ? x.color : d.color };
+}
+let stampSet = readStampSet();
+const stampedName = p => stripExt(p.fileName) + '_stamped.jpg';
+// "DRP Drop · 03 Front", "PRE Before · D04 Crush", "X02 Side corner"
+const stampShot = p => p.freeNo ? xNo(p) + ' ' + p.stepName
+  : [p.stageCode ? p.stageCode + (p.stageName ? ' ' + p.stageName : '') : '', (p.defectNo ? 'D' + pad2(p.defectNo) : pad2(p.stepNo)) + ' ' + p.stepName + (p.shot > 1 ? ' (' + p.shot + ')' : '')].filter(Boolean).join(' · ');
+// The lines of text, top to bottom. An item with nothing to show (no sample, no note) is left out.
+function stampLines(p, st = stampSet) {
+  const sh = st.show, out = [];
+  const head = [sh.id ? p.testId : '', sh.sample && p.sampleNo ? 'Sample ' + p.sampleNo : ''].filter(Boolean).join(' · ');
+  if (head) out.push(head);
+  if (sh.shot) out.push(stampShot(p));
+  if (sh.time) out.push(localStamp(p.takenAt).slice(0, 16));
+  if (sh.note && p.note) out.push(p.note);
+  if (sh.own && st.own.trim()) out.push(st.own.trim());
+  return out;
+}
+const wantStamp = p => !!(p && p.stamp && p.blob);
+// What the copy shows and how: when this changes, the copy is made again.
+const stampSig = p => JSON.stringify([stampLines(p), stampSet.size, stampSet.bg, stampSet.pos, stampSet.color, p.marked ? p.marked.at : 0]);
+const stampReady = p => wantStamp(p) ? !!(p.stamped && p.stamped.sig === stampSig(p)) : !p.stamped;
+// The one copy that goes with a photo into every export, or null: its marked copy (with the stamp on it when the photo
+// is stamped), or its stamped copy.
+function copyOf(p) {
+  const st = wantStamp(p) && p.stamped && p.stamped.sig === stampSig(p) ? p.stamped : null;
+  if (p.marked) return st ? { kind: 'm', name: markedName(p), blob: st.blob, bytes: st.bytes, at: st.at, w: st.w, h: st.h, stamped: true }
+    : { kind: 'm', name: markedName(p), blob: p.marked.blob, bytes: p.marked.bytes, at: p.marked.at, w: p.marked.w, h: p.marked.h };
+  return st ? { kind: 's', name: stampedName(p), blob: st.blob, bytes: st.bytes, at: st.at, w: st.w, h: st.h } : null;
+}
+// Splits one line to fit maxW, at spaces (a word too long for a line is split too). At most `rows` rows; the last
+// one ends in "…" when the text did not fit.
+function wrapText(g, text, maxW, rows) {
+  const out = [];
+  let cur = '';
+  const fits = t => g.measureText(t).width <= maxW;
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const next = cur ? cur + ' ' + word : word;
+    if (fits(next)) { cur = next; continue; }
+    if (cur) out.push(cur);
+    cur = word;
+    while (!fits(cur) && cur.length > 1) {
+      let i = cur.length - 1;
+      while (i > 1 && !fits(cur.slice(0, i))) i--;
+      out.push(cur.slice(0, i)); cur = cur.slice(i);
+    }
+  }
+  if (cur) out.push(cur);
+  if (out.length > rows) {
+    let last = out[rows - 1] + '…';
+    while (!fits(last) && last.length > 1) last = last.slice(0, -2) + '…';
+    out.length = rows; out[rows - 1] = last;
+  }
+  return out;
+}
+// Draws the stamp on a picture w x h. Hand-checkable sizes: text size fs = size% of the shorter side (at least 10 px),
+// padding round(0.5 fs), line height round(1.3 fs), gap from the edge round(2% of the shorter side) (none for a bar).
+// A corner box is at most 70% of the width. Gives the box drawn, or null when there is no text.
+function drawStamp(g, lines, w, h, st) {
+  if (!lines.length) return null;
+  const short = Math.min(w, h), fs = Math.max(10, Math.round(short * st.size / 100));
+  const pad = Math.round(fs * 0.5), lh = Math.round(fs * 1.3), bar = st.pos === 'bb' || st.pos === 'tb';
+  const gap = bar ? 0 : Math.round(short * 0.02);
+  const maxW = Math.max(fs * 4, (bar ? w : Math.round(w * 0.7)) - 2 * pad - 2 * gap);
+  g.save();
+  g.font = '600 ' + fs + 'px system-ui, Roboto, "Segoe UI", Arial, sans-serif';
+  g.textBaseline = 'top'; g.textAlign = 'left';
+  const rows = [];
+  for (const line of lines) rows.push(...wrapText(g, line, maxW, 3));
+  const tw = Math.ceil(Math.max(...rows.map(r => g.measureText(r).width)));
+  const bw = bar ? w : tw + 2 * pad, bh = rows.length * lh + 2 * pad;
+  const x = bar || st.pos === 'bl' || st.pos === 'tl' ? gap : w - gap - bw;
+  const y = st.pos === 'tl' || st.pos === 'tr' || st.pos === 'tb' ? gap : h - gap - bh;
+  const [ink, box] = STAMP_COL[st.color];
+  if (st.bg > 0) { g.globalAlpha = st.bg / 100; g.fillStyle = box; g.fillRect(x, y, bw, bh); g.globalAlpha = 1; }
+  const ty = i => y + pad + i * lh + Math.round((lh - fs) / 2);
+  if (st.bg < 50) {
+    // Little or no box: a thin edge in the box colour keeps the text readable on any photo.
+    g.lineJoin = 'round'; g.lineWidth = Math.max(2, Math.round(fs * 0.16)); g.strokeStyle = box;
+    rows.forEach((r, i) => g.strokeText(r, x + pad, ty(i)));
+  }
+  g.fillStyle = ink;
+  rows.forEach((r, i) => g.fillText(r, x + pad, ty(i)));
+  g.restore();
+  return { x, y, w: bw, h: bh, fs, rows: rows.length };
+}
+// The stamped copy: the photo (or its marked copy) at full size with the stamp on, a new JPEG (quality as the photos).
+async function stampedImage(src, lines, st) {
+  const bmp = await createImageBitmap(src);
+  try {
+    const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+    const g = c.getContext('2d');
+    g.drawImage(bmp, 0, 0);
+    drawStamp(g, lines, bmp.width, bmp.height, st);
+    const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', JPEG_QUALITY));
+    c.width = c.height = 0;
+    if (!blob) throw new Error('no image');
+    return { blob, w: bmp.width, h: bmp.height };
+  } finally { bmp.close(); }
+}
+// The same photo can be held in more than one list here; each copy of it takes the change.
+function patchPhoto(id, fn) {
+  const seen = new Set();
+  for (const x of [...photos, ...(review.list || []), psRec, namerRec, mk && mk.rec]) if (x && x.id === id && !seen.has(x)) { seen.add(x); fn(x); }
+}
+// Brings one photo's stamped copy up to date. Gives true when something was stored.
+async function stampFix(p) {
+  if (stampReady(p)) return false;
+  if (!wantStamp(p)) {
+    const r = await DB.update(p.id, r => { if (!r.stamped) return false; delete r.stamped; });
+    patchPhoto(p.id, x => { delete x.stamped; });
+    return !!r;
+  }
+  const sig = stampSig(p), made = await stampedImage(p.marked ? p.marked.blob : p.blob, stampLines(p), stampSet);
+  const stamped = { blob: made.blob, bytes: made.blob.size, at: Date.now(), w: made.w, h: made.h, sig };
+  // Stored only if the photo still wants this very stamp (it may have been renamed while the copy was being made).
+  const r = await DB.update(p.id, r => { if (!wantStamp(r) || stampSig(r) !== sig) return false; r.stamped = stamped; });
+  if (r) patchPhoto(p.id, x => { x.stamped = stamped; });
+  return !!r;
+}
+// One test at a time, one photo at a time (a full-size photo takes a lot of memory). Gives how many copies changed.
+let stampQ = Promise.resolve();
+function stampTest(testId, onEach) {
+  const job = stampQ.then(async () => {
+    const list = await DB.byTest(testId), todo = list.filter(p => !stampReady(p));
+    let n = 0, i = 0;
+    for (const p of todo) {
+      if (onEach) onEach(++i, todo.length);
+      try { if (await stampFix(p)) n++; } catch (e) { /* this copy is tried again next time; the photo is stored */ }
+    }
+    if (n) BK.sync(testId);
+    return n;
+  }).catch(() => 0);
+  stampQ = job;
+  return job;
+}
+// Before Zip or Save to a folder: every stamped copy made and up to date.
+async function stampFirst() {
+  const id = review.testId;
+  if (review.list.every(stampReady)) return;
+  await stampTest(id, (i, n) => setStatus('Making stamped copies: ' + i + ' of ' + n + '.'));
+}
+function psStampShow(p) {
+  const can = !!(p && p.blob);
+  $('psStampRow').hidden = !can;
+  $('psStamp').checked = !!(p && p.stamp);
+  const t = !p || !p.stamp ? '' : !stampReady(p) ? 'Making the stamped copy…' : p.marked ? 'The stamp is on the marked copy, ' + markedName(p) + ' (shown above).' : 'Stamped copy: ' + stampedName(p) + ' (shown above).';
+  $('psStamped').textContent = t; $('psStamped').hidden = !t;
+  // The picture shows the stamped copy once it is made, so the look can be checked; the photo itself is unchanged.
+  const shown = !!(p && p.stamp && p.stamped && stampReady(p));
+  showPic($('psImg'), shown ? p.stamped.blob : (p && (p.blob || p.thumb)) || null);
+  $('psImg').alt = shown ? 'Stamped copy. The stamp reads: ' + stampLines(p).join(' / ') : '';
+}
+async function setStamp(list, on) {
+  let n = 0;
+  for (const p of list) {
+    if (!!p.stamp === on || !p.blob) continue;
+    const r = await DB.update(p.id, r => { if (on) r.stamp = true; else delete r.stamp; });
+    if (r) { patchPhoto(p.id, x => { if (on) x.stamp = true; else delete x.stamp; }); n++; }
+  }
+  return n;
+}
+$('psStamp').addEventListener('change', async () => {
+  const p = psRec; if (!p) return;
+  const on = $('psStamp').checked, box = $('psStamp');
+  box.disabled = true;
+  try {
+    try { await setStamp([p], on); }
+    catch (err) { box.checked = !on; setStatus('The stamp could not be ' + (on ? 'turned on' : 'taken off') + '. Storage may be full.', true); return; }
+    psStampShow(p);
+    await stampTest(p.testId);
+    const q = review.list.find(x => x.id === p.id) || p;
+    setStatus(on ? (stampReady(q) ? (q.marked ? 'The stamp is now on ' + markedName(q) : stampedName(q) + ' made') + '. The photo itself is not changed.' : 'The stamped copy could not be made. Storage may be full.')
+      : 'Stamp taken off ' + q.fileName + '. The photo itself is not changed.', on && !stampReady(q));
+    await renderReview();
+    if (psRec && psRec.id === p.id && !$('photoSheet').hidden) openPhoto(review.list.find(x => x.id === p.id) || p);
+  } finally { box.disabled = false; }
+});
+$('stampAll').addEventListener('click', async () => {
+  $('revMore').hidden = true;
+  const id = review.testId;
+  let n = 0;
+  try { n = await setStamp(review.list, true); } catch (err) { setStatus('The stamp could not be turned on for every photo. Storage may be full.', true); }
+  await stampTest(id, (i, t) => setStatus('Making stamped copies: ' + i + ' of ' + t + '.'));
+  await renderReview();
+  if (n || review.list.length) setStatus(review.list.every(stampReady) ? 'Every photo is stamped (' + plural(n, 'photo', 'photos') + ' turned on). The photos themselves are not changed.' : 'Some stamped copies could not be made. Storage may be full.', !review.list.every(stampReady));
+});
+$('stampNone').addEventListener('click', async () => {
+  $('revMore').hidden = true;
+  const on = review.list.filter(p => p.stamp).length;
+  if (!on) { setStatus('No photo in this test is stamped.'); return; }
+  if (!await ask('Take the stamp off ' + plural(on, 'photo', 'photos') + '? Their stamped copies are removed' + (BK.dir ? ', in the backup folder too' : '') + '. The photos themselves are not changed.', 'Take off')) return;
+  try { await setStamp(review.list, false); } catch (err) { setStatus('The stamp could not be taken off every photo.', true); }
+  await stampTest(review.testId);
+  await renderReview();
+  setStatus('Stamp taken off ' + plural(on, 'photo', 'photos') + '. The photos themselves are not changed.');
+});
+// Setup: the look, with a live preview on a sample picture drawn here (no real photo is used).
+const STAMP_SAMPLE = { testId: 'TEST-01042', sampleNo: 2, stageCode: 'DRP', stageName: 'Drop', stepNo: 3, stepName: 'Front', shot: 1, note: 'Corner crushed on the drop', takenAt: Date.now() };
+function stampPreview() {
+  const c = $('stPreview'), g = c.getContext('2d'), w = c.width, h = c.height;
+  const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#8d9590'); sky.addColorStop(1, '#5f6763');
+  g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#b08c60'; g.fillRect(w * 0.22, h * 0.2, w * 0.56, h * 0.58);   // a plain cardboard box
+  g.fillStyle = '#c9a676'; g.fillRect(w * 0.22, h * 0.2, w * 0.56, h * 0.1);
+  g.fillStyle = '#e8e2d0'; g.fillRect(w * 0.42, h * 0.45, w * 0.16, h * 0.12);
+  drawStamp(g, stampLines(STAMP_SAMPLE), w, h, stampSet);
+}
+function renderStampSetup() {
+  const st = stampSet;
+  $('stAuto').checked = st.auto;
+  document.querySelectorAll('#stampBox [data-show]').forEach(b => { b.checked = !!st.show[b.dataset.show]; });
+  $('stOwn').value = st.own; $('stOwn').hidden = !st.show.own;
+  $('stSize').value = st.size; $('stSizeOut').textContent = st.size + '%';
+  $('stBg').value = st.bg; $('stBgOut').textContent = st.bg === 0 ? 'none' : st.bg === 100 ? 'solid' : st.bg + '%';
+  const sel = $('stPos');
+  if (!sel.options.length) for (const [k, v] of Object.entries(STAMP_POS)) { const o = document.createElement('option'); o.value = k; o.textContent = v; sel.appendChild(o); }
+  sel.value = st.pos;
+  document.querySelectorAll('input[name="stCol"]').forEach(r => { r.checked = r.value === st.color; });
+  stampPreview();
+}
+function stampFromForm() {
+  const show = {};
+  document.querySelectorAll('#stampBox [data-show]').forEach(b => { show[b.dataset.show] = b.checked; });
+  const col = document.querySelector('input[name="stCol"]:checked');
+  store.set(K.stamp, { auto: $('stAuto').checked, show, own: $('stOwn').value.slice(0, MAX_OWN), size: Number($('stSize').value), bg: Number($('stBg').value), pos: $('stPos').value, color: col ? col.value : 'white' });
+  stampSet = readStampSet();
+  renderStampSetup();
+  $('stStatus').textContent = !STAMP_ITEMS.some(k => stampSet.show[k]) ? 'Nothing is ticked, so stamped copies will have no text.'
+    : 'Saved. Photos already stamped take the new look when their test is next opened in Review or saved.';
+}
+document.querySelectorAll('#stampBox input, #stPos').forEach(el => el.addEventListener(el.type === 'range' || el.type === 'text' ? 'input' : 'change', stampFromForm));
+$('stReset').addEventListener('click', () => { store.del(K.stamp); stampSet = readStampSet(); renderStampSetup(); $('stStatus').textContent = 'Back to the starter look. Stamp new photos is off.'; });
 // ---------- before/after image (W3, D42): the before photo on the left, this "after" photo on the right, each with a
 // caption strip under it (stage and shot name), as one new JPEG for pasting into a report. The two photos are only
 // read: nothing stored, named or numbered changes, and the new image is not kept in the app (make it again any time).
@@ -2600,7 +2926,9 @@ function csvBlob(list) {
     rows.push(row);
     // A marked copy gets its own row right under its photo, same columns (v0.16.0, D45): its own file name, time,
     // size and bytes, and in the camera column which photo it is a marked copy of. The note stays on the photo's row.
-    if (p.marked) rows.push(row.slice(0, 8).concat([markedName(p), localStamp(p.marked.at), 'marked copy of ' + p.fileName, p.marked.w || p.width, p.marked.h || p.height, p.marked.bytes, '', row[15]]));
+    // A stamped copy (v0.17.0) gets a row the same way; a photo both marked and stamped has one copy with both on it.
+    const c = copyOf(p);
+    if (c) rows.push(row.slice(0, 8).concat([c.name, localStamp(c.at), (c.kind === 's' ? 'stamped copy of ' : c.stamped ? 'marked and stamped copy of ' : 'marked copy of ') + p.fileName, c.w || p.width, c.h || p.height, c.bytes, '', row[15]]));
   }
   return new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n'], { type: 'text/csv' });
 }
@@ -2664,8 +2992,9 @@ function exportEntries() {
   for (const p of list) {
     const dir = p.sampleId ? p.sampleId + '/' : '';
     entries.push({ name: dir + p.fileName, blob: p.blob, at: p.takenAt });
-    // A marked copy goes right after its photo, in the same folder (v0.16.0).
-    if (p.marked) entries.push({ name: dir + markedName(p), blob: p.marked.blob, at: p.marked.at });
+    // A marked or stamped copy goes right after its photo, in the same folder (v0.16.0, v0.17.0).
+    const c = copyOf(p);
+    if (c) entries.push({ name: dir + c.name, blob: c.blob, at: c.at });
   }
   entries.push({ name: logName(id), blob: csvBlob(list), at: Date.now() });
   return entries;
@@ -2673,10 +3002,12 @@ function exportEntries() {
 $('saveZip').addEventListener('click', async () => {
   const id = review.testId, list = review.list;
   if (!list.length) return;
-  const total = list.reduce((n, p) => n + p.bytes + (p.marked ? p.marked.bytes : 0), 0);
-  if (total > 3.5e9 || list.length > 60000) { setStatus('This test is too large for one zip file. Use Save to a folder.', true); return; }
-  $('saveZip').disabled = true; setStatus('Building ' + id + '.zip.');
+  $('saveZip').disabled = true;
   try {
+    await stampFirst();
+    const total = list.reduce((n, p) => n + p.bytes + (copyOf(p) ? copyOf(p).bytes : 0), 0);
+    if (total > 3.5e9 || list.length > 60000) { setStatus('This test is too large for one zip file. Use Save to a folder.', true); return; }
+    setStatus('Building ' + id + '.zip.');
     const zip = await buildZip(exportEntries().map(e => ({ name: id + '/' + e.name, blob: e.blob, at: e.at })));
     download(zip, id + '.zip');
     setStatus(id + '.zip is on its way to your Downloads: ' + whatSaved(list) + ', ' + fmtMB(zip.size) + '.');
@@ -2694,6 +3025,7 @@ $('saveFolder').addEventListener('click', async () => {
   }
   $('saveFolder').disabled = true;
   try {
+    await stampFirst();
     const dir = await root.getDirectoryHandle(id, { create: true });
     const entries = exportEntries();
     // Every name already in the test folder and in its sample folders, as "sub/name" or "name".
@@ -2850,7 +3182,9 @@ const BK = {
     const out = [];
     for (const p of list) {
       out.push({ key: p.id, parts: this.pathOf(p), blob: p.blob, bytes: p.bytes });
-      if (p.marked) out.push({ key: 'm' + p.id, parts: this.pathOf(p).slice(0, -1).concat(markedName(p)), blob: p.marked.blob, bytes: p.marked.bytes, at: p.marked.at });
+      // and a stamped copy under "s" + the photo id (v0.17.0); a marked and stamped photo has one copy, under "m".
+      const c = copyOf(p);
+      if (c) out.push({ key: c.kind + p.id, parts: this.pathOf(p).slice(0, -1).concat(c.name), blob: c.blob, bytes: c.bytes, at: c.at });
     }
     return out;
   },
@@ -2900,8 +3234,8 @@ const BK = {
   // For the delete questions: says when the photo's copy in the backup folder goes too.
   note(p) {
     if (!this.dir) return '';
-    const n = (this.done.has(p.id) ? 1 : 0) + (this.done.has('m' + p.id) ? 1 : 0);
-    return n === 2 ? ' Both copies in the backup folder go too.' : n ? ' Its copy in the backup folder goes too.' : '';
+    const n = (this.done.has(p.id) ? 1 : 0) + (this.done.has('m' + p.id) ? 1 : 0) + (this.done.has('s' + p.id) ? 1 : 0);
+    return n === 3 ? ' All 3 copies in the backup folder go too.' : n === 2 ? ' Both copies in the backup folder go too.' : n ? ' Its copy in the backup folder goes too.' : '';
   }
 };
 const bkName = () => (BK.dir && BK.dir.name) || 'the backup folder';
@@ -2970,7 +3304,7 @@ const SHARE_MAX_FILES = 10, SHARE_MAX_BYTES = 50 * 1024 * 1024;
 const SHARE_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', csv: 'text/csv' };
 const shareOK = () => !!(window.isSecureContext && navigator.share && navigator.canShare);
 let drive = null;   // { key, parts: [[File]], next, left: [names not shareable] }
-function driveKey(id, list) { return id + '|' + list.map(p => p.id + ':' + p.fileName + (p.marked ? ':m' + p.marked.at : '')).join('|'); }
+function driveKey(id, list) { return id + '|' + list.map(p => { const c = copyOf(p); return p.id + ':' + p.fileName + (c ? ':' + c.kind + c.at : ''); }).join('|'); }
 function drivePlan(id, list) {
   const files = [], left = [];
   const add = (blob, name) => {
@@ -2979,7 +3313,7 @@ function drivePlan(id, list) {
     files.push(new File([blob], name, { type }));
   };
   add(csvBlob(list), logName(id));
-  for (const p of list) { add(p.blob, p.fileName); if (p.marked) add(p.marked.blob, markedName(p)); }
+  for (const p of list) { add(p.blob, p.fileName); const c = copyOf(p); if (c) add(c.blob, c.name); }
   const parts = [];
   for (let i = 0; i < files.length; i += SHARE_MAX_FILES) parts.push(files.slice(i, i + SHARE_MAX_FILES));
   return { key: driveKey(id, list), parts, next: 0, left };
@@ -2989,7 +3323,7 @@ function driveShow() {
   $('sendDrive').hidden = !show; $('driveNote').hidden = !show;
   if (!show) return;
   if (drive && drive.key !== driveKey(id, list)) drive = null;   // photos changed since: start again from part 1
-  const n = drive ? drive.parts.length : Math.ceil((list.length + markedCount(list) + 1) / SHARE_MAX_FILES);
+  const n = drive ? drive.parts.length : Math.ceil((list.length + list.filter(p => copyOf(p)).length + 1) / SHARE_MAX_FILES);
   $('sendDrive').textContent = drive && drive.next > 0 && drive.next < n ? 'Send part ' + (drive.next + 1) + ' of ' + n : 'Send to Drive';
   $('driveNote').textContent = 'Send to Drive opens the share menu: pick Drive, then a folder named ' + id + '. ' +
     (n > 1 ? 'The phone sends up to 10 files at a time, so this test goes in ' + n + ' parts, one tap each; pick the same folder each time. ' : '') +
@@ -2998,6 +3332,12 @@ function driveShow() {
 $('sendDrive').addEventListener('click', async () => {
   const id = review.testId, list = review.list;
   if (!list.length || !shareOK()) return;
+  // The share menu only opens straight from a tap, so stamped copies still being made mean one more tap.
+  if (list.some(p => !stampReady(p))) {
+    setStatus('Making the stamped copies first. Tap Send to Drive again in a moment.');
+    stampTest(id).then(() => { if (review.testId === id && !$('v-review').hidden) { setStatus(list.some(p => !stampReady(p)) ? 'Some stamped copies could not be made. Storage may be full.' : 'Stamped copies ready. Tap Send to Drive.', list.some(p => !stampReady(p))); driveShow(); } });
+    return;
+  }
   if (!drive || drive.key !== driveKey(id, list) || drive.next >= drive.parts.length) drive = drivePlan(id, list);
   const n = drive.parts.length, part = drive.parts[drive.next];
   if (!part) { setStatus('None of these files can go through the share menu. Use Save to a folder.', true); return; }
@@ -3041,6 +3381,7 @@ function renderSetup() {
   $('dNames').value = defects.names.join('\n');
   $('dStatus').textContent = '';
   $('bkStatus').textContent = ''; bkShow();
+  renderStampSetup(); $('stStatus').textContent = '';
 }
 $('gNew').addEventListener('click', () => { gEditing = 'new'; go('guides'); });
 

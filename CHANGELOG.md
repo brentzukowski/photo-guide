@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.17.0 (2026-12-13): photo stamp
+
+Text such as the test ID, shot and time drawn on a copy of a photo, for reports (D46). Brent asked for the look to be adjustable and for the stamp to be on or off for each photo; the rest are Claude's recommendations, OKed with "run it". No photo, file name, number or photo-log column changed, and the photo database is unchanged (still version 1); everything saved by older versions opens as before, with the stamp off.
+
+- **The photo never changes (D6).** The stamp goes on a new copy at the photo's full size (JPEG, quality 92%), named after the photo plus `_stamped`: `TEST-01042-002_DRP_03_Front_stamped.jpg`. It goes right after its photo in Zip, Save to a folder, the backup folder and Send to Drive, with its own photo-log row ("stamped copy of <photo>"). A photo that is also marked up has one copy with both the marks and the stamp, still named `_marked` (its log row says "marked and stamped copy of").
+- **On or off for each photo.** In Review, tap a photo and tick **Stamp this photo**. The picture then shows the stamped copy. Review's More menu has **Stamp every photo** and **Take the stamp off every photo** (asks first). A **Stamp** tag shows on stamped thumbnails. Taking the stamp off removes the copy, from the backup folder too.
+- **The look, in Setup > Photo stamp,** with a live preview on a sample picture: **Stamp new photos** (off at first); what it shows (Test ID, Stage and shot, Date and time ticked; Sample number, the photo's note and your own text can be added); **text size** 2% to 8% of the photo's shorter side (3% at first: 91 px on a 4032 x 3024 photo); **background** 0% to 100% (60% at first; under 50% the text also gets a thin edge); **where**: any corner, or a bar along the top or bottom; **colour**: white text on black, black on white, or yellow on black. **Starter look** puts it back.
+- **Sizes, for checking:** text size fs = size% of the shorter side; padding 0.5 fs; line height 1.3 fs; gap from the edge 2% of the shorter side (none for a bar); a corner box is at most 70% of the photo's width, long lines wrap (at most 3 rows each).
+- **Kept up to date by itself.** A stamped copy is made again when what it shows changes: a new name or note, new markup, or a new look in Setup (the next time the test is opened in Review or saved). New photos with Stamp new photos on get their copy in the background, so the camera is not slowed.
+- One new stored settings key, `pg.stamp.v1`, written only once you change the look. Each stamped photo gets an optional `stamp` field and its copy (`stamped`).
+- Automated checks: 404 before, 444 now (40 new, with hand-worked box sizes, colours and file lists). Changed old checks: the version (0.16.1 to 0.17.0) only.
+
 ## 0.16.1 (2026-12-13): mark up any photo
 
 - **Mark up on every photo.** Brent asked for it on every photo, not only defects (answers that part of D45). In Review, tap any photo (a guided shot, a defect or a No guide photo), then **Mark up**. Its copy is named the same way: `TEST-01042-002_DRP_03_Front_marked.jpg`, `T-1042_X05_Corner_marked.jpg`. Everything else as in 0.16.0. No name, number, stored key or saved photo changed.

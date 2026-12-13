@@ -7,7 +7,6 @@
 | File name builder: choose which parts appear and in what order | Setup chat, 11 Dec |
 | Repeat blocks in guides (one stage per drop, set the count at test start) | Setup chat, 11 Dec |
 | Report-ready PDF photo sheet per test, with captions and notes | 3 Dec |
-| Optional stamp of test ID and shot name on a copy of the photo (originals untouched) | 3 Dec |
 | Volume button as shutter (needs a native Android app) | Setup chat, 11 Dec |
 | Native Android app, only if the web app falls short on quality or saving | 3 Dec, cheap on Pixel 8 |
 | Optional location tag on a defect (corner, edge or face number, for example ISTA-style numbering) kept in the photo log | Setup chat, 11 Dec |
