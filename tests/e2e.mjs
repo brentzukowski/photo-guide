@@ -103,9 +103,9 @@ try {
 
   // 1. one version number everywhere
   const swVersion = /const VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1];
-  check('version: page title shows 0.17.0', (await page.title()) === 'Photo Guide v0.17.0');
-  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.17.0' && swVersion === '0.17.0');
-  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.17.0');
+  check('version: page title shows 0.18.0', (await page.title()) === 'Photo Guide v0.18.0');
+  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.18.0' && swVersion === '0.18.0');
+  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.18.0');
 
   // 2. naming rules (expected names written by hand)
   const names = await page.evaluate(() => { const g = window.photoGuide; return [
@@ -233,8 +233,8 @@ try {
   check('zip: passes the standard unzip integrity test', unzipOk);
   const csv = z.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: header row as designed', csv[0] === '"test_id","sample_id","guide","stage_code","stage_name","shot_no","shot_name","extra_no","file_name","taken_local_time","camera","width_px","height_px","bytes","note","tool"');
-  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.17.0, created by Brent"')));
-  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.17.0, created by Brent"'), csv[5]);
+  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.18.0, created by Brent"')));
+  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.18.0, created by Brent"'), csv[5]);
 
   // 10. save to a folder. The picker itself cannot be driven by a script, so it is pointed at a
   //     private browser folder; everything after the picker is the real code.
@@ -364,8 +364,8 @@ try {
   const csv2 = z2.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('named photos: the log carries the X number, the name and the note', csv2.length === 3 &&
     csv2[1].startsWith('"N-9","","Named photos (no guide)","","","X01","Corner crush, left","1","N-9_X01_Corner-crush-left.jpg",') &&
-    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.17.0, created by Brent"') &&
-    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.17.0, created by Brent"'), csv2[1]);
+    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.18.0, created by Brent"') &&
+    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.18.0, created by Brent"'), csv2[1]);
   await finishAnyway(page);
   await page.waitForSelector('#v-home:not([hidden])');
 
@@ -712,7 +712,7 @@ try {
   check('zip: defect photos are byte-for-byte the originals', appDefects.every(n => z5.hashes['TEST-01042/' + n.slice(0, 14) + '/' + n] === sampleHash));
   const csv5 = z5.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: the defect row has D01, its name and its note', csv5[2].startsWith('"TEST-01042","TEST-01042-001","Defect demo","PRE","Before","D01","Crush","1","TEST-01042-001_PRE_D01_Crush.jpg",') &&
-    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.17.0, created by Brent"') && csv5.length === 8, csv5[2]);
+    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.18.0, created by Brent"') && csv5.length === 8, csv5[2]);
 
   await openPhoto(p3, 4); await p3.click('#psDelete');
   await p3.waitForSelector('#dlg:not([hidden])');
@@ -1073,7 +1073,7 @@ try {
   const fileOf = async (pg, click) => { const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click(click)]); const f = path.join(OUT, dl.suggestedFilename()); await dl.saveAs(f); return { name: dl.suggestedFilename(), text: fs.readFileSync(f, 'utf8') }; };
   const all = await fileOf(p6, '#gShareAll');
   // Written by hand: heading, then each guide's marker and its lines; the old guide (no format) is marked OLD.
-  const allText = 'Photo Guide guides file. Made with Photo Guide v0.17.0 on 2026-12-12 09:30. Created by Brent.\r\n' +
+  const allText = 'Photo Guide guides file. Made with Photo Guide v0.18.0 on 2026-12-12 09:30. Created by Brent.\r\n' +
     'To use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n' +
     '=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n\r\n' +
     '=== GUIDE, OLD: Old guide\r\n# Label\r\nFront\r\n* Top\r\n';
@@ -1083,7 +1083,7 @@ try {
   await p6.locator('#guideList .gitem', { hasText: 'Drop test' }).click(); await p6.waitForSelector('#v-guides:not([hidden])');
   const one = await fileOf(p6, '#gShare');
   check('share: one guide from the editor, named after the guide', one.name === 'guide_Drop-test.txt' &&
-    one.text === 'Photo Guide guides file. Made with Photo Guide v0.17.0 on 2026-12-12 09:30. Created by Brent.\r\nTo use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n', JSON.stringify(one));
+    one.text === 'Photo Guide guides file. Made with Photo Guide v0.18.0 on 2026-12-12 09:30. Created by Brent.\r\nTo use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n', JSON.stringify(one));
   await p6.fill('#gSteps', '# PRE Before\nFront');
   let dlNow = false; p6.once('download', () => { dlNow = true; });
   await p6.click('#gShare'); await p6.waitForTimeout(300);
@@ -1216,6 +1216,32 @@ try {
     same(await p8.evaluate(() => { const s = JSON.parse(localStorage.getItem('pg.session.v1')); return [s.guide.id, s.stepIndex]; }), ['gB', 0]) &&
     (await p8.evaluate(() => window.photoGuide && 1)) === 1);
 
+  // v0.18.0. Copy a test's setup: the New test screen offers earlier tests; picking one fills the guide and samples.
+  await home8(); await openNew(p8);
+  check('copy setup: the New test screen lists the open test with its guide', same(await p8.locator('#copySel option').allInnerTexts(), ['None, set it up by hand', 'R-1: Guide B']) && await p8.locator('#copyBox').isVisible(),
+    JSON.stringify(await p8.locator('#copySel option').allInnerTexts()));
+  await p8.selectOption('#guideSel', 'gA'); await p8.selectOption('#copySel', 'R-1');
+  check('copy setup: picking it sets the guide and samples and says what to do next, with the test ID still empty',
+    (await p8.inputValue('#guideSel')) === 'gB' && (await p8.inputValue('#samples')) === '1' && (await p8.inputValue('#testId')) === '' &&
+    (await t8('#copyNote')) === 'Copied from R-1. Type the new test ID.', await t8('#copyNote'));
+  // Two samples: a made-up open test, put in the saved list and loaded again
+  await p8.evaluate(g => localStorage.setItem('pg.open.v1', JSON.stringify([{ testId: 'Z-9', guide: g, samples: 2, stepIndex: 0, startedAt: 1790000000000 }])), gA);
+  await p8.evaluate(() => { history.replaceState(null, '', location.pathname); }); await p8.reload(); await p8.waitForSelector('#v-home:not([hidden])'); await openNew(p8);
+  check('copy setup: an open test with 2 samples is listed with them', same(await p8.locator('#copySel option').allInnerTexts(), ['None, set it up by hand', 'R-1: Guide B', 'Z-9: Guide A, 2 samples']), JSON.stringify(await p8.locator('#copySel option').allInnerTexts()));
+  await p8.selectOption('#copySel', 'Z-9');
+  check('copy setup: it copies Guide A and 2 samples', (await p8.inputValue('#guideSel')) === 'gA' && (await p8.inputValue('#samples')) === '2');
+  await p8.fill('#testId', 'Z-10');
+  check('copy setup: the note shows the new test ID with the copied guide', (await t8('#idNote')).startsWith('Files are named Z-10-001_01_Front.jpg and grouped under Z-10, with a folder for each sample (Z-10-001 to Z-10-002).'), await t8('#idNote'));
+  await p8.screenshot({ path: path.join(OUT, '33-copy-setup.png') });
+  await p8.evaluate(() => { localStorage.removeItem('pg.open.v1'); history.replaceState(null, '', location.pathname); });
+  await p8.reload(); await p8.waitForSelector('#v-home:not([hidden])');
+  // From the review screen: More, Copy this setup
+  await p8.locator('#openList li[data-test="R-1"] button.rev').click(); await p8.waitForSelector('#v-review:not([hidden])');
+  await revMore(p8); await p8.click('#copySetup'); await p8.waitForSelector('#v-new:not([hidden])');
+  check('copy setup: from Review it opens New test with the setup already copied', (await p8.inputValue('#copySel')) === 'R-1' && (await p8.inputValue('#guideSel')) === 'gB' &&
+    (await t8('#copyNote')) === 'Copied from R-1. Type the new test ID.');
+  await home8();
+
   // A4. leaving the camera while a photo is being stored: kept under its test, no error, the guide moves on
   await p8.evaluate(() => { const o = window.createImageBitmap; window.createImageBitmap = (...a) => new Promise(r => setTimeout(r, 800)).then(() => o(...a)); });
   await p8.setInputFiles('#fileCam', samplePath);
@@ -1253,7 +1279,7 @@ try {
   check('photo log: =SUM(A1) and +Guide F get an apostrophe; test ID, numbers and file name unchanged',
     z8.bad === null && same(z8.names, ['F-1/F-1_01_SUMA1.jpg', 'F-1/F-1_photo-log.csv']) &&
     csv8[1].startsWith('"F-1","","\'+Guide F","","","1","\'=SUM(A1)","1","F-1_01_SUMA1.jpg",') &&
-    csv8[1].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.17.0, created by Brent"'), csv8[1]);
+    csv8[1].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.18.0, created by Brent"'), csv8[1]);
 
   // A10. a photo renamed after a folder save: saving again says the old file was left in the folder
   await p8.evaluate(() => { window.showDirectoryPicker = async () => navigator.storage.getDirectory(); });
@@ -1986,8 +2012,8 @@ try {
   check('markup log: same header as before (no column added)', csv14[0] === '"test_id","sample_id","guide","stage_code","stage_name","shot_no","shot_name","extra_no","file_name","taken_local_time","camera","width_px","height_px","bytes","note","tool"');
   check('markup log: 5 lines, the copy\'s row right under its photo', csv14.length === 5 && csv14[2].includes('"MK-1_PRE_D01_Crush.jpg"') && csv14[3].includes('"MK-1_PRE_D01_Crush_marked.jpg"') && csv14[4].includes('"MK-1_PRE_D01_Crush_2.jpg"'), JSON.stringify(csv14));
   check('markup log: the copy\'s row says what it is a copy of, with its own size', csv14[3].startsWith('"MK-1","","Synthetic","PRE","Before","D01","Crush","1","MK-1_PRE_D01_Crush_marked.jpg",') &&
-    csv14[3].endsWith('"marked copy of MK-1_PRE_D01_Crush.jpg","1600","1200","' + mBuf.length + '","","Photo Guide v0.17.0, created by Brent"'), csv14[3]);
-  check('markup log: the photo\'s own row unchanged', csv14[2].includes('"phone camera","1600","1200","' + card.length + '","","Photo Guide v0.17.0, created by Brent"'), csv14[2]);
+    csv14[3].endsWith('"marked copy of MK-1_PRE_D01_Crush.jpg","1600","1200","' + mBuf.length + '","","Photo Guide v0.18.0, created by Brent"'), csv14[3]);
+  check('markup log: the photo\'s own row unchanged', csv14[2].includes('"phone camera","1600","1200","' + card.length + '","","Photo Guide v0.18.0, created by Brent"'), csv14[2]);
 
   // Backup folder: the copy is copied too.
   const folder14 = () => p14.evaluate(async () => {
@@ -2055,7 +2081,7 @@ try {
   check('markup: same databases (photo-guide v1, backup v1) and no new settings key', same(dbs14, ['photo-guide v1', 'photo-guide-backup v1']) && keys14.every(k => knownKeys.includes(k)), JSON.stringify([dbs14, keys14]));
   await ctx14.close();
 
-  // 36. photo stamp (v0.17.0, D46): text drawn on a copy named <photo>_stamped.jpg; the photo itself never changes.
+  // 36. photo stamp (v0.18.0, D46): text drawn on a copy named <photo>_stamped.jpg; the photo itself never changes.
   // Seed: test ST-1 stored exactly as v0.16.1 stores it (no stamp field, rule 12): PRE Front and defect D01 Crush with
   // a note, each the plain 1600 x 1200 cardboard picture (R 176, G 140, B 96) from 35. Clock zone UTC, so the time
   // 1765500000000 ms reads 2025-12-12 00:40 (1765500000 s = 20434 days x 86400 s + 2400 s).
@@ -2153,7 +2179,7 @@ try {
   check('stamp zip: the message counts the stamped copy', (await t15('#revStatus')).startsWith('ST-1.zip is on its way to your Downloads: 2 photos, 1 stamped copy and a photo log, '), await t15('#revStatus'));
   const csv15 = z15.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('stamp log: 4 lines, the copy\'s row under its photo, saying what it is', csv15.length === 4 && csv15[2].startsWith('"ST-1","","Synthetic","PRE","Before","1","Front","1","ST-1_PRE_01_Front_stamped.jpg",') &&
-    csv15[2].endsWith('"stamped copy of ST-1_PRE_01_Front.jpg","1600","1200","' + r15.stamped.bytes + '","","Photo Guide v0.17.0, created by Brent"'), JSON.stringify(csv15));
+    csv15[2].endsWith('"stamped copy of ST-1_PRE_01_Front.jpg","1600","1200","' + r15.stamped.bytes + '","","Photo Guide v0.18.0, created by Brent"'), JSON.stringify(csv15));
 
   // A new look in Setup: bar along the top, solid, yellow, 4%, and the note ticked. Opening Review makes the copies again.
   //   fs = round(4% x 1200) = 48; pad 24; line round(62.4) = 62; no gap; Front has 3 lines: 3 x 62 + 48 = 234 px tall.
@@ -2290,7 +2316,7 @@ try {
   slowMs = 0;
   server.closeAllConnections(); server.close(); await new Promise(r => setTimeout(r, 200));
   let offlineOk = false;
-  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.17.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
+  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.18.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
   check('offline: the app and saved tests open with the web server switched off', offlineOk);
 
   check('no script errors during the whole run', problems.length === 0, problems.join(' || '));

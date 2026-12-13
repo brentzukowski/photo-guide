@@ -7,7 +7,7 @@
 <!-- The browser itself blocks any call to another site: this page may only load its own files, and show photos
      made on the phone (blob:). Inline script and style are this one file's own code (audit S4). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Photo Guide v0.17.0</title>
+<title>Photo Guide v0.18.0</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
@@ -416,6 +416,12 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--ink);margin:0}
     <input type="text" id="testId" placeholder="T-1042" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="60">
     <p class="hint" id="idNote"></p>
 
+    <div id="copyBox" hidden>
+      <label for="copySel">Copy the setup of an earlier test</label>
+      <select id="copySel"></select>
+      <p class="hint" id="copyNote"></p>
+    </div>
+
     <label for="samples">Samples (units in this test)</label>
     <input type="text" id="samples" value="1" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off">
 
@@ -731,6 +737,7 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--ink);margin:0}
     <div class="menu">
       <button type="button" class="btn" id="keepShooting">Keep shooting</button>
       <button type="button" class="btn" id="finishTest">Finish test</button>
+      <button type="button" class="btn" id="copySetup">Copy this setup to a new test</button>
       <button type="button" class="btn" id="stampAll">Stamp every photo</button>
       <button type="button" class="btn" id="stampNone">Take the stamp off every photo</button>
       <button type="button" class="btn danger" id="deleteTest">Delete these photos</button>
@@ -821,7 +828,7 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--ink);margin:0}
 (() => {
 'use strict';
 
-const VERSION = '0.17.0';
+const VERSION = '0.18.0';
 // Only used when a live-view video frame is saved because the browser gave no full photo.
 const JPEG_QUALITY = 0.92;
 const MAX_STEPS = 99;      // shots in a guide with no stages, or in one stage (2-digit shot number)
@@ -1188,6 +1195,8 @@ let others = loadOthers(session);   // open tests not on the shooting screen
 let photos = [];                          // photos of the open test
 let review = { testId: null, list: [] };
 let testCounts = new Map();
+let testGroups = new Map();
+let copyPick = '';   // v0.18.0: a test whose setup the New test screen should copy when it opens
 let mode = store.get(K.mode, null);
 if (mode !== 'live' && mode !== 'app') mode = liveOK ? 'live' : 'app';
 if (mode === 'live' && !liveOK) mode = 'app';
@@ -1338,6 +1347,7 @@ async function countTests() {
     g.n++; g.last = Math.max(g.last, p.takenAt); g.list.push(p); groups.set(p.testId, g);
   }
   testCounts = new Map([...groups].map(([id, g]) => [id, g.n]));
+  testGroups = groups;
   return groups;
 }
 // Home (R2): open tests on top as tags, finished tests below, one New test button at the bottom.
@@ -1369,9 +1379,51 @@ async function renderNew() {
   updateGuideNote();
   $('newMode').textContent = 'Camera: ' + (mode === 'live' && liveOK ? 'Live view' : 'Phone camera') + '. Change it in Setup on the home screen, or in More while shooting.';
   await countTests();
+  fillCopySel();
+  if (copyPick) { $('copySel').value = copyPick; copyPick = ''; if ($('copySel').value) applyCopy(); }
   updateIdNote();
   $('testId').focus();
 }
+// Copy a test's setup (v0.18.0): the guide and the number of samples. Never the test ID, the photos or the shot
+// position, so the new test starts clean and its file names still start with its own ID.
+function setupOf(id) {
+  const open = findOpen(id);
+  if (open) return open.free ? { free: true, samples: 1, name: 'no guide' }
+    : { free: false, guideId: open.guide.id, guideName: open.guide.name, samples: open.samples || 1 };
+  const list = (testGroups.get(id) || { list: [] }).list;
+  if (!list.length) return null;
+  if (list.some(p => p.freeNo)) return { free: true, samples: 1, name: 'no guide' };
+  const gname = list[0].guideName, g = guides.find(x => x.name === gname);
+  return { free: false, guideId: g ? g.id : '', guideName: gname, samples: Math.max(1, ...list.map(p => p.sampleNo || 1)) };
+}
+function fillCopySel() {
+  const sel = $('copySel'); sel.textContent = '';
+  const none = document.createElement('option'); none.value = ''; none.textContent = 'None, set it up by hand'; sel.appendChild(none);
+  const openIds = openTests().map(s => s.testId);
+  const fin = [...testGroups].filter(([id]) => !openIds.includes(id)).sort((a, b) => b[1].last - a[1].last).map(([id]) => id);
+  for (const id of openIds.concat(fin).slice(0, 20)) {
+    const st = setupOf(id); if (!st) continue;
+    const o = document.createElement('option'); o.value = id;
+    o.textContent = id + ': ' + (st.free ? 'no guide' : st.guideName + (st.samples > 1 ? ', ' + plural(st.samples, 'sample', 'samples') : ''));
+    sel.appendChild(o);
+  }
+  $('copyBox').hidden = sel.options.length < 2;
+  $('copyNote').textContent = '';
+}
+function applyCopy() {
+  const id = $('copySel').value, st = id && setupOf(id);
+  if (!st) { $('copyNote').textContent = ''; return; }
+  let note = 'Copied from ' + id + '. Type the new test ID.';
+  if (st.free) $('guideSel').value = FREE.id;
+  else if (st.guideId && guides.some(g => g.id === st.guideId)) $('guideSel').value = st.guideId;
+  else note = 'The guide "' + st.guideName + '" is not in your guide list any more, so pick a guide. The samples were copied. Type the new test ID.';
+  $('samples').value = String(st.samples);
+  $('copyNote').textContent = note;
+  updateGuideNote(); updateIdNote();
+  $('testId').focus();
+}
+$('copySel').addEventListener('change', applyCopy);
+$('copySetup').addEventListener('click', () => { $('revMore').hidden = true; copyPick = review.testId; setStatus(''); go('new'); });
 // The open tests list (item 5): every unfinished test, latest activity first, with its progress.
 function renderOpen(openPhotos) {
   const ul = $('openList'); ul.textContent = '';

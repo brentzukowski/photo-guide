@@ -1,6 +1,6 @@
 # Next steps
 
-**Current state (13 Dec 2026):** v0.17.0 is the latest version: build items 1 to 6, the redesign (R1 to R3), the audit's safety fixes (F2), weekend features W1 to W4 (backup folder, Send to Drive, ghost overlay, before/after image, both in "No guide" mode) W5 (photo markup, on every photo from v0.16.1) and W6 (photo stamp, v0.17.0) are done. Next: item 7 (the rest of the polish, including dropping "Proof" from the home screen if he agrees) from Brent's notes after trying the weekend features, then F3 and item 8 when he has answered them.
+**Current state (13 Dec 2026):** v0.18.0 is the latest version: build items 1 to 6, the redesign (R1 to R3), the audit's safety fixes (F2), weekend features W1 to W4 (backup folder, Send to Drive, ghost overlay, before/after image, both in "No guide" mode) W5 (photo markup, on every photo from v0.16.1) W6 (photo stamp, v0.17.0) and copy a test's setup (v0.18.0) are done. Next: item 7 (the rest of the polish, including dropping "Proof" from the home screen if he agrees) from Brent's notes after trying the weekend features, then F3 and item 8 when he has answered them.
 
 This is the only place the current state is kept (rule 15). The latest version number is the top entry of `CHANGELOG.md`.
 
@@ -44,9 +44,10 @@ One item per chat. Sizes: S = small, M = medium, L = large. Items 1 to 6 and red
 4. Try the ghost and before/after image in "No guide" mode (hand tests H42 to H44) and confirm D44 (no pair kept when the ghost is hidden; a pick in Review is kept).
 5. Try defect markup on the phone (hand tests H45 to H47) and confirm D45: the marked copy also in Zip and as its own photo-log row.
 6. Try the photo stamp on the phone (hand tests H48 to H50): is 3% text readable in a report, and is the 60% box right? Confirm D46.
-7. Decisions with no clear yes yet: see "Open decisions" at the top of `decisions.md`. The 11 older ones can be confirmed in one go; D28, D30 extras, D32 to D35 after trying v0.7.0 to v0.10.0 on the phone.
-8. Hand tests in the hand-test Sheet, including the v0.7.0 to v0.17.0 rows.
-9. Note anything that annoyed him in real use; it feeds item 7.
+7. Try Copy setup on the phone (hand tests H51 and H52) and confirm D47.
+8. Decisions with no clear yes yet: see "Open decisions" at the top of `decisions.md`. The 11 older ones can be confirmed in one go; D28, D30 extras, D32 to D35 after trying v0.7.0 to v0.10.0 on the phone.
+9. Hand tests in the hand-test Sheet, including the v0.7.0 to v0.18.0 rows.
+10. Note anything that annoyed him in real use; it feeds item 7.
 
 ## Hand tests
 
@@ -58,6 +59,7 @@ Sheet: [Photo Guide hand test](https://claude.ai/artifact/PpzP5jtMAKraA6fSkdJfuM
 
 ## Done (newest first)
 
+- 2026-12-13: v0.18.0, copy a test's setup (guide and samples) from New test or Review.
 - 2026-12-13: v0.17.0, photo stamp on a `_stamped` copy, adjustable, on or off per photo (W6).
 - 2026-12-13: v0.16.1, Mark up on every photo, not only defects.
 - 2026-12-13: v0.16.0, defect photo markup (W5).
