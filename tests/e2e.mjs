@@ -103,9 +103,9 @@ try {
 
   // 1. one version number everywhere
   const swVersion = /const VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1];
-  check('version: page title shows 0.15.0', (await page.title()) === 'Photo Guide v0.15.0');
-  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.15.0' && swVersion === '0.15.0');
-  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.15.0');
+  check('version: page title shows 0.16.0', (await page.title()) === 'Photo Guide v0.16.0');
+  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.16.0' && swVersion === '0.16.0');
+  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.16.0');
 
   // 2. naming rules (expected names written by hand)
   const names = await page.evaluate(() => { const g = window.photoGuide; return [
@@ -233,8 +233,8 @@ try {
   check('zip: passes the standard unzip integrity test', unzipOk);
   const csv = z.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: header row as designed', csv[0] === '"test_id","sample_id","guide","stage_code","stage_name","shot_no","shot_name","extra_no","file_name","taken_local_time","camera","width_px","height_px","bytes","note","tool"');
-  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.15.0, created by Brent"')));
-  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.15.0, created by Brent"'), csv[5]);
+  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.16.0, created by Brent"')));
+  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.16.0, created by Brent"'), csv[5]);
 
   // 10. save to a folder. The picker itself cannot be driven by a script, so it is pointed at a
   //     private browser folder; everything after the picker is the real code.
@@ -364,8 +364,8 @@ try {
   const csv2 = z2.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('named photos: the log carries the X number, the name and the note', csv2.length === 3 &&
     csv2[1].startsWith('"N-9","","Named photos (no guide)","","","X01","Corner crush, left","1","N-9_X01_Corner-crush-left.jpg",') &&
-    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.15.0, created by Brent"') &&
-    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.15.0, created by Brent"'), csv2[1]);
+    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.16.0, created by Brent"') &&
+    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.16.0, created by Brent"'), csv2[1]);
   await finishAnyway(page);
   await page.waitForSelector('#v-home:not([hidden])');
 
@@ -712,7 +712,7 @@ try {
   check('zip: defect photos are byte-for-byte the originals', appDefects.every(n => z5.hashes['TEST-01042/' + n.slice(0, 14) + '/' + n] === sampleHash));
   const csv5 = z5.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: the defect row has D01, its name and its note', csv5[2].startsWith('"TEST-01042","TEST-01042-001","Defect demo","PRE","Before","D01","Crush","1","TEST-01042-001_PRE_D01_Crush.jpg",') &&
-    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.15.0, created by Brent"') && csv5.length === 8, csv5[2]);
+    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.16.0, created by Brent"') && csv5.length === 8, csv5[2]);
 
   await openPhoto(p3, 4); await p3.click('#psDelete');
   await p3.waitForSelector('#dlg:not([hidden])');
@@ -1073,7 +1073,7 @@ try {
   const fileOf = async (pg, click) => { const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click(click)]); const f = path.join(OUT, dl.suggestedFilename()); await dl.saveAs(f); return { name: dl.suggestedFilename(), text: fs.readFileSync(f, 'utf8') }; };
   const all = await fileOf(p6, '#gShareAll');
   // Written by hand: heading, then each guide's marker and its lines; the old guide (no format) is marked OLD.
-  const allText = 'Photo Guide guides file. Made with Photo Guide v0.15.0 on 2026-12-12 09:30. Created by Brent.\r\n' +
+  const allText = 'Photo Guide guides file. Made with Photo Guide v0.16.0 on 2026-12-12 09:30. Created by Brent.\r\n' +
     'To use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n' +
     '=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n\r\n' +
     '=== GUIDE, OLD: Old guide\r\n# Label\r\nFront\r\n* Top\r\n';
@@ -1083,7 +1083,7 @@ try {
   await p6.locator('#guideList .gitem', { hasText: 'Drop test' }).click(); await p6.waitForSelector('#v-guides:not([hidden])');
   const one = await fileOf(p6, '#gShare');
   check('share: one guide from the editor, named after the guide', one.name === 'guide_Drop-test.txt' &&
-    one.text === 'Photo Guide guides file. Made with Photo Guide v0.15.0 on 2026-12-12 09:30. Created by Brent.\r\nTo use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n', JSON.stringify(one));
+    one.text === 'Photo Guide guides file. Made with Photo Guide v0.16.0 on 2026-12-12 09:30. Created by Brent.\r\nTo use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n', JSON.stringify(one));
   await p6.fill('#gSteps', '# PRE Before\nFront');
   let dlNow = false; p6.once('download', () => { dlNow = true; });
   await p6.click('#gShare'); await p6.waitForTimeout(300);
@@ -1253,7 +1253,7 @@ try {
   check('photo log: =SUM(A1) and +Guide F get an apostrophe; test ID, numbers and file name unchanged',
     z8.bad === null && same(z8.names, ['F-1/F-1_01_SUMA1.jpg', 'F-1/F-1_photo-log.csv']) &&
     csv8[1].startsWith('"F-1","","\'+Guide F","","","1","\'=SUM(A1)","1","F-1_01_SUMA1.jpg",') &&
-    csv8[1].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.15.0, created by Brent"'), csv8[1]);
+    csv8[1].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.16.0, created by Brent"'), csv8[1]);
 
   // A10. a photo renamed after a folder save: saving again says the old file was left in the folder
   await p8.evaluate(() => { window.showDirectoryPicker = async () => navigator.storage.getDirectory(); });
@@ -1863,6 +1863,190 @@ try {
   check('no guide: same databases (photo-guide v1, backup v1) and no new settings key', same(dbs13, ['photo-guide v1', 'photo-guide-backup v1']) && keys13.every(k => knownKeys.includes(k)), JSON.stringify([dbs13, keys13]));
   await ctx13.close();
 
+  // 35. defect photo markup (v0.16.0, D45): an arrow, a circle or a freehand line drawn on a defect photo is saved as
+  // a new copy named <photo>_marked.jpg; the photo itself never changes. The copy goes with the photo into Zip, the
+  // backup folder and Send to Drive, and the photo log gives it its own row under the photo. Seed: test MK-1 stored
+  // exactly as v0.15.0 stores it (no marked field, rule 12): PRE Front (not a defect, so no markup), defect D01 Crush
+  // and its second photo D01 Crush_2, each a plain 1600 x 1200 cardboard-brown picture (R 176, G 140, B 96).
+  // Hand-worked line width (D45): round(0.8% of 1600) = round(12.8) = 13 px; white edge round(0.4 x 13) = 5 px a side.
+  const ctx14 = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, acceptDownloads: true, permissions: ['camera'] });
+  await ctx14.addInitScript(() => {
+    window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('PG-Backup', { create: true });
+    window.__shared = [];
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: d => !!(d && d.files && d.files.length) });
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async d => { window.__shared.push(d.files.map(f => f.name + ' ' + f.type)); } });
+  });
+  const p14 = await ctx14.newPage();
+  p14.on('pageerror', e => problems.push('pageerror (14): ' + e.message));
+  p14.on('console', m => { if (m.type() === 'error') problems.push('console (14): ' + m.text()); });
+  const t14 = sel => p14.locator(sel).innerText();
+  const card = await sharp({ create: { width: 1600, height: 1200, channels: 3, background: { r: 176, g: 140, b: 96 } } }).jpeg({ quality: 90 }).toBuffer();
+  const cardHash = sha(card);
+  await p14.goto(BASE); await p14.waitForSelector('#v-home:not([hidden])');
+  await p14.evaluate(async b64 => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open('photo-guide'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    await new Promise((res, rej) => {
+      const t = db.transaction('photos', 'readwrite'), s = t.objectStore('photos');
+      const blob = () => new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: 'image/jpeg' });
+      const common = { testId: 'MK-1', guideName: 'Synthetic', stageNo: 1, stageCode: 'PRE', stageName: 'Before', mode: 'camera-app', width: 1600, height: 1200, note: '' };
+      const add = (o, i) => { const b = blob(); s.add(Object.assign({ blob: b, thumb: b, bytes: b.size, takenAt: 1765500000000 + i * 1000 }, common, o)); };
+      add({ stepNo: 1, stepName: 'Front', shot: 1, fileName: 'MK-1_PRE_01_Front.jpg' }, 0);
+      add({ stepNo: 501, stepName: 'Crush', shot: 1, defectNo: 1, fileName: 'MK-1_PRE_D01_Crush.jpg' }, 1);
+      add({ stepNo: 501, stepName: 'Crush', shot: 2, defectNo: 1, fileName: 'MK-1_PRE_D01_Crush_2.jpg' }, 2);
+      t.oncomplete = res; t.onerror = () => rej(t.error);
+    });
+    db.close();
+  }, card.toString('base64'));
+  await p14.reload(); await p14.waitForSelector('#v-home:not([hidden])');
+  const all14 = () => p14.evaluate(async () => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open('photo-guide'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const all = await new Promise((res, rej) => { const q = db.transaction('photos').objectStore('photos').getAll(); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+    db.close();
+    const hex = async b => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await b.arrayBuffer()))).map(x => x.toString(16).padStart(2, '0')).join('');
+    return Promise.all(all.map(async x => ({ file: x.fileName, hash: await hex(x.blob), bytes: x.bytes, marked: x.marked ? { bytes: x.marked.bytes, size: x.marked.blob.size, type: x.marked.blob.type, shapes: x.marked.shapes.length, data: Array.from(new Uint8Array(await x.marked.blob.arrayBuffer())) } : null })));
+  });
+  const sheet14 = async file => { await p14.locator('#photoList li[data-file="' + file + '"] button.thumb').click(); await p14.waitForSelector('#photoSheet:not([hidden])'); };
+  const closePs14 = async () => { await p14.click('#psClose'); await p14.waitForSelector('#photoSheet', { state: 'hidden' }); };
+  await p14.locator('#testList li button', { hasText: 'MK-1' }).click(); await p14.waitForSelector('#v-review:not([hidden])');
+  await sheet14('MK-1_PRE_01_Front.jpg');
+  check('markup: no Mark up button on a photo that is not a defect', await p14.locator('#psMark').isHidden());
+  await closePs14();
+  await sheet14('MK-1_PRE_D01_Crush.jpg');
+  check('markup: a defect photo offers Mark up, and has no marked copy yet', (await t14('#psMark')) === 'Mark up' && await p14.locator('#psMarked').isHidden());
+  await p14.click('#psMark'); await p14.waitForSelector('#markSheet:not([hidden])');
+  await p14.waitForFunction(() => document.getElementById('markStatus').textContent === 'Drag from where the arrow starts to the defect.');
+  check('markup: screen names the copy it will make; Arrow picked, Undo and Save off', (await t14('#markFile')) === 'Marked copy: MK-1_PRE_D01_Crush_marked.jpg' &&
+    (await p14.getAttribute('#markSheet [data-tool="arrow"]', 'aria-pressed')) === 'true' && await p14.locator('#markUndo').isDisabled() && await p14.locator('#markSave').isDisabled() && await p14.locator('#markRemove').isHidden(), await t14('#markFile'));
+  // Photo pixels to screen points, worked out here from the canvas box: the photo is fitted whole and centred.
+  const box14 = await p14.locator('#markCanvas').boundingBox();
+  const s14 = Math.min(box14.width / 1600, box14.height / 1200), ox14 = box14.x + (box14.width - 1600 * s14) / 2, oy14 = box14.y + (box14.height - 1200 * s14) / 2;
+  const at14 = (x, y) => [ox14 + x * s14, oy14 + y * s14];
+  const drag14 = async (pts) => {
+    await p14.mouse.move(...at14(...pts[0])); await p14.mouse.down();
+    for (const q of pts.slice(1)) await p14.mouse.move(...at14(...q), { steps: 6 });
+    await p14.mouse.up();
+  };
+  await drag14([[700, 700], [705, 702]]);   // a tap-sized drag: not a mark
+  check('markup: a tap is not a mark', await p14.locator('#markUndo').isDisabled());
+  await drag14([[200, 900], [800, 600]]);   // arrow, head at (800, 600)
+  check('markup: an arrow turns on Undo and Save', !(await p14.locator('#markUndo').isDisabled()) && !(await p14.locator('#markSave').isDisabled()));
+  await p14.click('#markSheet [data-tool="pen"]');
+  await drag14([[300, 200], [400, 260], [500, 200]]);
+  await p14.click('#markUndo');
+  await p14.click('#markSheet [data-tool="circle"]');
+  check('markup: tool hint follows the tool', (await t14('#markStatus')) === 'Drag across the defect to put an oval round it.');
+  await drag14([[1000, 200], [1400, 500]]);   // oval in that box: centre (1200, 350), half-widths 200 and 150
+  await p14.screenshot({ path: path.join(OUT, '44-markup-screen.png') });
+  // Cancel with marks not saved asks first; Cancel in the question stays.
+  await p14.click('#markCancel'); await p14.waitForSelector('#dlg:not([hidden])');
+  check('markup: leaving with unsaved marks asks first', (await t14('#dlgMsg')) === 'Leave without saving these marks? The photo is not changed either way.');
+  await p14.click('#dlgCancel');
+  await p14.click('#markSave'); await p14.waitForSelector('#photoSheet:not([hidden])');
+  check('markup: back on the photo with the copy named, button now Edit markup', (await t14('#psMarked')) === 'Marked copy: MK-1_PRE_D01_Crush_marked.jpg' && (await t14('#psMark')) === 'Edit markup' &&
+    (await t14('#revStatus')) === 'MK-1_PRE_D01_Crush_marked.jpg saved. The photo itself is not changed.', await t14('#revStatus'));
+  await closePs14();
+  check('markup: the thumbnail carries a Marked tag', (await p14.locator('#photoList li[data-file="MK-1_PRE_D01_Crush.jpg"] .mtag').innerText()) === 'Marked' &&
+    (await p14.locator('#photoList li[data-file="MK-1_PRE_01_Front.jpg"] .mtag').count()) === 0);
+  let r14 = await all14();
+  const d14 = r14.find(r => r.file === 'MK-1_PRE_D01_Crush.jpg');
+  check('markup: every photo itself is byte-for-byte unchanged', r14.every(r => r.hash === cardHash), JSON.stringify(r14.map(r => r.hash.slice(0, 8))));
+  check('markup: the copy is kept with the defect photo only, with its two marks', d14.marked && d14.marked.shapes === 2 && d14.marked.type === 'image/jpeg' && d14.marked.bytes === d14.marked.size &&
+    r14.filter(r => r.marked).length === 1, JSON.stringify(d14.marked && { s: d14.marked.shapes, t: d14.marked.type }));
+  const mBuf = Buffer.from(d14.marked.data), mm = await sharp(mBuf).metadata();
+  check('markup: the copy is a JPEG at the photo\'s full size (1600 x 1200)', mm.format === 'jpeg' && mm.width === 1600 && mm.height === 1200, mm.format + ' ' + mm.width + ' x ' + mm.height);
+  const raw14 = await sharp(mBuf).removeAlpha().raw().toBuffer();
+  const px14 = (x, y) => { const i = (Math.round(y) * 1600 + Math.round(x)) * 3; return [raw14[i], raw14[i + 1], raw14[i + 2]]; };
+  const near14 = (a, b, tol = 45) => a.every((v, i) => Math.abs(v - b[i]) <= tol);
+  const RED = [255, 31, 31], CARD = [176, 140, 96], WHITE = [255, 255, 255];
+  // Arrow from (200, 900) to (800, 600): its middle (500, 750) is red. Its sides lie 9 px either way along the unit normal
+  // (0.447, 0.894): half the line (6.5 px) plus half the white edge (2.5 px), so (504, 758) is white.
+  check('markup: the arrow is red along its line', near14(px14(500, 750), RED), JSON.stringify(px14(500, 750)));
+  check('markup: the arrow has a white edge', near14(px14(504, 758), WHITE, 60), JSON.stringify(px14(504, 758)));
+  check('markup: the arrow head is filled at the tip end', near14(px14(790, 610), RED), JSON.stringify(px14(790, 610)));
+  check('markup: the oval is red at its right and top (1400, 350) and (1200, 200)', near14(px14(1400, 350), RED) && near14(px14(1200, 200), RED), JSON.stringify([px14(1400, 350), px14(1200, 200)]));
+  check('markup: inside the oval and away from the marks the photo shows as it was', near14(px14(1200, 350), CARD, 12) && near14(px14(100, 100), CARD, 12) && near14(px14(400, 250), CARD, 12),
+    JSON.stringify([px14(1200, 350), px14(100, 100), px14(400, 250)]));
+
+  // Zip: the copy goes right after its photo, and the photo log gives it its own row under the photo.
+  const [zd14] = await Promise.all([p14.waitForEvent('download'), p14.click('#saveZip')]);
+  const zp14 = path.join(OUT, 'MK-1.zip'); await zd14.saveAs(zp14);
+  const z14 = JSON.parse(execFileSync('python3', ['-I', path.join(ROOT, 'tests', 'verify_zip.py'), zp14], { encoding: 'utf8' }));
+  check('markup zip: photo, then its marked copy, then the next photo and the log', z14.bad === null && same(z14.names, ['MK-1/MK-1_PRE_01_Front.jpg', 'MK-1/MK-1_PRE_D01_Crush.jpg', 'MK-1/MK-1_PRE_D01_Crush_marked.jpg', 'MK-1/MK-1_PRE_D01_Crush_2.jpg', 'MK-1/MK-1_photo-log.csv']), JSON.stringify(z14.names));
+  check('markup zip: the photo is the original, the copy is the stored copy', z14.hashes['MK-1/MK-1_PRE_D01_Crush.jpg'] === cardHash && z14.hashes['MK-1/MK-1_PRE_D01_Crush_marked.jpg'] === sha(mBuf));
+  check('markup zip: the message counts the marked copy', (await t14('#revStatus')).startsWith('MK-1.zip is on its way to your Downloads: 3 photos, 1 marked copy and a photo log, '), await t14('#revStatus'));
+  const csv14 = z14.csv.replace(/^﻿/, '').trim().split('\r\n');
+  check('markup log: same header as before (no column added)', csv14[0] === '"test_id","sample_id","guide","stage_code","stage_name","shot_no","shot_name","extra_no","file_name","taken_local_time","camera","width_px","height_px","bytes","note","tool"');
+  check('markup log: 5 lines, the copy\'s row right under its photo', csv14.length === 5 && csv14[2].includes('"MK-1_PRE_D01_Crush.jpg"') && csv14[3].includes('"MK-1_PRE_D01_Crush_marked.jpg"') && csv14[4].includes('"MK-1_PRE_D01_Crush_2.jpg"'), JSON.stringify(csv14));
+  check('markup log: the copy\'s row says what it is a copy of, with its own size', csv14[3].startsWith('"MK-1","","Synthetic","PRE","Before","D01","Crush","1","MK-1_PRE_D01_Crush_marked.jpg",') &&
+    csv14[3].endsWith('"marked copy of MK-1_PRE_D01_Crush.jpg","1600","1200","' + mBuf.length + '","","Photo Guide v0.16.0, created by Brent"'), csv14[3]);
+  check('markup log: the photo\'s own row unchanged', csv14[2].includes('"phone camera","1600","1200","' + card.length + '","","Photo Guide v0.16.0, created by Brent"'), csv14[2]);
+
+  // Backup folder: the copy is copied too.
+  const folder14 = () => p14.evaluate(async () => {
+    const out = [];
+    async function walk(d, pre) { for await (const [n, h] of d.entries()) { if (h.kind === 'directory') await walk(h, pre + n + '/'); else out.push(pre + n + ' ' + (await h.getFile()).size); } }
+    try { await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle('PG-Backup'), ''); } catch (e) { return null; }
+    return out.sort();
+  });
+  const wait14 = async (pred, label) => { for (let i = 0; i < 100; i++) { const f = await folder14(); if (f && pred(f)) return f; await p14.waitForTimeout(100); } check('markup backup: waited for ' + label, false, JSON.stringify(await folder14())); return await folder14(); };
+  const jpgs = f => f.filter(x => x.includes('.jpg'));
+  await p14.click('#revBack'); await p14.waitForSelector('#v-home:not([hidden])');
+  await p14.click('#setupBtn'); await p14.waitForSelector('#v-setup:not([hidden])');
+  await p14.click('#bkPick'); await p14.waitForFunction(() => document.getElementById('bkStatus').textContent.startsWith('Backup folder set'));
+  let f14 = await wait14(f => f.length === 5, 'four files and the log');
+  check('markup backup: the photos, the marked copy and the log are in the folder', same(jpgs(f14), ['MK-1/MK-1_PRE_01_Front.jpg ' + card.length, 'MK-1/MK-1_PRE_D01_Crush.jpg ' + card.length, 'MK-1/MK-1_PRE_D01_Crush_2.jpg ' + card.length, 'MK-1/MK-1_PRE_D01_Crush_marked.jpg ' + mBuf.length]), JSON.stringify(f14));
+  await p14.click('#setupClose'); await p14.waitForSelector('#v-home:not([hidden])');
+  await p14.locator('#testList li button', { hasText: 'MK-1' }).click(); await p14.waitForSelector('#v-review:not([hidden])');
+
+  // Edit markup: the marks come back and can be undone; saving replaces the copy (in the app and in the folder).
+  await sheet14('MK-1_PRE_D01_Crush.jpg'); await p14.click('#psMark'); await p14.waitForSelector('#markSheet:not([hidden])');
+  await p14.waitForFunction(() => /arrow/.test(document.getElementById('markStatus').textContent));
+  check('markup edit: the marks are back, Undo on, Save off until something changes, Remove offered', !(await p14.locator('#markUndo').isDisabled()) && await p14.locator('#markSave').isDisabled() && await p14.locator('#markRemove').isVisible());
+  await p14.click('#markUndo');   // takes off the oval
+  await p14.click('#markSave'); await p14.waitForSelector('#photoSheet:not([hidden])'); await closePs14();
+  r14 = await all14();
+  const e14 = r14.find(r => r.file === 'MK-1_PRE_D01_Crush.jpg');
+  const raw14b = await sharp(Buffer.from(e14.marked.data)).removeAlpha().raw().toBuffer();
+  const px14b = (x, y) => { const i = (y * 1600 + x) * 3; return [raw14b[i], raw14b[i + 1], raw14b[i + 2]]; };
+  check('markup edit: the new copy has the arrow and no oval', e14.marked.shapes === 1 && near14(px14b(500, 750), RED) && near14(px14b(1400, 350), CARD, 12), JSON.stringify([px14b(500, 750), px14b(1400, 350)]));
+  f14 = await wait14(f => f.some(x => x === 'MK-1/MK-1_PRE_D01_Crush_marked.jpg ' + e14.marked.bytes), 'new marked copy');
+  check('markup edit: one marked copy in the folder, the new one', jpgs(f14).filter(x => x.includes('_marked')).length === 1, JSON.stringify(f14));
+
+  // Renaming the defect: the copy takes the new name (it is named after the photo), in the folder too.
+  await sheet14('MK-1_PRE_D01_Crush.jpg'); await p14.click('#psName');
+  await p14.waitForSelector('#namer:not([hidden])'); await p14.fill('#namerName', 'Tear'); await p14.click('#namerSave'); await p14.waitForSelector('#namer', { state: 'hidden' });
+  await sheet14('MK-1_PRE_D01_Tear.jpg');
+  check('markup rename: the copy is now MK-1_PRE_D01_Tear_marked.jpg', (await t14('#psMarked')) === 'Marked copy: MK-1_PRE_D01_Tear_marked.jpg', await t14('#psMarked'));
+  await closePs14();
+  f14 = await wait14(f => f.some(x => x.startsWith('MK-1/MK-1_PRE_D01_Tear_marked.jpg ')) && !f.some(x => x.includes('Crush')), 'renamed copies');
+  check('markup rename: the folder has the Tear copy, and no Crush files left', same(jpgs(f14), ['MK-1/MK-1_PRE_01_Front.jpg ' + card.length, 'MK-1/MK-1_PRE_D01_Tear.jpg ' + card.length, 'MK-1/MK-1_PRE_D01_Tear_2.jpg ' + card.length, 'MK-1/MK-1_PRE_D01_Tear_marked.jpg ' + e14.marked.bytes]), JSON.stringify(f14));
+
+  // Send to Drive: the copy goes after its photo; the note counts 5 files (log, 3 photos, 1 copy) in one part.
+  await p14.click('#sendDrive'); await p14.waitForFunction(() => window.__shared.length === 1);
+  check('markup drive: log, photos and the copy after its photo', same(await p14.evaluate(() => window.__shared[0]), ['MK-1_photo-log.csv text/csv', 'MK-1_PRE_01_Front.jpg image/jpeg', 'MK-1_PRE_D01_Tear.jpg image/jpeg', 'MK-1_PRE_D01_Tear_marked.jpg image/jpeg', 'MK-1_PRE_D01_Tear_2.jpg image/jpeg']), JSON.stringify(await p14.evaluate(() => window.__shared[0])));
+  check('markup drive: the message counts the copy', (await t14('#revStatus')) === 'MK-1 handed to the share menu: 3 photos, 1 marked copy and the photo log.', await t14('#revStatus'));
+
+  // Deleting the photo says the copy goes too (answered No here).
+  await sheet14('MK-1_PRE_D01_Tear.jpg'); await p14.click('#psDelete'); await p14.waitForSelector('#dlg:not([hidden])');
+  check('markup: deleting the photo says its marked copy and both backup copies go too', (await t14('#dlgMsg')) === 'Delete MK-1_PRE_D01_Tear.jpg from this app? Its marked copy goes too. Both copies in the backup folder go too.', await t14('#dlgMsg'));
+  await p14.click('#dlgCancel'); await p14.waitForSelector('#dlg', { state: 'hidden' }); await closePs14();
+
+  // Remove marked copy: asks, then the copy goes from the app and the folder; the photo stays.
+  await sheet14('MK-1_PRE_D01_Tear.jpg'); await p14.click('#psMark'); await p14.waitForSelector('#markSheet:not([hidden])');
+  await p14.click('#markRemove'); await p14.waitForSelector('#dlg:not([hidden])');
+  check('markup remove: asks first', (await t14('#dlgMsg')) === 'Remove the marked copy MK-1_PRE_D01_Tear_marked.jpg? The photo itself stays as it is. Its copy in the backup folder goes too.', await t14('#dlgMsg'));
+  await p14.click('#dlgOk'); await p14.waitForSelector('#photoSheet:not([hidden])');
+  check('markup remove: back on the photo, no copy, button says Mark up again', await p14.locator('#psMarked').isHidden() && (await t14('#psMark')) === 'Mark up');
+  await closePs14();
+  r14 = await all14();
+  check('markup remove: no copy kept; photos unchanged', r14.every(r => !r.marked && r.hash === cardHash));
+  f14 = await wait14(f => !f.some(x => x.includes('_marked')), 'copy removed');
+  check('markup remove: the copy is gone from the folder, the photos stay', same(jpgs(f14), ['MK-1/MK-1_PRE_01_Front.jpg ' + card.length, 'MK-1/MK-1_PRE_D01_Tear.jpg ' + card.length, 'MK-1/MK-1_PRE_D01_Tear_2.jpg ' + card.length]), JSON.stringify(f14));
+  const dbs14 = await p14.evaluate(async () => (await indexedDB.databases()).map(d => d.name + ' v' + d.version).sort());
+  const keys14 = await p14.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('pg.')).sort());
+  check('markup: same databases (photo-guide v1, backup v1) and no new settings key', same(dbs14, ['photo-guide v1', 'photo-guide-backup v1']) && keys14.every(k => knownKeys.includes(k)), JSON.stringify([dbs14, keys14]));
+  await ctx14.close();
+
   // 14. works with no signal after the first visit
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload(); await page.waitForSelector('#v-home:not([hidden])');
@@ -1878,7 +2062,7 @@ try {
   slowMs = 0;
   server.closeAllConnections(); server.close(); await new Promise(r => setTimeout(r, 200));
   let offlineOk = false;
-  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.15.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
+  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.16.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
   check('offline: the app and saved tests open with the web server switched off', offlineOk);
 
   check('no script errors during the whole run', problems.length === 0, problems.join(' || '));

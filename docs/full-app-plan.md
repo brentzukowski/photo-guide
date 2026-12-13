@@ -75,6 +75,10 @@ photo is the camera's picture alone.
 photo on the left and the after photo on the right, a caption strip (stage and shot name) under each, named
 `<after photo name>_vs_<before stage code>.jpg`. Saved or shared on demand; not stored in the app or in exports.
 
+**Defect markup** (D45, v0.16.0): from a defect photo's sheet in Review, arrow, oval and pen in one red with a white
+edge, and Undo. Saved as a copy at full size, `<photo name>_marked.jpg`, kept with the photo (field `marked`, with
+the marks so they can be edited) and exported, backed up and logged right after it. The photo itself never changes.
+
 **With no guide** (D43, D44, v0.15.0): the ghost is this test's last photo, or one picked from a strip on the camera
 view for the next photo only. The new photo keeps that pair (one optional field, `pairWith`). In Review the image
 uses the pair, or the strip asks; named `<after name>_vs_<before X number>.jpg`.
