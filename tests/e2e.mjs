@@ -103,9 +103,9 @@ try {
 
   // 1. one version number everywhere
   const swVersion = /const VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1];
-  check('version: page title shows 0.16.1', (await page.title()) === 'Photo Guide v0.16.1');
-  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.16.1' && swVersion === '0.16.1');
-  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.16.1');
+  check('version: page title shows 0.17.0', (await page.title()) === 'Photo Guide v0.17.0');
+  check('version: page code and offline worker agree', (await page.evaluate(() => window.photoGuide.VERSION)) === '0.17.0' && swVersion === '0.17.0');
+  check('version: shown on the home screen', (await text('#ver')) === 'Proof v0.17.0');
 
   // 2. naming rules (expected names written by hand)
   const names = await page.evaluate(() => { const g = window.photoGuide; return [
@@ -233,8 +233,8 @@ try {
   check('zip: passes the standard unzip integrity test', unzipOk);
   const csv = z.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: header row as designed', csv[0] === '"test_id","sample_id","guide","stage_code","stage_name","shot_no","shot_name","extra_no","file_name","taken_local_time","camera","width_px","height_px","bytes","note","tool"');
-  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.16.1, created by Brent"')));
-  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.16.1, created by Brent"'), csv[5]);
+  check('photo log: one row per photo, with the maker line', csv.length === 6 && csv.slice(1).every(r => r.endsWith('"Photo Guide v0.17.0, created by Brent"')));
+  check('photo log: phone-camera row is right', csv[5].startsWith('"T-1042","","Pallet load, before and after (starter)","","","4","Before, left side","1","T-1042_04_Before-left-side.jpg",') && csv[5].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.17.0, created by Brent"'), csv[5]);
 
   // 10. save to a folder. The picker itself cannot be driven by a script, so it is pointed at a
   //     private browser folder; everything after the picker is the real code.
@@ -364,8 +364,8 @@ try {
   const csv2 = z2.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('named photos: the log carries the X number, the name and the note', csv2.length === 3 &&
     csv2[1].startsWith('"N-9","","Named photos (no guide)","","","X01","Corner crush, left","1","N-9_X01_Corner-crush-left.jpg",') &&
-    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.16.1, created by Brent"') &&
-    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.16.1, created by Brent"'), csv2[1]);
+    csv2[1].endsWith(',"Board split 40 mm, ""outer"" flap","Photo Guide v0.17.0, created by Brent"') &&
+    csv2[2].startsWith('"N-9","","Named photos (no guide)","","","X02","Label scuff","1","N-9_X02_Label-scuff.jpg",') && csv2[2].endsWith(',"","Photo Guide v0.17.0, created by Brent"'), csv2[1]);
   await finishAnyway(page);
   await page.waitForSelector('#v-home:not([hidden])');
 
@@ -712,7 +712,7 @@ try {
   check('zip: defect photos are byte-for-byte the originals', appDefects.every(n => z5.hashes['TEST-01042/' + n.slice(0, 14) + '/' + n] === sampleHash));
   const csv5 = z5.csv.replace(/^﻿/, '').trim().split('\r\n');
   check('photo log: the defect row has D01, its name and its note', csv5[2].startsWith('"TEST-01042","TEST-01042-001","Defect demo","PRE","Before","D01","Crush","1","TEST-01042-001_PRE_D01_Crush.jpg",') &&
-    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.16.1, created by Brent"') && csv5.length === 8, csv5[2]);
+    csv5[2].endsWith(',"Corner, 20 mm","Photo Guide v0.17.0, created by Brent"') && csv5.length === 8, csv5[2]);
 
   await openPhoto(p3, 4); await p3.click('#psDelete');
   await p3.waitForSelector('#dlg:not([hidden])');
@@ -1073,7 +1073,7 @@ try {
   const fileOf = async (pg, click) => { const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click(click)]); const f = path.join(OUT, dl.suggestedFilename()); await dl.saveAs(f); return { name: dl.suggestedFilename(), text: fs.readFileSync(f, 'utf8') }; };
   const all = await fileOf(p6, '#gShareAll');
   // Written by hand: heading, then each guide's marker and its lines; the old guide (no format) is marked OLD.
-  const allText = 'Photo Guide guides file. Made with Photo Guide v0.16.1 on 2026-12-12 09:30. Created by Brent.\r\n' +
+  const allText = 'Photo Guide guides file. Made with Photo Guide v0.17.0 on 2026-12-12 09:30. Created by Brent.\r\n' +
     'To use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n' +
     '=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n\r\n' +
     '=== GUIDE, OLD: Old guide\r\n# Label\r\nFront\r\n* Top\r\n';
@@ -1083,7 +1083,7 @@ try {
   await p6.locator('#guideList .gitem', { hasText: 'Drop test' }).click(); await p6.waitForSelector('#v-guides:not([hidden])');
   const one = await fileOf(p6, '#gShare');
   check('share: one guide from the editor, named after the guide', one.name === 'guide_Drop-test.txt' &&
-    one.text === 'Photo Guide guides file. Made with Photo Guide v0.16.1 on 2026-12-12 09:30. Created by Brent.\r\nTo use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n', JSON.stringify(one));
+    one.text === 'Photo Guide guides file. Made with Photo Guide v0.17.0 on 2026-12-12 09:30. Created by Brent.\r\nTo use it: open Photo Guide, tap Setup, then Add guides from a file.\r\n\r\n=== GUIDE: Drop test\r\n# PRE Before\r\nFront\r\n* Top\r\n# DRP After drops\r\nFront\r\n', JSON.stringify(one));
   await p6.fill('#gSteps', '# PRE Before\nFront');
   let dlNow = false; p6.once('download', () => { dlNow = true; });
   await p6.click('#gShare'); await p6.waitForTimeout(300);
@@ -1253,7 +1253,7 @@ try {
   check('photo log: =SUM(A1) and +Guide F get an apostrophe; test ID, numbers and file name unchanged',
     z8.bad === null && same(z8.names, ['F-1/F-1_01_SUMA1.jpg', 'F-1/F-1_photo-log.csv']) &&
     csv8[1].startsWith('"F-1","","\'+Guide F","","","1","\'=SUM(A1)","1","F-1_01_SUMA1.jpg",') &&
-    csv8[1].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.16.1, created by Brent"'), csv8[1]);
+    csv8[1].includes('"phone camera","1600","1200","' + fs.statSync(samplePath).size + '","","Photo Guide v0.17.0, created by Brent"'), csv8[1]);
 
   // A10. a photo renamed after a folder save: saving again says the old file was left in the folder
   await p8.evaluate(() => { window.showDirectoryPicker = async () => navigator.storage.getDirectory(); });
@@ -1986,8 +1986,8 @@ try {
   check('markup log: same header as before (no column added)', csv14[0] === '"test_id","sample_id","guide","stage_code","stage_name","shot_no","shot_name","extra_no","file_name","taken_local_time","camera","width_px","height_px","bytes","note","tool"');
   check('markup log: 5 lines, the copy\'s row right under its photo', csv14.length === 5 && csv14[2].includes('"MK-1_PRE_D01_Crush.jpg"') && csv14[3].includes('"MK-1_PRE_D01_Crush_marked.jpg"') && csv14[4].includes('"MK-1_PRE_D01_Crush_2.jpg"'), JSON.stringify(csv14));
   check('markup log: the copy\'s row says what it is a copy of, with its own size', csv14[3].startsWith('"MK-1","","Synthetic","PRE","Before","D01","Crush","1","MK-1_PRE_D01_Crush_marked.jpg",') &&
-    csv14[3].endsWith('"marked copy of MK-1_PRE_D01_Crush.jpg","1600","1200","' + mBuf.length + '","","Photo Guide v0.16.1, created by Brent"'), csv14[3]);
-  check('markup log: the photo\'s own row unchanged', csv14[2].includes('"phone camera","1600","1200","' + card.length + '","","Photo Guide v0.16.1, created by Brent"'), csv14[2]);
+    csv14[3].endsWith('"marked copy of MK-1_PRE_D01_Crush.jpg","1600","1200","' + mBuf.length + '","","Photo Guide v0.17.0, created by Brent"'), csv14[3]);
+  check('markup log: the photo\'s own row unchanged', csv14[2].includes('"phone camera","1600","1200","' + card.length + '","","Photo Guide v0.17.0, created by Brent"'), csv14[2]);
 
   // Backup folder: the copy is copied too.
   const folder14 = () => p14.evaluate(async () => {
@@ -2055,6 +2055,225 @@ try {
   check('markup: same databases (photo-guide v1, backup v1) and no new settings key', same(dbs14, ['photo-guide v1', 'photo-guide-backup v1']) && keys14.every(k => knownKeys.includes(k)), JSON.stringify([dbs14, keys14]));
   await ctx14.close();
 
+  // 36. photo stamp (v0.17.0, D46): text drawn on a copy named <photo>_stamped.jpg; the photo itself never changes.
+  // Seed: test ST-1 stored exactly as v0.16.1 stores it (no stamp field, rule 12): PRE Front and defect D01 Crush with
+  // a note, each the plain 1600 x 1200 cardboard picture (R 176, G 140, B 96) from 35. Clock zone UTC, so the time
+  // 1765500000000 ms reads 2025-12-12 00:40 (1765500000 s = 20434 days x 86400 s + 2400 s).
+  // Hand-worked box for the starter look (size 3%, background 60% black, bottom left, white text), 3 lines:
+  //   text fs = round(3% x 1200) = 36 px; pad = round(0.5 x 36) = 18; line = round(1.3 x 36) = round(46.8) = 47;
+  //   gap = round(2% x 1200) = 24; box height = 3 x 47 + 2 x 18 = 177; top = 1200 - 24 - 177 = 999; left = 24.
+  //   Box colour over the card: 40% of the card = (70.4, 56, 38.4).
+  const ctx15 = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, acceptDownloads: true, permissions: ['camera'], timezoneId: 'UTC' });
+  await ctx15.addInitScript(() => {
+    window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('PG-Backup', { create: true });
+    window.__shared = [];
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: d => !!(d && d.files && d.files.length) });
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async d => { window.__shared.push(d.files.map(f => f.name + ' ' + f.type)); } });
+  });
+  const p15 = await ctx15.newPage();
+  p15.on('pageerror', e => problems.push('pageerror (15): ' + e.message));
+  p15.on('console', m => { if (m.type() === 'error') problems.push('console (15): ' + m.text()); });
+  const t15 = sel => p15.locator(sel).innerText();
+  await p15.goto(BASE); await p15.waitForSelector('#v-home:not([hidden])');
+  await p15.evaluate(async b64 => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open('photo-guide'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    await new Promise((res, rej) => {
+      const t = db.transaction('photos', 'readwrite'), s = t.objectStore('photos');
+      const blob = () => new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: 'image/jpeg' });
+      const common = { testId: 'ST-1', guideName: 'Synthetic', stageNo: 1, stageCode: 'PRE', stageName: 'Before', mode: 'camera-app', width: 1600, height: 1200 };
+      const add = (o, i) => { const b = blob(); s.add(Object.assign({ blob: b, thumb: b, bytes: b.size, takenAt: 1765500000000 + i * 60000 }, common, o)); };
+      add({ stepNo: 1, stepName: 'Front', shot: 1, note: '', fileName: 'ST-1_PRE_01_Front.jpg' }, 0);
+      add({ stepNo: 501, stepName: 'Crush', shot: 1, defectNo: 1, note: 'Corner crushed', fileName: 'ST-1_PRE_D01_Crush.jpg' }, 1);
+      t.oncomplete = res; t.onerror = () => rej(t.error);
+    });
+    db.close();
+  }, card.toString('base64'));
+  await p15.reload(); await p15.waitForSelector('#v-home:not([hidden])');
+  const all15 = () => p15.evaluate(async () => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open('photo-guide'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const all = await new Promise((res, rej) => { const q = db.transaction('photos').objectStore('photos').getAll(); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+    db.close();
+    const hex = async b => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await b.arrayBuffer()))).map(x => x.toString(16).padStart(2, '0')).join('');
+    const bytes = async b => Array.from(new Uint8Array(await b.arrayBuffer()));
+    return Promise.all(all.map(async x => ({ file: x.fileName, hash: await hex(x.blob), stamp: x.stamp, hasStampKey: 'stamp' in x,
+      stamped: x.stamped ? { bytes: x.stamped.bytes, size: x.stamped.blob.size, type: x.stamped.blob.type, w: x.stamped.w, h: x.stamped.h, data: await bytes(x.stamped.blob) } : null,
+      marked: x.marked ? { at: x.marked.at } : null })));
+  });
+  const rec15 = async file => (await all15()).find(r => r.file === file);
+  const pxOf = async data => { const b = Buffer.from(data); return { raw: await sharp(b).removeAlpha().raw().toBuffer(), meta: await sharp(b).metadata() }; };
+  const px15 = (img, x, y) => { const i = (y * 1600 + x) * 3; return [img.raw[i], img.raw[i + 1], img.raw[i + 2]]; };
+  const near15 = (a, b, tol = 14) => a.every((v, i) => Math.abs(v - b[i]) <= tol);
+  const anyIn = (img, x0, y0, x1, y1, f) => { for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) if (f(px15(img, x, y))) return true; return false; };
+  const sheet15 = async file => { await p15.locator('#photoList li[data-file="' + file + '"] button.thumb').click(); await p15.waitForSelector('#photoSheet:not([hidden])'); };
+  const closePs15 = async () => { await p15.click('#psClose'); await p15.waitForSelector('#photoSheet', { state: 'hidden' }); };
+  const waitRec15 = async (file, pred, label) => { for (let i = 0; i < 100; i++) { const r = await rec15(file); if (r && pred(r)) return r; await p15.waitForTimeout(100); } check('stamp: waited for ' + label, false); return rec15(file); };
+  const CARD15 = [176, 140, 96], BOX15 = [70, 56, 38];
+
+  // Setup: the starter look, nothing stored until something is changed.
+  await p15.click('#setupBtn'); await p15.waitForSelector('#v-setup:not([hidden])');
+  check('stamp setup: starter look (new photos not stamped, 3%, 60%, bottom left, white; ID, shot and time ticked)',
+    !(await p15.isChecked('#stAuto')) && (await t15('#stSizeOut')) === '3%' && (await t15('#stBgOut')) === '60%' && (await p15.inputValue('#stPos')) === 'bl' && await p15.isChecked('input[name="stCol"][value="white"]') &&
+    same(await p15.evaluate(() => Array.from(document.querySelectorAll('#stampBox [data-show]')).filter(b => b.checked).map(b => b.dataset.show)), ['id', 'shot', 'time']) && await p15.locator('#stOwn').isHidden());
+  check('stamp setup: no settings key until something is changed', await p15.evaluate(() => localStorage.getItem('pg.stamp.v1') === null));
+  await p15.locator('#stampBox').scrollIntoViewIfNeeded();
+  await p15.locator('#stampBox').screenshot({ path: path.join(OUT, '45-stamp-setup.png') });
+  await p15.click('#setupClose'); await p15.waitForSelector('#v-home:not([hidden])');
+
+  // An old photo opens with the stamp off; turning it on makes the copy.
+  await p15.locator('#testList li button', { hasText: 'ST-1' }).click(); await p15.waitForSelector('#v-review:not([hidden])');
+  check('stamp: photos from v0.16.1 open unstamped, with no Stamp tag', (await p15.locator('#photoList .stag').count()) === 0);
+  await sheet15('ST-1_PRE_01_Front.jpg');
+  check('stamp: the photo sheet offers Stamp this photo, off', await p15.locator('#psStampRow').isVisible() && !(await p15.isChecked('#psStamp')) && await p15.locator('#psStamped').isHidden());
+  await p15.click('#psStamp');
+  await p15.waitForFunction(() => document.getElementById('revStatus').textContent.includes('made'));
+  await p15.waitForSelector('#photoSheet:not([hidden])');
+  check('stamp on: the sheet names the copy, the message says the photo is not changed',
+    (await t15('#psStamped')) === 'Stamped copy: ST-1_PRE_01_Front_stamped.jpg (shown above).' && (await t15('#revStatus')) === 'ST-1_PRE_01_Front_stamped.jpg made. The photo itself is not changed.', await t15('#psStamped') + ' | ' + await t15('#revStatus'));
+  check('stamp on: the picture is the stamped copy; its text is test ID, stage and shot, date and time',
+    (await p15.getAttribute('#psImg', 'alt')) === 'Stamped copy. The stamp reads: ST-1 / PRE Before · 01 Front / 2025-12-12 00:40', await p15.getAttribute('#psImg', 'alt'));
+  await p15.screenshot({ path: path.join(OUT, '46-stamp-photo-sheet.png') });
+  await closePs15();
+  check('stamp on: the thumbnail carries a Stamp tag', (await p15.locator('#photoList li[data-file="ST-1_PRE_01_Front.jpg"] .stag').innerText()) === 'Stamp' && (await p15.locator('#photoList .stag').count()) === 1);
+  let r15 = await rec15('ST-1_PRE_01_Front.jpg');
+  check('stamp on: stored as stamp: true, the photo itself byte-for-byte unchanged', r15.stamp === true && r15.hash === cardHash && (await rec15('ST-1_PRE_D01_Crush.jpg')).hasStampKey === false);
+  let img15 = await pxOf(r15.stamped.data);
+  check('stamp copy: a JPEG at the photo\'s full size (1600 x 1200)', img15.meta.format === 'jpeg' && img15.meta.width === 1600 && img15.meta.height === 1200 && r15.stamped.bytes === r15.stamped.size, img15.meta.width + ' x ' + img15.meta.height);
+  check('stamp copy: box colour (60% black over the card) just inside the box at (30, 1005) and (30, 1170)', near15(px15(img15, 30, 1005), BOX15) && near15(px15(img15, 30, 1170), BOX15), JSON.stringify([px15(img15, 30, 1005), px15(img15, 30, 1170)]));
+  check('stamp copy: card colour just outside the box: above it (30, 993), below it (30, 1182), left of it (16, 1100)', near15(px15(img15, 30, 993), CARD15) && near15(px15(img15, 30, 1182), CARD15) && near15(px15(img15, 16, 1100), CARD15),
+    JSON.stringify([px15(img15, 30, 993), px15(img15, 30, 1182), px15(img15, 16, 1100)]));
+  check('stamp copy: white text inside the box', anyIn(img15, 42, 1017, 600, 1158, c => c.every(v => v > 200)));
+  check('stamp copy: the rest of the photo as it was (centre, top right, right of the box at 70% width)', near15(px15(img15, 800, 600), CARD15) && near15(px15(img15, 1590, 10), CARD15) && near15(px15(img15, 1130, 1100), CARD15));
+
+  // Zip and the photo log.
+  const [zd15] = await Promise.all([p15.waitForEvent('download'), p15.click('#saveZip')]);
+  const zp15 = path.join(OUT, 'ST-1.zip'); await zd15.saveAs(zp15);
+  const z15 = JSON.parse(execFileSync('python3', ['-I', path.join(ROOT, 'tests', 'verify_zip.py'), zp15], { encoding: 'utf8' }));
+  check('stamp zip: photo, then its stamped copy, then the next photo and the log', z15.bad === null && same(z15.names, ['ST-1/ST-1_PRE_01_Front.jpg', 'ST-1/ST-1_PRE_01_Front_stamped.jpg', 'ST-1/ST-1_PRE_D01_Crush.jpg', 'ST-1/ST-1_photo-log.csv']), JSON.stringify(z15.names));
+  check('stamp zip: the photo is the original, the copy is the stored copy', z15.hashes['ST-1/ST-1_PRE_01_Front.jpg'] === cardHash && z15.hashes['ST-1/ST-1_PRE_01_Front_stamped.jpg'] === sha(Buffer.from(r15.stamped.data)));
+  check('stamp zip: the message counts the stamped copy', (await t15('#revStatus')).startsWith('ST-1.zip is on its way to your Downloads: 2 photos, 1 stamped copy and a photo log, '), await t15('#revStatus'));
+  const csv15 = z15.csv.replace(/^﻿/, '').trim().split('\r\n');
+  check('stamp log: 4 lines, the copy\'s row under its photo, saying what it is', csv15.length === 4 && csv15[2].startsWith('"ST-1","","Synthetic","PRE","Before","1","Front","1","ST-1_PRE_01_Front_stamped.jpg",') &&
+    csv15[2].endsWith('"stamped copy of ST-1_PRE_01_Front.jpg","1600","1200","' + r15.stamped.bytes + '","","Photo Guide v0.17.0, created by Brent"'), JSON.stringify(csv15));
+
+  // A new look in Setup: bar along the top, solid, yellow, 4%, and the note ticked. Opening Review makes the copies again.
+  //   fs = round(4% x 1200) = 48; pad 24; line round(62.4) = 62; no gap; Front has 3 lines: 3 x 62 + 48 = 234 px tall.
+  //   Crush (stamped below) has its note too: 4 x 62 + 48 = 296 px tall. Bar is the full 1600 px width.
+  const oldAt15 = r15.stamped.bytes;
+  await p15.click('#revBack'); await p15.waitForSelector('#v-home:not([hidden])');
+  await p15.click('#setupBtn'); await p15.waitForSelector('#v-setup:not([hidden])');
+  await p15.selectOption('#stPos', 'tb');
+  await p15.locator('#stSize').fill('4'); await p15.locator('#stBg').fill('100');
+  await p15.click('#stampBox label:has(input[name="stCol"][value="yellow"])');
+  await p15.click('#stampBox label:has([data-show="note"])');
+  check('stamp setup: changes are kept and shown', (await t15('#stSizeOut')) === '4%' && (await t15('#stBgOut')) === 'solid' &&
+    (await t15('#stStatus')) === 'Saved. Photos already stamped take the new look when their test is next opened in Review or saved.' &&
+    same(await p15.evaluate(() => JSON.parse(localStorage.getItem('pg.stamp.v1'))), { auto: false, show: { id: true, sample: false, shot: true, time: true, note: true, own: false }, own: '', size: 4, bg: 100, pos: 'tb', color: 'yellow' }),
+    await p15.evaluate(() => localStorage.getItem('pg.stamp.v1')));
+  await p15.locator('#stampBox').screenshot({ path: path.join(OUT, '47-stamp-setup-bar.png') });
+  await p15.click('#setupClose'); await p15.waitForSelector('#v-home:not([hidden])');
+  await p15.locator('#testList li button', { hasText: 'ST-1' }).click(); await p15.waitForSelector('#v-review:not([hidden])');
+  r15 = await waitRec15('ST-1_PRE_01_Front.jpg', r => r.stamped && r.stamped.bytes !== oldAt15, 'new look');
+  img15 = await pxOf(r15.stamped.data);
+  check('stamp new look: solid black bar along the top, full width, 234 px tall', near15(px15(img15, 1590, 4), [0, 0, 0]) && near15(px15(img15, 4, 228), [0, 0, 0]) && near15(px15(img15, 1590, 240), CARD15) && near15(px15(img15, 30, 1005), CARD15),
+    JSON.stringify([px15(img15, 1590, 4), px15(img15, 4, 228), px15(img15, 1590, 240), px15(img15, 30, 1005)]));
+  check('stamp new look: yellow text in the bar', anyIn(img15, 24, 24, 700, 210, c => c[0] > 200 && c[1] > 170 && c[2] < 90));
+  check('stamp new look: the photo itself still unchanged', r15.hash === cardHash);
+
+  // Stamp every photo, from More. The defect's note shows as a 4th line.
+  await p15.click('#revMoreBtn'); await p15.waitForSelector('#revMore:not([hidden])');
+  await p15.click('#stampAll');
+  await p15.waitForFunction(() => document.getElementById('revStatus').textContent.startsWith('Every photo'));
+  check('stamp all: message and two Stamp tags', (await t15('#revStatus')) === 'Every photo is stamped (1 photo turned on). The photos themselves are not changed.' && (await p15.locator('#photoList .stag').count()) === 2, await t15('#revStatus'));
+  let c15 = await rec15('ST-1_PRE_D01_Crush.jpg'), cimg15 = await pxOf(c15.stamped.data);
+  check('stamp all: the defect\'s bar is 296 px tall (4 lines with its note)', near15(px15(cimg15, 1590, 290), [0, 0, 0]) && near15(px15(cimg15, 1590, 302), CARD15), JSON.stringify([px15(cimg15, 1590, 290), px15(cimg15, 1590, 302)]));
+  await sheet15('ST-1_PRE_D01_Crush.jpg');
+  check('stamp all: the defect\'s stamp reads its note', (await p15.getAttribute('#psImg', 'alt')) === 'Stamped copy. The stamp reads: ST-1 / PRE Before · D01 Crush / 2025-12-12 00:41 / Corner crushed', await p15.getAttribute('#psImg', 'alt'));
+
+  // Mark up a stamped photo: one copy with both, still named _marked; no _stamped file for it.
+  await p15.click('#psMark'); await p15.waitForSelector('#markSheet:not([hidden])');
+  const box15 = await p15.locator('#markCanvas').boundingBox();
+  const s15 = Math.min(box15.width / 1600, box15.height / 1200), ox15 = box15.x + (box15.width - 1600 * s15) / 2, oy15 = box15.y + (box15.height - 1200 * s15) / 2;
+  await p15.mouse.move(ox15 + 200 * s15, oy15 + 900 * s15); await p15.mouse.down();
+  await p15.mouse.move(ox15 + 800 * s15, oy15 + 600 * s15, { steps: 6 }); await p15.mouse.up();
+  await p15.click('#markSave'); await p15.waitForSelector('#photoSheet:not([hidden])');
+  await p15.waitForFunction(() => document.getElementById('psStamped').textContent.startsWith('The stamp is on'));
+  check('stamp and markup: the sheet says the stamp is on the marked copy', (await t15('#psStamped')) === 'The stamp is on the marked copy, ST-1_PRE_D01_Crush_marked.jpg (shown above).', await t15('#psStamped'));
+  await closePs15();
+  c15 = await rec15('ST-1_PRE_D01_Crush.jpg'); cimg15 = await pxOf(c15.stamped.data);
+  check('stamp and markup: the copy has the bar and the red arrow', near15(px15(cimg15, 1590, 4), [0, 0, 0]) && near15(px15(cimg15, 500, 750), [255, 31, 31], 40), JSON.stringify([px15(cimg15, 1590, 4), px15(cimg15, 500, 750)]));
+  const [zd15b] = await Promise.all([p15.waitForEvent('download'), p15.click('#saveZip')]);
+  const zp15b = path.join(OUT, 'ST-1b.zip'); await zd15b.saveAs(zp15b);
+  const z15b = JSON.parse(execFileSync('python3', ['-I', path.join(ROOT, 'tests', 'verify_zip.py'), zp15b], { encoding: 'utf8' }));
+  check('stamp and markup zip: Front_stamped, Crush_marked (with the stamp), no Crush_stamped', z15b.bad === null && same(z15b.names, ['ST-1/ST-1_PRE_01_Front.jpg', 'ST-1/ST-1_PRE_01_Front_stamped.jpg', 'ST-1/ST-1_PRE_D01_Crush.jpg', 'ST-1/ST-1_PRE_D01_Crush_marked.jpg', 'ST-1/ST-1_photo-log.csv']) &&
+    z15b.hashes['ST-1/ST-1_PRE_D01_Crush_marked.jpg'] === sha(Buffer.from(c15.stamped.data)), JSON.stringify(z15b.names));
+  const csv15b = z15b.csv.replace(/^﻿/, '').trim().split('\r\n');
+  check('stamp and markup log: the copy\'s row says marked and stamped', csv15b.length === 5 && csv15b[4].includes('"marked and stamped copy of ST-1_PRE_D01_Crush.jpg","1600","1200","' + c15.stamped.bytes + '"'), JSON.stringify(csv15b));
+  check('stamp and markup zip: the message counts each kind once', (await t15('#revStatus')).startsWith('ST-1.zip is on its way to your Downloads: 2 photos, 1 marked copy, 1 stamped copy and a photo log, '), await t15('#revStatus'));
+
+  // Send to Drive: the copies go after their photos.
+  await p15.click('#sendDrive'); await p15.waitForFunction(() => window.__shared.length === 1);
+  check('stamp drive: log, then each photo and its copy', same(await p15.evaluate(() => window.__shared[0]), ['ST-1_photo-log.csv text/csv', 'ST-1_PRE_01_Front.jpg image/jpeg', 'ST-1_PRE_01_Front_stamped.jpg image/jpeg', 'ST-1_PRE_D01_Crush.jpg image/jpeg', 'ST-1_PRE_D01_Crush_marked.jpg image/jpeg']), JSON.stringify(await p15.evaluate(() => window.__shared[0])));
+
+  // Backup folder: the stamped copy is copied too; taking the stamp off removes it there.
+  const folder15 = () => p15.evaluate(async () => {
+    const out = [];
+    async function walk(d, pre) { for await (const [n, h] of d.entries()) { if (h.kind === 'directory') await walk(h, pre + n + '/'); else out.push(pre + n); } }
+    try { await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle('PG-Backup'), ''); } catch (e) { return null; }
+    return out.sort();
+  });
+  const wait15 = async (pred, label) => { for (let i = 0; i < 100; i++) { const f = await folder15(); if (f && pred(f)) return f; await p15.waitForTimeout(100); } check('stamp backup: waited for ' + label, false, JSON.stringify(await folder15())); return folder15(); };
+  await p15.click('#revBack'); await p15.waitForSelector('#v-home:not([hidden])');
+  await p15.click('#setupBtn'); await p15.waitForSelector('#v-setup:not([hidden])');
+  await p15.click('#bkPick'); await p15.waitForFunction(() => document.getElementById('bkStatus').textContent.startsWith('Backup folder set'));
+  let f15 = await wait15(f => f.length === 5, 'four photos and the log');
+  check('stamp backup: photos, the stamped copy, the marked copy and the log', same(f15, ['ST-1/ST-1_PRE_01_Front.jpg', 'ST-1/ST-1_PRE_01_Front_stamped.jpg', 'ST-1/ST-1_PRE_D01_Crush.jpg', 'ST-1/ST-1_PRE_D01_Crush_marked.jpg', 'ST-1/ST-1_photo-log.csv']), JSON.stringify(f15));
+  await p15.click('#setupClose'); await p15.waitForSelector('#v-home:not([hidden])');
+  await p15.locator('#testList li button', { hasText: 'ST-1' }).click(); await p15.waitForSelector('#v-review:not([hidden])');
+  await sheet15('ST-1_PRE_01_Front.jpg'); await p15.click('#psStamp');
+  await p15.waitForFunction(() => document.getElementById('revStatus').textContent.startsWith('Stamp taken off'));
+  check('stamp off: message, sheet unticked, no copy line', (await t15('#revStatus')) === 'Stamp taken off ST-1_PRE_01_Front.jpg. The photo itself is not changed.' && !(await p15.isChecked('#psStamp')) && await p15.locator('#psStamped').isHidden(), await t15('#revStatus'));
+  await closePs15();
+  r15 = await rec15('ST-1_PRE_01_Front.jpg');
+  check('stamp off: no stamp field and no copy kept; photo unchanged', r15.hasStampKey === false && r15.stamped === null && r15.hash === cardHash);
+  f15 = await wait15(f => !f.some(x => x.includes('_stamped')), 'stamped copy removed');
+  check('stamp off: the stamped copy is gone from the backup folder, the rest stay', same(f15, ['ST-1/ST-1_PRE_01_Front.jpg', 'ST-1/ST-1_PRE_D01_Crush.jpg', 'ST-1/ST-1_PRE_D01_Crush_marked.jpg', 'ST-1/ST-1_photo-log.csv']), JSON.stringify(f15));
+
+  // Take the stamp off every photo: asks first; the marked copy goes back to having no stamp.
+  await p15.click('#revMoreBtn'); await p15.waitForSelector('#revMore:not([hidden])');
+  await p15.click('#stampNone'); await p15.waitForSelector('#dlg:not([hidden])');
+  check('stamp none: asks first', (await t15('#dlgMsg')) === 'Take the stamp off 1 photo? Their stamped copies are removed, in the backup folder too. The photos themselves are not changed.', await t15('#dlgMsg'));
+  await p15.click('#dlgOk');
+  await p15.waitForFunction(() => document.getElementById('revStatus').textContent === 'Stamp taken off 1 photo. The photos themselves are not changed.');
+  c15 = await rec15('ST-1_PRE_D01_Crush.jpg');
+  check('stamp none: no stamps left; the marked copy is kept', (await p15.locator('#photoList .stag').count()) === 0 && c15.stamped === null && c15.marked !== null && c15.hash === cardHash, JSON.stringify([await p15.locator('#photoList .stag').count(), !!c15.stamped, c15.marked, c15.stamp]));
+
+  // Stamp new photos: a photo taken with it on is stored with stamp: true and gets its copy.
+  await p15.click('#revBack'); await p15.waitForSelector('#v-home:not([hidden])');
+  await p15.click('#setupBtn'); await p15.waitForSelector('#v-setup:not([hidden])');
+  await p15.click('#stReset');
+  check('stamp setup: Starter look clears the stored settings', (await t15('#stStatus')) === 'Back to the starter look. Stamp new photos is off.' && await p15.evaluate(() => localStorage.getItem('pg.stamp.v1') === null) && (await p15.inputValue('#stPos')) === 'bl');
+  await p15.click('#stAuto');
+  await p15.click('#setupClose'); await p15.waitForSelector('#v-home:not([hidden])');
+  await p15.evaluate(() => {
+    localStorage.setItem('pg.mode.v1', JSON.stringify('app'));
+    localStorage.setItem('pg.session.v1', JSON.stringify({ testId: 'ST-2', free: true, guide: { id: 'free', name: 'Named photos (no guide)', steps: [] }, stepIndex: 0, startedAt: 1765500000000 }));
+  });
+  await p15.reload(); await p15.waitForSelector('#v-home:not([hidden])');
+  await p15.click('#openList .keep'); await p15.waitForSelector('#v-shoot:not([hidden])');
+  const cardPath15 = path.join(OUT, 'stamp-card.jpg'); fs.writeFileSync(cardPath15, card);
+  await p15.setInputFiles('#fileCam', cardPath15);
+  await p15.waitForSelector('#namer:not([hidden])'); await p15.fill('#namerName', 'Side'); await p15.click('#namerSave'); await p15.waitForSelector('#namer', { state: 'hidden' });
+  const n15 = await waitRec15('ST-2_X01_Side.jpg', r => r.stamped, 'new photo stamped');
+  check('stamp new photos: stored with stamp: true and its copy made', n15.stamp === true && n15.stamped && n15.stamped.w === 1600 && n15.hash === cardHash);
+  await p15.click('#reviewBtn'); await p15.waitForSelector('#v-review:not([hidden])');
+  await sheet15('ST-2_X01_Side.jpg');
+  await p15.waitForFunction(() => document.getElementById('psImg').alt.startsWith('Stamped'));
+  check('stamp new photos: a named photo\'s stamp shows its X number and name', (await p15.getAttribute('#psImg', 'alt')).startsWith('Stamped copy. The stamp reads: ST-2 / X01 Side / '), await p15.getAttribute('#psImg', 'alt'));
+  await closePs15();
+  const dbs15 = await p15.evaluate(async () => (await indexedDB.databases()).map(d => d.name + ' v' + d.version).sort());
+  check('stamp: same databases (photo-guide v1, backup v1)', same(dbs15, ['photo-guide v1', 'photo-guide-backup v1']), JSON.stringify(dbs15));
+  await ctx15.close();
+
   // 14. works with no signal after the first visit
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload(); await page.waitForSelector('#v-home:not([hidden])');
@@ -2070,7 +2289,7 @@ try {
   slowMs = 0;
   server.closeAllConnections(); server.close(); await new Promise(r => setTimeout(r, 200));
   let offlineOk = false;
-  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.16.1' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
+  try { await page.reload(); await page.waitForSelector('#v-home:not([hidden])', { timeout: 8000 }); offlineOk = (await text('#ver')) === 'Proof v0.17.0' && (await page.locator('#testList li').count()) === 3; } catch (e) { offlineOk = false; }
   check('offline: the app and saved tests open with the web server switched off', offlineOk);
 
   check('no script errors during the whole run', problems.length === 0, problems.join(' || '));

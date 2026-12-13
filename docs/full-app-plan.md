@@ -79,6 +79,11 @@ photo on the left and the after photo on the right, a caption strip (stage and s
 edge, and Undo. Saved as a copy at full size, `<photo name>_marked.jpg`, kept with the photo (field `marked`, with
 the marks so they can be edited) and exported, backed up and logged right after it. The photo itself never changes.
 
+**Photo stamp** (D46, v0.17.0): a switch on each photo's sheet in Review, plus a default for new photos and the look in
+Setup (items, size, background, position, colour, with a live preview). The stamp goes on a copy, `<photo name>_stamped.jpg`
+(field `stamped`, remade when its text or the look changes), exported, backed up and logged after the photo. A marked photo
+has one copy with marks and stamp, `_marked`.
+
 **With no guide** (D43, D44, v0.15.0): the ghost is this test's last photo, or one picked from a strip on the camera
 view for the next photo only. The new photo keeps that pair (one optional field, `pairWith`). In Review the image
 uses the pair, or the strip asks; named `<after name>_vs_<before X number>.jpg`.
