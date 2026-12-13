@@ -75,7 +75,7 @@ photo is the camera's picture alone.
 photo on the left and the after photo on the right, a caption strip (stage and shot name) under each, named
 `<after photo name>_vs_<before stage code>.jpg`. Saved or shared on demand; not stored in the app or in exports.
 
-**Defect markup** (D45, v0.16.0): from a defect photo's sheet in Review, arrow, oval and pen in one red with a white
+**Markup** (D45, v0.16.0; every photo from v0.16.1): from any photo's sheet in Review, arrow, oval and pen in one red with a white
 edge, and Undo. Saved as a copy at full size, `<photo name>_marked.jpg`, kept with the photo (field `marked`, with
 the marks so they can be edited) and exported, backed up and logged right after it. The photo itself never changes.
 

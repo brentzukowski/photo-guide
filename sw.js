@@ -3,7 +3,7 @@
 // NET_WAIT_MS for the network, then opens the saved copy; the network answer still refreshes the copy for next
 // time (audit A3). With no saved copy yet, it keeps waiting for the network.
 // It only ever fetches this app's own files. Photos never pass through it.
-const VERSION = '0.16.0';
+const VERSION = '0.16.1';
 const CACHE = 'photo-guide-v' + VERSION;
 const NET_WAIT_MS = 3000;
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.1 (2026-12-13): mark up any photo
+
+- **Mark up on every photo.** Brent asked for it on every photo, not only defects (answers that part of D45). In Review, tap any photo (a guided shot, a defect or a No guide photo), then **Mark up**. Its copy is named the same way: `TEST-01042-002_DRP_03_Front_marked.jpg`, `T-1042_X05_Corner_marked.jpg`. Everything else as in 0.16.0. No name, number, stored key or saved photo changed.
+- Automated checks: 401 before, 404 now (a guided shot and a No guide photo offer Mark up, with the copy's name). Changed old checks: the version (0.16.0 to 0.16.1), and the 0.16.0 check "no Mark up button on a photo that is not a defect" now checks that the button is there, as Brent asked.
+
 ## 0.16.0 (2026-12-13): mark up defect photos
 
 Draw on a defect photo so the defect stands out in a report (D45). No photo, file name, number or stored settings key changed, the photo log keeps its columns, and the photo database is unchanged (still version 1); everything saved by older versions opens as before.

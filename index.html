@@ -7,7 +7,7 @@
 <!-- The browser itself blocks any call to another site: this page may only load its own files, and show photos
      made on the phone (blob:). Inline script and style are this one file's own code (audit S4). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Photo Guide v0.16.0</title>
+<title>Photo Guide v0.16.1</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
@@ -768,7 +768,7 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 (() => {
 'use strict';
 
-const VERSION = '0.16.0';
+const VERSION = '0.16.1';
 // Only used when a live-view video frame is saved because the browser gave no full photo.
 const JPEG_QUALITY = 0.92;
 const MAX_STEPS = 99;      // shots in a guide with no stages, or in one stage (2-digit shot number)
@@ -2192,13 +2192,13 @@ $('psDelete').addEventListener('click', async () => {
   await uncountIfLast(p);
   setStatus(''); renderReview();
 });
-// ---------- markup (v0.16.0, D45): draw an arrow, a circle or a freehand line on a defect photo, so the defect stands
+// ---------- markup (v0.16.0, D45; every photo from v0.16.1): draw an arrow, a circle or a freehand line on a photo, so the defect stands
 // out in a report. The photo itself is never changed (D6). The marks are drawn onto a copy, kept with the photo and
 // named after it with _marked: TEST-01042-002_DRP_D04_Crush_marked.jpg. The copy goes with the photo into Zip, Save
 // to a folder, the backup folder and Send to Drive, and the photo log lists it on its own row under the photo. The marks are
 // kept too, so the markup can be changed later; a renamed defect's copy takes the new name. One bold red, with a thin
 // white edge so it shows on dark and on red packaging.
-const canMark = p => !!(p && p.defectNo && p.blob);
+const canMark = p => !!(p && p.blob);   // every photo (v0.16.1: Brent wants it on every photo, not only defects)
 const markedName = p => stripExt(p.fileName) + '_marked.jpg';
 const markedCount = list => list.filter(p => p.marked).length;
 const markNote = p => p.marked ? ' Its marked copy goes too.' : '';
