@@ -2191,6 +2191,7 @@ try {
 
   // Mark up a stamped photo: one copy with both, still named _marked; no _stamped file for it.
   await p15.click('#psMark'); await p15.waitForSelector('#markSheet:not([hidden])');
+  await p15.waitForFunction(() => document.getElementById('markStatus').textContent.startsWith('Drag from'));   // photo opened
   const box15 = await p15.locator('#markCanvas').boundingBox();
   const s15 = Math.min(box15.width / 1600, box15.height / 1200), ox15 = box15.x + (box15.width - 1600 * s15) / 2, oy15 = box15.y + (box15.height - 1200 * s15) / 2;
   await p15.mouse.move(ox15 + 200 * s15, oy15 + 900 * s15); await p15.mouse.down();
