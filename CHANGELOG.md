@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.0 (2026-12-13): copy a test's setup
+
+Start a similar test without setting it up again (D47). No photo, file name, number or stored data changed.
+
+- **On the New test screen,** a box "Copy the setup of an earlier test" lists your open tests and up to 20 finished ones (latest first), each with its guide and sample count, for example `Z-9: Guide A, 2 samples`. Pick one and the guide and the number of samples are filled in. The test ID stays empty: type the new one, and every file name starts with that ID as usual. The box is hidden until you have an earlier test.
+- **In Review, More > Copy this setup to a new test** opens New test with that test already picked.
+- **What is copied:** the guide and the number of samples (or "no guide"). Not copied: photos, notes, defect names, shot position. A finished test remembers only its guide's name, so if that guide was renamed or deleted since, the samples are copied and the guide is left to pick, with a message.
+
 ## 0.17.0 (2026-12-13): photo stamp
 
 Text such as the test ID, shot and time drawn on a copy of a photo, for reports (D46). Brent asked for the look to be adjustable and for the stamp to be on or off for each photo; the rest are Claude's recommendations, OKed with "run it". No photo, file name, number or photo-log column changed, and the photo database is unchanged (still version 1); everything saved by older versions opens as before, with the stamp off.
