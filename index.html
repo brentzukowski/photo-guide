@@ -7,7 +7,7 @@
 <!-- The browser itself blocks any call to another site: this page may only load its own files, and show photos
      made on the phone (blob:). Inline script and style are this one file's own code (audit S4). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Photo Guide v0.14.1</title>
+<title>Photo Guide v0.15.0</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
@@ -151,6 +151,12 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 #psFile{font-weight:600;font-size:.95rem}
 #pairImg{width:100%;max-height:45vh;object-fit:contain;background:#fff;border-radius:10px;display:block;margin:.6rem 0 .7rem}
 #pairFile{font-weight:600;font-size:.95rem;overflow-wrap:anywhere}
+.gstrip{list-style:none;margin:.7rem 0 .9rem;padding:0 0 .3rem;display:flex;gap:.55rem;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.gtile{flex:0 0 auto;width:96px;border:2px solid transparent;border-radius:12px;padding:3px;background:transparent;color:var(--ink);text-align:left;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.gtile[aria-pressed="true"]{border-color:var(--ink)}
+.gtile img,.gtile .noimg{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:9px;background:var(--mat-deep)}
+.gtile .cno{display:block;font:600 .8rem var(--mono);margin-top:.25rem}
+.gtile .cap{display:block;font-size:.82rem;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .psnote{margin-top:.4rem;overflow-wrap:anywhere}
 .notice{border:1.5px solid var(--blade);border-radius:10px;padding:.9rem 1rem;margin-bottom:1.25rem}
 .notice .actions{margin-top:.75rem}
@@ -687,9 +693,22 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
     <p class="hint" id="pairWhat"></p>
     <p class="hint" role="status" id="pairStatus"></p>
     <div class="actions">
+      <button type="button" class="btn" id="pairChange" hidden>Other before photo</button>
       <button type="button" class="btn" id="pairShare" hidden>Share</button>
       <button type="button" class="btn" id="pairSave" disabled>Save to Downloads</button>
       <button type="button" class="btn primary" id="pairClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg sheet" id="pickSheet" role="dialog" aria-modal="true" aria-labelledby="pickTitle" hidden>
+  <div class="dlg-box">
+    <p class="sheet-title" id="pickTitle"></p>
+    <p class="hint" id="pickHint"></p>
+    <ul class="gstrip" id="pickList"></ul>
+    <div class="actions">
+      <button type="button" class="btn" id="pickHide" hidden></button>
+      <button type="button" class="btn primary" id="pickClose">Close</button>
     </div>
   </div>
 </div>
@@ -708,7 +727,7 @@ fieldset{border:0;margin:.4rem 0 0;padding:0;min-width:0}
 (() => {
 'use strict';
 
-const VERSION = '0.14.1';
+const VERSION = '0.15.0';
 // Only used when a live-view video frame is saved because the browser gave no full photo.
 const JPEG_QUALITY = 0.92;
 const MAX_STEPS = 99;      // shots in a guide with no stages, or in one stage (2-digit shot number)
@@ -1112,7 +1131,7 @@ document.addEventListener('keydown', e => {
 
 // ---------- routing: one screen at a time, phone back button works
 const VIEWS = { '': 'v-home', new: 'v-new', shoot: 'v-shoot', review: 'v-review', setup: 'v-setup', guides: 'v-guides', grid: 'v-grid', import: 'v-import' };
-const SHEETS = ['revMore', 'photoSheet', 'pairSheet'];
+const SHEETS = ['revMore', 'photoSheet', 'pairSheet', 'pickSheet'];
 function go(name) {
   if (location.hash.replace(/^#/, '') === name) route(); else location.hash = name;
 }
@@ -1482,6 +1501,10 @@ async function savePhoto(sess, blob, how, srcName, asDefect) {
     // Stored at once under a plain name, so nothing is lost if the phone closes the page before it is named.
     const no = nextFree(list);
     rec = Object.assign({ stepNo: FREE_BASE + no, stepName: 'Photo', shot: 1, freeNo: no, note: '', fileName: freeName(sess.testId, no, 'Photo') + '.' + extFor(blob, srcName) }, common);
+    // W4 (D43): the photo it was lined up with, when one was on screen (the ghost over the live view, or the picture
+    // above the button in phone camera mode). One optional field: not in the name, the photo log or exports.
+    const g = freeGhost(sess, list);
+    if (g && (how === 'camera-app' || ghostShown())) rec.pairWith = g.id;
   } else {
     const s = stepNow(sess);
     to = addTarget(sess, list);
@@ -1509,6 +1532,7 @@ async function savePhoto(sess, blob, how, srcName, asDefect) {
   if (sess === session && list === photos) photos.push(rec);
   else if (sess === session) photos = await DB.byTest(sess.testId);
   if (to) { delete sess.addTo; saveOpen(sess); }
+  if (sess.free && sess.ghostPick != null) { delete sess.ghostPick; saveOpen(sess); }   // a pick lasts one photo (D43)
   return rec;
 }
 // The last photo saved on this visit to the shooting screen stays in a bar above the buttons (it used to flash for
@@ -1628,7 +1652,7 @@ function renderShoot(keepCam) {
   } else {
     stopCam(); camMsg('');
     // With no photo for this shot yet, the "before" photo (W2) is shown instead, to match its angle.
-    const ref = done.length || to ? null : ghostOf();
+    const ref = done.length || to ? null : ghostFor();
     const last = done[done.length - 1] || ref;
     const img = $('appThumb');
     if (!(last && last.thumb)) showPic(img, null);
@@ -1636,7 +1660,8 @@ function renderShoot(keepCam) {
     if (!(last && last.thumb)) delete img.dataset.id;
     $('appText').textContent = free ? 'Tap the round button. Your camera app opens, then you name the photo here.'
       : done.length ? 'Tap the round button to add another photo for this shot.' : 'Tap the round button. Your camera app opens, and the photo comes back here already named.';
-    if (ref) $('appText').textContent += ' Above: the ' + ref.stageCode + ' photo of this shot, to match its angle.';
+    if (ref) $('appText').textContent += free ? ' Above: ' + xNo(ref) + ' ' + ref.stepName + ', to match its angle.'
+      : ' Above: the ' + ref.stageCode + ' photo of this shot, to match its angle.';
   }
   renderGhost();
   setBusy(busy);
@@ -1668,13 +1693,32 @@ function beforeOf(t, list) {
   }
   return best;
 }
+// With no guide (W4, D43) photos have no stage or shot name to match, so the ghost is one of this test's own named
+// photos: the one picked from the strip for the next photo, else the last one taken (highest X number).
+const xNo = p => 'X' + pad2(p.freeNo);
+function freeGhost(sess = session, list = photos) {
+  if (!sess || !sess.free) return null;
+  const mine = list.filter(p => p.freeNo && p.blob && p.testId === sess.testId);
+  const picked = sess.ghostPick != null ? mine.find(p => p.id === sess.ghostPick) : null;
+  return picked || mine.reduce((b, p) => !b || p.freeNo > b.freeNo ? p : b, null);
+}
+const ghostFor = (sess = session, list = photos) => sess && sess.free ? freeGhost(sess, list) : ghostOf(sess, list);
 const ghostShown = () => store.get(K.ghost, 'on') !== 'off';
 let ghostUrl = null, ghostId = null;
 function renderGhost() {
   const img = $('ghost'), btn = $('ghostBtn');
-  const rec = mode === 'live' && session && !$('v-shoot').hidden ? ghostOf() : null;
+  const here = session && !$('v-shoot').hidden;
+  // Phone camera with no guide: the picture is in the panel above the button; this button picks another (D43).
+  const pane = here && mode !== 'live' && session.free ? freeGhost() : null;
+  const rec = here && mode === 'live' ? ghostFor() : null;
+  if (pane) {
+    img.hidden = true; btn.hidden = false; btn.setAttribute('aria-pressed', 'true');
+    btn.textContent = 'Before (' + xNo(pane) + ') \u25be';
+    btn.setAttribute('aria-label', 'Choose the photo shown above, to line up with. Now ' + xNo(pane) + ' ' + pane.stepName);
+  }
   if (!rec) {
-    img.hidden = true; btn.hidden = true;
+    if (!pane) btn.hidden = true;
+    img.hidden = true;
     if (ghostUrl) { img.removeAttribute('src'); URL.revokeObjectURL(ghostUrl); ghostUrl = null; ghostId = null; }
     return;
   }
@@ -1687,8 +1731,13 @@ function renderGhost() {
   img.hidden = !on;
   btn.hidden = false;
   btn.setAttribute('aria-pressed', String(on));
-  btn.textContent = 'Before (' + rec.stageCode + '): ' + (on ? 'shown' : 'hidden');
-  btn.setAttribute('aria-label', (on ? 'Hide' : 'Show') + ' the faint ' + rec.stageCode + ' photo of this shot over the camera');
+  if (rec.freeNo) {
+    btn.textContent = 'Before (' + xNo(rec) + '): ' + (on ? 'shown' : 'hidden') + ' \u25be';
+    btn.setAttribute('aria-label', 'Choose the faint photo over the camera, or hide it. Now ' + xNo(rec) + ' ' + rec.stepName + ', ' + (on ? 'shown' : 'hidden'));
+  } else {
+    btn.textContent = 'Before (' + rec.stageCode + '): ' + (on ? 'shown' : 'hidden');
+    btn.setAttribute('aria-label', (on ? 'Hide' : 'Show') + ' the faint ' + rec.stageCode + ' photo of this shot over the camera');
+  }
   placeGhost();
 }
 // The ghost covers exactly the part of the screen where the camera picture is, cropped from its centre the same
@@ -1700,7 +1749,11 @@ function placeGhost() {
   const k = Math.min(W / vw, H / vh), w = vw * k, h = vh * k;
   img.style.cssText = 'inset:auto;left:' + ((W - w) / 2) + 'px;top:' + ((H - h) / 2) + 'px;width:' + w + 'px;height:' + h + 'px';
 }
-$('ghostBtn').addEventListener('click', () => { if (ghostShown()) store.set(K.ghost, 'off'); else store.del(K.ghost); renderGhost(); });
+const toggleGhost = () => { if (ghostShown()) store.set(K.ghost, 'off'); else store.del(K.ghost); };
+$('ghostBtn').addEventListener('click', () => {
+  if (session && session.free) { if (!busy) openPick('ghost'); return; }
+  toggleGhost(); renderGhost();
+});
 $('video').addEventListener('loadedmetadata', placeGhost);
 $('video').addEventListener('resize', placeGhost);
 window.addEventListener('resize', placeGhost);
@@ -2077,7 +2130,7 @@ function openPhoto(p) {
   $('psSize').textContent = photoSize(p);
   $('psNote').textContent = p.note ? 'Note: ' + p.note : ''; $('psNote').hidden = !p.note;
   $('psName').hidden = !(p.freeNo || p.defectNo);
-  $('psPair').hidden = !pairBefore(p, review.list || []);
+  $('psPair').hidden = p.freeNo ? !freeOthers(p, review.list || []).length : !pairBefore(p, review.list || []);
   $('photoSheet').hidden = false;
   $('psClose').focus();
 }
@@ -2095,11 +2148,16 @@ $('psDelete').addEventListener('click', async () => {
 // ---------- before/after image (W3, D42): the before photo on the left, this "after" photo on the right, each with a
 // caption strip under it (stage and shot name), as one new JPEG for pasting into a report. The two photos are only
 // read: nothing stored, named or numbered changes, and the new image is not kept in the app (make it again any time).
-const pairBefore = (p, list) => p.freeNo || p.defectNo ? null
+// With no guide (W4, D43) the before photo is the one the photo was lined up with (pairWith), if it is still there.
+const pairBefore = (p, list) => p.freeNo ? (p.pairWith != null && freeOthers(p, list).find(x => x.id === p.pairWith)) || null
+  : p.defectNo ? null
   : beforeOf({ testId: p.testId, sample: p.sampleNo || null, stageNo: p.stageNo, no: p.stepNo, name: p.stepName }, list);
-// Name: the after photo's name with _vs_ and the before photo's stage code, so it sorts next to the after photo.
-const pairName = (before, after) => stripExt(after.fileName) + '_vs_' + before.stageCode + '.jpg';
-const pairCaption = p => [p.stageCode, p.stageName].filter(Boolean).join(' ') + ': ' + p.stepName;
+// The other named photos of the same test that can be a before photo, newest first.
+const freeOthers = (p, list) => list.filter(x => x.freeNo && x.blob && x.testId === p.testId && x.id !== p.id).sort((a, b) => b.freeNo - a.freeNo);
+// Name: the after photo's name with _vs_ and the before photo's stage code (with no guide, its X number, so renaming
+// the before photo never changes it), so it sorts next to the after photo.
+const pairName = (before, after) => stripExt(after.fileName) + '_vs_' + (before.freeNo ? xNo(before) : before.stageCode) + '.jpg';
+const pairCaption = p => p.freeNo ? xNo(p) + ': ' + p.stepName : [p.stageCode, p.stageName].filter(Boolean).join(' ') + ': ' + p.stepName;
 // Both photos are scaled to one height, the smaller of the two, at most PAIR_MAX_H px (never enlarged).
 // Margins and the gap = 2% of that height; caption strip = 8%; caption text = 4.5%.
 const PAIR_MAX_H = 2000;
@@ -2131,11 +2189,17 @@ async function pairImage(before, after) {
   } finally { x.close(); y.close(); }
 }
 let pair = null;   // { name, blob, back: the photo whose sheet opened it }
-$('psPair').addEventListener('click', async () => {
-  const after = psRec, before = after && pairBefore(after, review.list || []);
-  if (!before) return;
+$('psPair').addEventListener('click', () => {
+  const after = psRec; if (!after) return;
+  const before = pairBefore(after, review.list || []);
   $('photoSheet').hidden = true;
+  // No guide and no partner recorded (taken before v0.15.0, or its partner was deleted): pick it first.
+  if (!before && after.freeNo) openPick('pair', after);
+  else if (before) makePair(before, after);
+});
+async function makePair(before, after) {
   pair = { name: pairName(before, after), blob: null, back: after };
+  $('pairChange').hidden = !after.freeNo;
   const mine = pair;
   showPic($('pairImg'), null);
   $('pairFile').textContent = pair.name;
@@ -2158,7 +2222,79 @@ $('psPair').addEventListener('click', async () => {
     if (pair !== mine) return;
     $('pairStatus').textContent = 'The image could not be made (' + ((err && err.name) || 'error') + '). One of the photos may be in a format this browser cannot open. Your photos are not changed.';
   }
+}
+$('pairChange').addEventListener('click', () => {
+  const after = pair && pair.back; if (!after) return;
+  $('pairSheet').hidden = true; pair = null; showPic($('pairImg'), null);
+  openPick('pair', after);
 });
+
+// ---------- the strip of this test's named photos (W4, D43), newest first. On the camera: which photo the ghost
+// shows for the next photo (default the last one; a pick lasts one photo). In Review: which is the before photo of a
+// before and after image; that choice is kept on the after photo (pairWith) for next time. Nothing else changes.
+let pickFor = null, pickUrls = [];
+function openPick(kind, after) {
+  const list = kind === 'ghost' ? photos : review.list || [];
+  const items = kind === 'ghost' ? freeOthers({ testId: session.testId, id: null }, list) : freeOthers(after, list);
+  if (!items.length) return;
+  const live = mode === 'live';
+  // Marked: the photo the ghost shows now; in Review the recorded partner, else the photo taken just before.
+  const cur = kind === 'ghost' ? freeGhost()
+    : pairBefore(after, list) || items.find(p => p.freeNo < after.freeNo) || items[0];
+  pickFor = { kind, after: after || null };
+  $('pickTitle').textContent = kind === 'ghost' ? 'Line up with which photo?' : 'Which is the before photo?';
+  $('pickHint').textContent = kind === 'ghost'
+    ? (live ? 'It shows faintly over the camera' : 'It shows above the round button') + ' for your next photo, then it goes back to the last photo.'
+    : 'Tap the photo to put on the left of ' + xNo(after) + ' ' + after.stepName + '. It is remembered for next time.';
+  pickUrls.forEach(u => URL.revokeObjectURL(u)); pickUrls = [];
+  const ul = $('pickList'); ul.textContent = '';
+  for (const p of items) {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button'; b.className = 'gtile'; b.dataset.id = String(p.id);
+    b.setAttribute('aria-pressed', String(!!cur && cur.id === p.id));
+    const pic = p.thumb || p.blob;
+    if (pic) { const img = document.createElement('img'); const u = URL.createObjectURL(pic); pickUrls.push(u); img.src = u; img.alt = ''; b.appendChild(img); }
+    else { const n = document.createElement('span'); n.className = 'noimg'; b.appendChild(n); }
+    const no = document.createElement('span'); no.className = 'cno'; no.textContent = xNo(p);
+    const cap = document.createElement('span'); cap.className = 'cap'; cap.textContent = p.stepName;
+    b.append(no, cap);
+    b.setAttribute('aria-label', xNo(p) + ' ' + p.stepName);
+    b.addEventListener('click', () => pickOne(p));
+    li.appendChild(b); ul.appendChild(li);
+  }
+  const hideBtn = $('pickHide');
+  hideBtn.hidden = !(kind === 'ghost' && live);
+  hideBtn.textContent = ghostShown() ? 'Hide the ghost' : 'Show the ghost';
+  $('pickSheet').hidden = false;
+  (ul.querySelector('[aria-pressed="true"]') || ul.querySelector('button') || $('pickClose')).focus();
+}
+function closePick() {
+  const back = pickFor && pickFor.kind === 'pair' ? pickFor.after : null;
+  $('pickSheet').hidden = true; pickFor = null;
+  pickUrls.forEach(u => URL.revokeObjectURL(u)); pickUrls = []; $('pickList').textContent = '';
+  return back;
+}
+async function pickOne(p) {
+  const f = pickFor; if (!f) return;
+  closePick();
+  if (f.kind === 'ghost') {
+    if (!session || !session.free) return;
+    // Picking the last photo is the same as no pick.
+    const last = freeGhost(Object.assign({}, session, { ghostPick: null }));
+    if (last && last.id === p.id) delete session.ghostPick; else session.ghostPick = p.id;
+    saveSession(); renderShoot(true);
+    return;
+  }
+  const after = f.after;
+  if (after.pairWith !== p.id) {
+    const old = after.pairWith;
+    after.pairWith = p.id;
+    try { await DB.put(after); } catch (e) { if (old === undefined) delete after.pairWith; else after.pairWith = old; }
+  }
+  makePair(p, after);
+}
+$('pickHide').addEventListener('click', () => { closePick(); toggleGhost(); renderGhost(); });
+$('pickClose').addEventListener('click', () => { const back = closePick(); if (back) openPhoto(back); });
 $('pairSave').addEventListener('click', () => {
   if (!pair || !pair.blob) return;
   download(pair.blob, pair.name);

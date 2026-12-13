@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.15.0 (2026-12-12): ghost overlay and before and after image with no guide
+
+Weekend feature W4 (D43, D44). No file name, X number, stored settings key or saved photo changed, and the photo database is unchanged (still version 1); everything saved by older versions opens as before.
+
+- **Ghost with no guide.** Once a "No guide" test has a photo, the last photo shows faintly over the live camera. The button at the top right, **Before (X03): shown ▾**, opens a strip of this test's photos (newest first, X number and name). Tap one to line up the next photo with it; after that one photo it goes back to the last photo. **Hide the ghost** and **Show the ghost** are in the strip (same setting as with a guide). In phone camera mode the picked photo shows above the round button, and the same button picks another.
+- **The pair is remembered.** A new photo keeps which photo was on screen when it was taken, as one optional field on the photo (`pairWith`). Not in its name, the photo log, Zip, Save to a folder, Send to Drive or the backup folder. A photo taken with the ghost hidden has none.
+- **Before and after image with no guide.** In Review, a named photo's sheet has **Before and after image** when the test has another photo. With a remembered pair it goes straight to the image; without one (older photos, or the pair was deleted) the strip asks first, marking the photo taken just before it. **Other before photo** in the image sheet picks again; the choice is remembered on the after photo. Captions are X number and name (`X01: Corner`). Name: `<after name>_vs_<before X number>.jpg`, for example `NG-1_X04_Corner_vs_X01.jpg`, so renaming the before photo never changes it. Layout and size as in 0.14.0.
+- Automated checks: 336 before, 363 now (27 new, with hand-worked names, colours and image width). Changed old checks: the version (0.14.1 to 0.15.0) only.
+
 ## 0.14.1 (2026-12-12): small polish after the weekend features
 
 Polish pass (item 7, from the code and screenshots, before Brent's phone notes). Look only: no wording, file name, number, stored key or saved photo changed, and the photo database is unchanged.
